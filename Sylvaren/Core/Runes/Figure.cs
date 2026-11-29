@@ -57,6 +57,8 @@ public readonly record struct Figure(ushort Strokes, uint Marks)
     public Figure WithMark(int dot, Mark mark) =>
         this with { Marks = (Marks & ~(7u << (dot * MarkBits))) | ((uint)mark << (dot * MarkBits)) };
 
+    public Figure WithNextMark(int dot) => WithMark(dot, MarkAt(dot) == Mark.DoubleRing ? Mark.None : MarkAt(dot) + 1);
+
     static int Bit(int a, int b) =>
         1 << (StrokeIndex(a, b) ?? throw new ArgumentException($"no stroke joins dots {a} and {b}"));
 

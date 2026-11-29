@@ -61,6 +61,20 @@ public class FigureTests
     }
 
     [Fact]
+    public void ClickingADotCyclesItsMark()
+    {
+        var marks = new List<Mark>();
+        var figure = default(Figure);
+        for (int i = 0; i < 6; i++)
+        {
+            figure = figure.WithNextMark(2);
+            marks.Add(figure.MarkAt(2));
+        }
+        Assert.Equal([Mark.Dot, Mark.BigDot, Mark.Ring, Mark.DoubleRing, Mark.None, Mark.Dot], marks);
+        Assert.Equal(Mark.None, figure.MarkAt(3));
+    }
+
+    [Fact]
     public void ValidFiguresHaveInkAndKnownParts()
     {
         Assert.False(default(Figure).IsValid);

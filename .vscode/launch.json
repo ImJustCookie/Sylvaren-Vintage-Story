@@ -1,0 +1,75 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Server",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${env:VINTAGE_STORY}/VintagestoryServer",
+            "preLaunchTask": "build",
+            "args": [
+                "--tracelog",
+                "--dataPath", "${workspaceFolder}/run/server",
+                "--addModPath", "${workspaceFolder}/Sylvaren/bin/Debug/Mods",
+                "--addOrigin", "${workspaceFolder}/Sylvaren/assets"
+            ],
+            "cwd": "${env:VINTAGE_STORY}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Client (Alice)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${env:VINTAGE_STORY}/Vintagestory",
+            "args": [
+                "--tracelog",
+                "--dataPath", "${workspaceFolder}/run/client",
+                "--addModPath", "${workspaceFolder}/Sylvaren/bin/Debug/Mods",
+                "--addOrigin", "${workspaceFolder}/Sylvaren/assets",
+                "--connect", "127.0.0.1:42420"
+            ],
+            "env": {
+                "HTTPS_PROXY": "http://127.0.0.1:9",
+                "HTTP_PROXY": "http://127.0.0.1:9"
+            },
+            "cwd": "${env:VINTAGE_STORY}",
+            "console": "internalConsole"
+        },
+        {
+            "name": "Client 2 (Bob)",
+            "type": "node-terminal",
+            "request": "launch",
+            "cwd": "${env:VINTAGE_STORY}",
+            "command": "until ss -ltn | grep -q ':42420 '; do sleep 1; done; HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 TMPDIR='${workspaceFolder}/run/client2/tmp' ./Vintagestory --tracelog --dataPath '${workspaceFolder}/run/client2' --addModPath '${workspaceFolder}/Sylvaren/bin/Debug/Mods' --addOrigin '${workspaceFolder}/Sylvaren/assets' --connect 127.0.0.1:42420"
+        },
+        {
+            "name": "Singleplayer",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${env:VINTAGE_STORY}/Vintagestory",
+            "preLaunchTask": "build",
+            "args": [
+                "--tracelog",
+                "--dataPath", "${workspaceFolder}/run/client",
+                "--addModPath", "${workspaceFolder}/Sylvaren/bin/Debug/Mods",
+                "--addOrigin", "${workspaceFolder}/Sylvaren/assets",
+                "--openWorld", "sylvaren dev",
+                "--playStyle", "creativebuilding"
+            ],
+            "cwd": "${env:VINTAGE_STORY}",
+            "console": "internalConsole"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Server + Client",
+            "configurations": ["Server", "Client (Alice)"],
+            "stopAll": true
+        },
+        {
+            "name": "Server + 2 Clients",
+            "configurations": ["Server", "Client (Alice)", "Client 2 (Bob)"],
+            "stopAll": true
+        }
+    ]
+}

@@ -4,9 +4,10 @@
     behaviors: [
         { name: "Multiblock", properties: { sizex: 3, sizey: 1, sizez: 3, cposition: { x: 1, y: 0, z: 1 } } }
     ],
-    shape: { base: "sylvaren:block/circle" },
+    shape: { base: "game:block/basic/nothing" },
     textures: {
-        circle: { base: "sylvaren:block/circle" }
+        circle: { base: "sylvaren:block/circle" },
+        chalk: { base: "sylvaren:block/chalk" }
     },
     drawtype: "json",
     renderpass: "Transparent",

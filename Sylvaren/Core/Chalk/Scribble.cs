@@ -59,19 +59,6 @@ public sealed class Scribble
 
     static bool Near(int u, int v) => u >= -2 * Size && v >= -2 * Size && u < 3 * Size && v < 3 * Size;
 
-    static IEnumerable<(int U, int V)> Line(int u, int v, int toU, int toV)
-    {
-        if (!Near(u, v) || !Near(toU, toV)) yield break;
-        int du = Math.Abs(toU - u), dv = -Math.Abs(toV - v);
-        int stepU = u < toU ? 1 : -1, stepV = v < toV ? 1 : -1;
-        int error = du + dv;
-        while (true)
-        {
-            yield return (u, v);
-            if (u == toU && v == toV) yield break;
-            int twice = 2 * error;
-            if (twice >= dv) { error += dv; u += stepU; }
-            if (twice <= du) { error += du; v += stepV; }
-        }
-    }
+    static IEnumerable<(int U, int V)> Line(int u, int v, int toU, int toV) =>
+        Near(u, v) && Near(toU, toV) ? Pixels.Line(u, v, toU, toV) : [];
 }

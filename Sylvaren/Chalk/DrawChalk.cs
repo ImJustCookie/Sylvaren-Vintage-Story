@@ -165,7 +165,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     {
         if (blockSel == null || !world.BlockAccessor.GetBlock(blockSel.Position).SideSolid[blockSel.Face.Index]) return null;
         var cell = blockSel.Position.AddCopy(blockSel.Face);
-        if (world.BlockAccessor.GetBlock(cell).Replaceable < 6000) return null;
+        if (world.BlockAccessor.GetBlock(cell).Replaceable < 6000 || BlockChalk.Wet(world, cell)) return null;
         var face = blockSel.Face.Opposite;
         var (u, v) = InPlane(face, blockSel.Position.ToVec3d().Add(blockSel.HitPosition));
         return (face.Index, Depth(face, cell), u, v);
@@ -221,7 +221,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     {
         if (!world.BlockAccessor.GetBlock(pos.AddCopy(face)).SideSolid[face.Opposite.Index]) return null;
         if (world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk) return chalk;
-        if (rubOut || world.BlockAccessor.GetBlock(pos).Replaceable < 6000 || world.GetBlock(new AssetLocation("sylvaren", "chalk")) is not { } block) return null;
+        if (rubOut || world.BlockAccessor.GetBlock(pos).Replaceable < 6000 || BlockChalk.Wet(world, pos) || world.GetBlock(new AssetLocation("sylvaren", "chalk")) is not { } block) return null;
         world.BlockAccessor.SetBlock(block.Id, pos);
         return world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos);
     }

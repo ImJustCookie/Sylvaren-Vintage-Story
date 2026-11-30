@@ -8,39 +8,30 @@ namespace Sylvaren.FloorCircle;
 public static class CircleShape
 {
     const double ChalkHeight = 0.5;
-    static readonly BlockFacing[] sides = [BlockFacing.NORTH, BlockFacing.EAST, BlockFacing.SOUTH, BlockFacing.WEST];
+    const double DrawingHeight = 0.1;
 
-    public static Shape Of(Circle circle, byte[]? relief)
+    // the circle's block is the middle of the 3x3, so the grid starts one block back
+    public static Shape Of(Circle circle)
     {
-        var heights = new double[Layout.Size, Layout.Size];
-        for (int x = 0; x < Layout.Size; x++)
-            for (int z = 0; z < Layout.Size; z++)
-                heights[x, z] = circle.IsClosed ? ChalkHeight * (relief?[x * Layout.Size + z] ?? 0) / 255
-                    : circle.HasChalk(x, z) ? ChalkHeight : 0;
+        if (circle.IsClosed)
+        {
+            var faces = new ShapeElementFace[6];
+            faces[BlockFacing.UP.Index] = new ShapeElementFace { Texture = "circle", Uv = [0, 0, 16, 16] };
+            return new Shape { Elements = [new ShapeElement { Name = "drawing", From = [-16, 0, -16], To = [32, DrawingHeight, 32], FacesResolved = faces }] };
+        }
 
         var voxels = new List<ShapeElement>();
         for (int x = 0; x < Layout.Size; x++)
             for (int z = 0; z < Layout.Size; z++)
-            {
-                if (heights[x, z] <= 0) continue;
-                float[] uv = circle.IsClosed ? [x / 3f, z / 3f, (x + 1) / 3f, (z + 1) / 3f] : [x % 16, z % 16, x % 16 + 1, z % 16 + 1];
-                voxels.Add(Voxel(x, z, heights, circle.IsClosed ? "circle" : "chalk", uv));
-            }
+                if (circle.HasChalk(x, z)) voxels.Add(Voxel(x, z));
         return new Shape { Elements = [.. voxels] };
     }
 
-    // the circle's block is the middle of the 3x3, so the grid starts one block back
-    static ShapeElement Voxel(int x, int z, double[,] heights, string texture, float[] uv)
+    static ShapeElement Voxel(int x, int z)
     {
-        double height = heights[x, z];
         var faces = new ShapeElementFace[6];
-        faces[BlockFacing.UP.Index] = new ShapeElementFace { Texture = texture, Uv = uv };
-        foreach (var side in sides)
-        {
-            int nx = x + side.Normali.X, nz = z + side.Normali.Z;
-            bool inside = nx >= 0 && nz >= 0 && nx < Layout.Size && nz < Layout.Size;
-            if (!inside || heights[nx, nz] < height) faces[side.Index] = new ShapeElementFace { Texture = texture, Uv = uv };
-        }
-        return new ShapeElement { Name = $"{x}-{z}", From = [x - 16, 0, z - 16], To = [x - 15, height, z - 15], FacesResolved = faces };
+        foreach (var facing in new[] { BlockFacing.UP, BlockFacing.NORTH, BlockFacing.EAST, BlockFacing.SOUTH, BlockFacing.WEST })
+            faces[facing.Index] = new ShapeElementFace { Texture = "chalk", Uv = [x % 16, z % 16, x % 16 + 1, z % 16 + 1] };
+        return new ShapeElement { Name = $"{x}-{z}", From = [x - 16, 0, z - 16], To = [x - 15, ChalkHeight, z - 15], FacesResolved = faces };
     }
 }

@@ -57,7 +57,7 @@ public sealed class Scribble
         return true;
     }
 
-    static bool Near(int u, int v) => u >= -Size && v >= -Size && u < 2 * Size && v < 2 * Size;
+    static bool Near(int u, int v) => u >= -2 * Size && v >= -2 * Size && u < 3 * Size && v < 3 * Size;
 
     static IEnumerable<(int U, int V)> Line(int u, int v, int toU, int toV)
     {

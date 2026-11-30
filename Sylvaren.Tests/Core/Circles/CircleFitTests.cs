@@ -16,41 +16,109 @@ public class CircleFitTests
         return [.. marks];
     }
 
-    [Fact]
-    public void ARoundRingFindsItsBlock() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 8, 7 * 16 + 8, 22.5)));
+    static RingVerdict Verdict(List<(int X, int Z)> marks) => CircleFit.Read(marks).Verdict;
+
+    static (int, int) Block(List<(int X, int Z)> marks)
+    {
+        var (verdict, x, z) = CircleFit.Read(marks);
+        Assert.Equal(RingVerdict.Fits, verdict);
+        return (x, z);
+    }
 
     [Fact]
-    public void AShakyHandIsGoodEnough() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 9, 7 * 16 + 7, 21, wobble: 1.5)));
+    public void ARoundRingFindsItsBlock() => Assert.Equal((5, 7), Block(Ring(5 * 16 + 8, 7 * 16 + 8, 22.5)));
 
     [Fact]
-    public void ItWorksOnBothSidesOfZero() => Assert.Equal((-3, -2), CircleFit.Centre(Ring(-3 * 16 + 8, -2 * 16 + 8, 22.5)));
-
-    [Fact]
-    public void ARingSpillingOutOfTheThreeByThreeIsNotACircle() => Assert.Null(CircleFit.Centre(Ring(5 * 16 + 13, 7 * 16 + 8, 22.5)));
-
-    [Fact]
-    public void AnArcIsNotACircle() => Assert.Null(CircleFit.Centre(Ring(88, 120, 22.5, to: 250)));
-
-    [Fact]
-    public void MostOfTheWayRoundIsEnough() => Assert.NotNull(CircleFit.Centre(Ring(88, 120, 22.5, to: 330)));
+    public void AShakyHandIsGoodEnough() => Assert.Equal((5, 7), Block(Ring(5 * 16 + 9, 7 * 16 + 7, 21, wobble: 1.5)));
 
     [Theory]
-    [InlineData(15)]
-    [InlineData(28)]
-    public void TheRingMustBeAboutThreeBlocksAcross(double radius) => Assert.Null(CircleFit.Centre(Ring(88, 120, radius)));
+    [InlineData(0, 0)]
+    [InlineData(1, -1)]
+    [InlineData(-1, 1)]
+    public void ARingTouchingTheEdgesOfTheThreeByThreeCounts(int offX, int offZ) =>
+        Assert.Equal((5, 7), Block(Ring(5 * 16 + 8 + offX, 7 * 16 + 8 + offZ, 23.4, wobble: 0.6)));
 
     [Fact]
-    public void AStraightLineIsNotACircle() => Assert.Null(CircleFit.Centre([.. Enumerable.Range(0, 60).Select(x => (x, 3))]));
+    public void ItWorksOnBothSidesOfZero() => Assert.Equal((-3, -2), Block(Ring(-3 * 16 + 8, -2 * 16 + 8, 22.5)));
 
     [Fact]
-    public void ScribblingAllOverIsNotACircle()
+    public void ARingAcrossTheBlockLinesIsOffTheGrid() => Assert.Equal(RingVerdict.OffTheGrid, Verdict(Ring(5 * 16 + 15, 7 * 16 + 8, 22.5)));
+
+    [Fact]
+    public void ATwoBlockRingIsTooSmall() => Assert.Equal(RingVerdict.TooSmall, Verdict(Ring(88, 120, 16)));
+
+    [Fact]
+    public void AFourBlockRingIsTooBig() => Assert.Equal(RingVerdict.TooBig, Verdict(Ring(88, 120, 31)));
+
+    [Fact]
+    public void AnArcIsNotARing() => Assert.Equal(RingVerdict.NotARing, Verdict(Ring(88, 120, 22.5, to: 250)));
+
+    [Fact]
+    public void AFewSpecksInsideAreForgiven()
+    {
+        var specks = Line(80, 118, 87, 118).ToList();
+        Assert.Equal(RingVerdict.Fits, CircleFit.Read(Ring(88, 120, 22.5), specks).Verdict);
+    }
+
+    [Fact]
+    public void ScribblesInsideTheRingSpoilIt()
+    {
+        var scribble = Line(75, 110, 100, 115).Concat(Line(100, 115, 78, 130)).ToList();
+        Assert.Equal(RingVerdict.NotARing, CircleFit.Read(Ring(88, 120, 22.5), scribble).Verdict);
+    }
+
+    [Fact]
+    public void ChalkOutsideTheRingIsNoneOfItsBusiness()
+    {
+        var outside = Line(120, 90, 150, 140).ToList();
+        Assert.Equal(RingVerdict.Fits, CircleFit.Read(Ring(88, 120, 22.5), outside).Verdict);
+    }
+
+    [Fact]
+    public void ATinyGapIsStillARing() => Block(Ring(88, 120, 22.5, to: 350));
+
+    [Fact]
+    public void ARingWithABiteOutOfItIsNotARing()
+    {
+        var marks = Ring(88, 120, 22.5, from: 40).Concat(Line(110, 120, 96, 112)).Concat(Line(96, 112, 105, 134)).ToList();
+        Assert.Equal(RingVerdict.NotARing, Verdict(marks));
+    }
+
+    static IEnumerable<(int X, int Z)> Line(int x0, int z0, int x1, int z1)
+    {
+        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(z1 - z0));
+        for (int i = 0; i <= steps; i++) yield return (x0 + (x1 - x0) * i / steps, z0 + (z1 - z0) * i / steps);
+    }
+
+    [Fact]
+    public void AStraightLineIsNotARing() => Assert.Equal(RingVerdict.NotARing, Verdict([.. Enumerable.Range(0, 60).Select(x => (x, 3))]));
+
+    [Fact]
+    public void ScribblingAllOverIsNotARing()
     {
         var marks = Ring(88, 120, 22.5);
         for (int x = 70; x < 106; x++)
             for (int z = 110; z < 130; z += 2) marks.Add((x, z));
-        Assert.Null(CircleFit.Centre(marks));
+        Assert.Equal(RingVerdict.NotARing, Verdict(marks));
     }
 
     [Fact]
-    public void AFewMarksAreNotEnough() => Assert.Null(CircleFit.Centre(Ring(88, 120, 22.5).Take(20).ToList()));
+    public void AFewMarksAreNotARing() => Assert.Equal(RingVerdict.NotARing, Verdict(Ring(88, 120, 22.5).Take(20).ToList()));
+
+    [Fact]
+    public void OnlyTheRingJustDrawnIsRead()
+    {
+        var mine = Ring(5 * 16 + 8, 7 * 16 + 8, 22.5);
+        var all = mine.Concat(Ring(8 * 16 + 8, 7 * 16 + 8, 22.5)).Concat(Ring(6 * 16 + 8, 4 * 16 + 8, 16)).ToHashSet();
+        var joined = CircleFit.JoinedTo(mine[0], all);
+        Assert.Equal(mine.ToHashSet(), joined.ToHashSet());
+        Assert.Equal((5, 7), Block(joined));
+    }
+
+    [Fact]
+    public void SmallGapsBetweenStrokesStillJoin()
+    {
+        var ring = Ring(88, 120, 22.5, to: 175).Concat(Ring(88, 120, 22.5, from: 181)).ToHashSet();
+        Assert.Equal(ring.Count, CircleFit.JoinedTo(ring.First(), ring).Count);
+    }
 }

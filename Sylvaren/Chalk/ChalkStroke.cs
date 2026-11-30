@@ -9,5 +9,6 @@ public class ChalkStroke
     public int Face;
     public int Depth;
     public bool RubOut;
+    public bool Done;
     public List<int> Points = [];
 }

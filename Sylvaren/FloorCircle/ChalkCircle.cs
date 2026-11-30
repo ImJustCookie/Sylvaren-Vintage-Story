@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Vintagestory.API.Common;
@@ -13,19 +14,29 @@ public static class ChalkCircle
     // a ring is at most two blocks from its centre, and the stroke ended somewhere on it
     const int Around = 4;
 
-    public static void TryAt(IServerPlayer player, ItemSlot slot, BlockPos space)
+    // end is the stroke's last floor voxel, in world voxels
+    public static void TryAt(IServerPlayer player, ItemSlot slot, int y, (int X, int Z) end)
     {
         var world = player.Entity.World;
-        var marks = new List<(int X, int Z)>();
-        foreach (var chalk in ChalkAround(world, space, Around))
+        var middle = new BlockPos(end.X >> 4, y, end.Z >> 4);
+        var floor = new HashSet<(int X, int Z)>();
+        foreach (var chalk in ChalkAround(world, middle, Around))
             foreach (var (u, v) in chalk.On(BlockFacing.DOWN)?.Marks() ?? [])
-                marks.Add((chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v));
-        if (CircleFit.Centre(marks) is not { } centre) return;
+                floor.Add((chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v));
+        var ring = CircleFit.JoinedTo(end, floor);
 
-        var at = new BlockSelection { Position = new BlockPos(centre.X, space.Y, centre.Z), Face = BlockFacing.UP, HitPosition = new Vec3d(0.5, 0, 0.5) };
+        var (verdict, cx, cz) = CircleFit.Read(ring, floor.Except(ring));
+        if (verdict == RingVerdict.NotARing) return;
+        if (verdict != RingVerdict.Fits)
+        {
+            Tell(player, "circle-" + verdict.ToString().ToLowerInvariant());
+            return;
+        }
+
+        var at = new BlockSelection { Position = new BlockPos(cx, y, cz), Face = BlockFacing.UP, HitPosition = new Vec3d(0.5, 0, 0.5) };
         if (!OnFlatGround(world, at.Position))
         {
-            player.SendIngameError("uneven", Lang.GetL(player.LanguageCode, "sylvaren:circle-uneven"));
+            Tell(player, "circle-uneven");
             return;
         }
         if (world.GetBlock(new AssetLocation("sylvaren", "circle")) is not { } circle) return;
@@ -35,8 +46,22 @@ public static class ChalkCircle
             player.SendIngameError(failure, Lang.GetL(player.LanguageCode, "placefailure-" + failure));
             return;
         }
-        foreach (var chalk in ChalkAround(world, at.Position, 2)) chalk.RubOff(BlockFacing.DOWN);
+        RubOut(world, y, ring);
         circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure);
+    }
+
+    static void Tell(IServerPlayer player, string key) =>
+        player.SendIngameError(key, Lang.GetL(player.LanguageCode, "sylvaren:" + key));
+
+    // only the ring goes, drawings next to it stay
+    static void RubOut(IWorldAccessor world, int y, List<(int X, int Z)> ring)
+    {
+        foreach (var block in ring.GroupBy(m => (m.X >> 4, m.Z >> 4)))
+        {
+            if (world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(new BlockPos(block.Key.Item1, y, block.Key.Item2)) is not { } chalk) continue;
+            foreach (var (x, z) in block) chalk.Mark(BlockFacing.DOWN, x & 15, z & 15, x & 15, z & 15, true, 0);
+            if (!chalk.IsEmpty) chalk.MarkDirty(true);
+        }
     }
 
     static List<BlockEntityChalk> ChalkAround(IWorldAccessor world, BlockPos middle, int reach)

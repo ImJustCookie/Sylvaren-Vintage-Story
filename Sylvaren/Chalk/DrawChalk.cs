@@ -18,7 +18,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     const int MaxPoints = 128;
     const string DrawingKey = "sylvaren:drawing";
     const string ToolModeKey = "toolMode";
-    const int BroadMode = 1;
 
     SkillItem[]? modes;
 
@@ -34,7 +33,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         Step(byEntity, blockSel, false, ref handling);
 
     public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>
-        End(byEntity, ref handling, slot, blockSel);
+        End(byEntity, ref handling);
 
     public override bool OnHeldInteractCancel(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
         EnumItemUseCancelReason cancelReason, ref EnumHandling handling)
@@ -80,19 +79,17 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         return Continue(byEntity, blockSel, rubOut);
     }
 
-    // a drawn stroke let go on the floor may have closed a circle
-    static void End(EntityAgent byEntity, ref EnumHandling handling, ItemSlot? slot = null, BlockSelection? releasedOn = null)
+    // the last packet says the stroke is over, so the server can look for a circle
+    static void End(EntityAgent byEntity, ref EnumHandling handling)
     {
         if (!Drawing(byEntity)) return;
         handling = EnumHandling.PreventSubsequent;
         byEntity.Attributes.SetBool(DrawingKey, false);
-        if (byEntity.World.Api is ICoreClientAPI capi)
-        {
-            Send(capi);
-            stroke = null;
-        }
-        else if (byEntity is EntityPlayer { Player: IServerPlayer player } && slot != null && releasedOn?.Face == BlockFacing.UP)
-            ChalkCircle.TryAt(player, slot, releasedOn.Position.UpCopy());
+        if (byEntity.World.Api is not ICoreClientAPI capi || stroke == null) return;
+        stroke.Done = true;
+        moved = true;
+        Send(capi);
+        stroke = null;
     }
 
     static bool Continue(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut)
@@ -115,8 +112,8 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         else return true;
 
         moved = true;
-        int reach = Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot);
-        foreach (var (pos, fromU, fromV, toU, toV) in Segments(stroke, stroke.Points.Count - 2))
+        int reach = rubOut ? Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot) : 0;
+        foreach (var (pos, fromU, fromV, toU, toV) in Segments(stroke, stroke.Points.Count - 2, reach))
             if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk && chalk.Mark(Facing(stroke), fromU, fromV, toU, toV, rubOut, reach) > 0)
                 capi.World.BlockAccessor.MarkBlockDirty(pos);
         if (capi.ElapsedMilliseconds - sentAt >= SendEveryMs || stroke.Points.Count >= MaxPoints) Send(capi);
@@ -137,17 +134,23 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     public static void Replay(BlockEntityChalk chalk)
     {
         if (stroke == null || chalk.Api is not ICoreClientAPI capi) return;
-        int reach = Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot);
-        foreach (var (pos, fromU, fromV, toU, toV) in Segments(stroke, 0))
+        int reach = stroke.RubOut ? Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot) : 0;
+        foreach (var (pos, fromU, fromV, toU, toV) in Segments(stroke, 0, reach))
             if (pos == chalk.Pos) chalk.Mark(Facing(stroke), fromU, fromV, toU, toV, stroke.RubOut, reach);
     }
 
-    static int Eraser(ItemSlot? slot) => slot?.Itemstack?.Attributes.GetInt(ToolModeKey) == BroadMode ? 1 : 0;
+    // fine, broad, huge: how many voxels the eraser reaches past the line
+    static int Eraser(ItemSlot? slot) => slot?.Itemstack?.Attributes.GetInt(ToolModeKey) switch
+    {
+        1 => 1,
+        2 => 3,
+        _ => 0,
+    };
 
     public override void OnLoaded(ICoreAPI api)
     {
         base.OnLoaded(api);
-        if (api is ICoreClientAPI capi) modes = [Mode(capi, "fine"), Mode(capi, "broad")];
+        if (api is ICoreClientAPI capi) modes = [Mode(capi, "fine"), Mode(capi, "broad"), Mode(capi, "huge")];
     }
 
     // the game keeps loaded textures in its own cache, so nothing to dispose here
@@ -184,22 +187,30 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         var face = Facing(received);
         var world = player.Entity.World;
 
-        int changed = 0;
+        int changed = 0, reach = received.RubOut ? Eraser(slot) : 0;
         var touched = new HashSet<BlockEntityChalk>();
-        foreach (var (pos, fromU, fromV, toU, toV) in Segments(received, 0))
+        foreach (var (pos, fromU, fromV, toU, toV) in Segments(received, 0, reach))
         {
-            if (player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0.5, 0.5)) > Reach || ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
-            int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, Eraser(slot));
+            if (player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0.5, 0.5)) > Reach) continue;
+            if (!received.RubOut && new Scribble().Draw(fromU, fromV, toU, toV) == 0) continue;
+            if (ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
+            int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, reach);
             if (marked > 0) touched.Add(chalk);
             changed += marked;
         }
         foreach (var chalk in touched)
             if (!chalk.IsEmpty) chalk.MarkDirty(true);
-        if (!received.RubOut && changed > 0) slot.Itemstack.Collectible.DamageItem(world, player.Entity, slot, changed);
+        if (!received.RubOut && changed > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative)
+            slot.Itemstack.Collectible.DamageItem(world, player.Entity, slot, changed);
+
+        if (!received.Done || received.RubOut || face != BlockFacing.DOWN || slot.Itemstack == null) return;
+        var end = Cell(face, received.Depth, received.Points[^2] >> 4, received.Points[^1] >> 4);
+        if (player.Entity.Pos.DistanceTo(end.ToVec3d().Add(0.5, 0.5, 0.5)) <= Reach)
+            ChalkCircle.TryAt(player, slot, received.Depth, (received.Points[^2], received.Points[^1]));
     }
 
-    // each piece of the line, cut per block it crosses, in that block's own voxels
-    static IEnumerable<(BlockPos Pos, int FromU, int FromV, int ToU, int ToV)> Segments(ChalkStroke line, int start)
+    // each piece of the line, for every block it or the eraser around it can touch, in that block's own voxels
+    static IEnumerable<(BlockPos Pos, int FromU, int FromV, int ToU, int ToV)> Segments(ChalkStroke line, int start, int reach)
     {
         var points = line.Points;
         var face = Facing(line);
@@ -207,9 +218,9 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         {
             int fromU = points[Math.Max(i - 2, 0)], fromV = points[Math.Max(i - 1, 1)], toU = points[i], toV = points[i + 1];
             if (Math.Abs(toU - fromU) > Scribble.Size || Math.Abs(toV - fromV) > Scribble.Size) yield break;
-            (int, int) a = (fromU >> 4, fromV >> 4), b = (toU >> 4, toV >> 4);
-            foreach (var (cu, cv) in a == b ? [a] : new[] { a, b })
-                yield return (Cell(face, line.Depth, cu, cv), fromU - cu * 16, fromV - cv * 16, toU - cu * 16, toV - cv * 16);
+            for (int cu = (Math.Min(fromU, toU) - reach) >> 4; cu <= (Math.Max(fromU, toU) + reach) >> 4; cu++)
+                for (int cv = (Math.Min(fromV, toV) - reach) >> 4; cv <= (Math.Max(fromV, toV) + reach) >> 4; cv++)
+                    yield return (Cell(face, line.Depth, cu, cv), fromU - cu * 16, fromV - cv * 16, toU - cu * 16, toV - cv * 16);
         }
     }
 

@@ -15,12 +15,6 @@ public class BlockEntityChalk : BlockEntity
 
     public Scribble? On(BlockFacing face) => faces[face.Index];
 
-    public void RubOff(BlockFacing face)
-    {
-        faces[face.Index] = null;
-        if (IsEmpty) Api.World.BlockAccessor.SetBlock(0, Pos);
-        else MarkDirty(true);
-    }
 
     public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach)
     {

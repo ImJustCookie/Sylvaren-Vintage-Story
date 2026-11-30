@@ -7,7 +7,6 @@ public static class CircleShape
 {
     const double Lift = 0.1;
 
-    // the circle's block is the middle of the 3x3, so the drawing starts one block back
     public static Shape Drawing()
     {
         var faces = new ShapeElementFace[6];

@@ -11,16 +11,10 @@
         origin: { x: 0.53, y: 0.16, z: 0.47 },
         scale: 4
     },
-    fpHandTransform: {
-        translation: { x: 0, y: 0.2, z: 0 },
-        rotation: { x: 0, y: -45, z: 0 },
-        origin: { x: 0.53, y: 0.16, z: 0.47 },
-        scale: 2
-    },
     tpHandTransform: {
-        translation: { x: -0.9, y: -0.1, z: -0.6 },
-        rotation: { x: 0, y: 0, z: -20 },
-        origin: { x: 0.53, y: 0.16, z: 0.47 },
+        translation: { x: -0.5, y: 0.055, z: -0.605 },
+        rotation: { x: 0, y: -178, z: 100 },
+        origin: { x: 0.53, y: 0, z: 0.47 },
         scale: 0.8
     },
     groundTransform: {

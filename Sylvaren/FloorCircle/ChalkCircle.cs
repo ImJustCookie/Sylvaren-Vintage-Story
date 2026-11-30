@@ -11,10 +11,8 @@ namespace Sylvaren.FloorCircle;
 
 public static class ChalkCircle
 {
-    // a ring is at most two blocks from its centre, and the stroke ended somewhere on it
     const int Around = 4;
 
-    // end is the stroke's last floor voxel, in world voxels
     public static void TryAt(IServerPlayer player, ItemSlot slot, int y, (int X, int Z) end)
     {
         var world = player.Entity.World;
@@ -53,7 +51,6 @@ public static class ChalkCircle
     static void Tell(IServerPlayer player, string key) =>
         player.SendIngameError(key, Lang.GetL(player.LanguageCode, "sylvaren:" + key));
 
-    // only the ring goes, drawings next to it stay
     static void RubOut(IWorldAccessor world, int y, List<(int X, int Z)> ring)
     {
         foreach (var block in ring.GroupBy(m => (m.X >> 4, m.Z >> 4)))

@@ -21,7 +21,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
 
     SkillItem[]? modes;
 
-    // the local player's stroke, client only: drawn straight away, sent in batches
     static ChalkStroke? stroke;
     static bool moved;
     static long sentAt;
@@ -58,7 +57,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         return true;
     }
 
-    // each side keeps its own flag on the entity, so a hold we didn't start is left to the game
     static bool Drawing(EntityAgent byEntity) => byEntity.Attributes.GetBool(DrawingKey);
 
     void Begin(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut, ref EnumHandHandling handHandling, ref EnumHandling handling)
@@ -79,7 +77,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         return Continue(byEntity, blockSel, rubOut);
     }
 
-    // the last packet says the stroke is over, so the server can look for a circle
     static void End(EntityAgent byEntity, ref EnumHandling handling)
     {
         if (!Drawing(byEntity)) return;
@@ -120,7 +117,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         return true;
     }
 
-    // the next packet starts where this one ended, so the line has no gaps
     static void Send(ICoreClientAPI capi)
     {
         if (stroke == null || !moved) return;
@@ -130,7 +126,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         stroke = new ChalkStroke { Face = stroke.Face, Depth = stroke.Depth, RubOut = stroke.RubOut, Points = [stroke.Points[^2], stroke.Points[^1]] };
     }
 
-    // the server's copy can be a little behind, so put back what hasn't been sent yet
     public static void Replay(BlockEntityChalk chalk)
     {
         if (stroke == null || chalk.Api is not ICoreClientAPI capi) return;
@@ -139,7 +134,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             if (pos == chalk.Pos) chalk.Mark(Facing(stroke), fromU, fromV, toU, toV, stroke.RubOut, reach);
     }
 
-    // fine, broad, huge: how many voxels the eraser reaches past the line
     static int Eraser(ItemSlot? slot) => slot?.Itemstack?.Attributes.GetInt(ToolModeKey) switch
     {
         1 => 1,
@@ -153,7 +147,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         if (api is ICoreClientAPI capi) modes = [Mode(capi, "fine"), Mode(capi, "broad"), Mode(capi, "huge")];
     }
 
-    // the game keeps loaded textures in its own cache, so nothing to dispose here
     static SkillItem Mode(ICoreClientAPI capi, string code)
     {
         var icon = new LoadedTexture(capi);
@@ -168,7 +161,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     public override void SetToolMode(ItemSlot slot, IPlayer byPlayer, BlockSelection blockSelection, int toolMode) =>
         slot.Itemstack?.Attributes.SetInt(ToolModeKey, toolMode);
 
-    // the face is the side of the space where the drawn-on block is, so the floor is DOWN
     static (int Face, int Depth, int U, int V)? At(IWorldAccessor world, BlockSelection? blockSel)
     {
         if (blockSel == null || !world.BlockAccessor.GetBlock(blockSel.Position).SideSolid[blockSel.Face.Index]) return null;
@@ -209,7 +201,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             ChalkCircle.TryAt(player, slot, received.Depth, (received.Points[^2], received.Points[^1]));
     }
 
-    // each piece of the line, for every block it or the eraser around it can touch, in that block's own voxels
     static IEnumerable<(BlockPos Pos, int FromU, int FromV, int ToU, int ToV)> Segments(ChalkStroke line, int start, int reach)
     {
         var points = line.Points;
@@ -235,7 +226,6 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         return world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos);
     }
 
-    // u, v as in ChalkShape: x/z on floors and ceilings, x/y on north and south walls, z/y on east and west
     static (int U, int V) InPlane(BlockFacing face, Vec3d at) => face.Axis switch
     {
         EnumAxis.Y => (Voxel(at.X), Voxel(at.Z)),

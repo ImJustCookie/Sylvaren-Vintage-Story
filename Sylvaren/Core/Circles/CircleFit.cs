@@ -8,7 +8,6 @@ public enum RingVerdict { NotARing, TooSmall, TooBig, OffTheGrid, Fits }
 
 public static class CircleFit
 {
-    // the drawn ring has to sit in the 3x3 and be about as wide, 22.5 is a perfect one
     public const double MinRadius = 19, MaxRadius = 27;
     public const double Tolerance = 2;
     public const double OnTheLine = 0.85;
@@ -17,8 +16,6 @@ public static class CircleFit
     public const int Gap = 2;
     const int Sectors = 36;
 
-    // world voxels (block * 16 + voxel) in, the centre's block out
-    // others: chalk around that isn't the ring, what's inside it counts against it
     public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null)
     {
         if (marks.Count < Sectors) return (RingVerdict.NotARing, 0, 0);
@@ -62,7 +59,6 @@ public static class CircleFit
         return (RingVerdict.Fits, blockX, blockZ);
     }
 
-    // only the chalk joined to where the stroke ended, so drawings next to it don't count
     public static List<(int X, int Z)> JoinedTo((int X, int Z) start, IReadOnlySet<(int X, int Z)> marks)
     {
         var found = new HashSet<(int X, int Z)>();
@@ -78,6 +74,5 @@ public static class CircleFit
         return [.. found];
     }
 
-    // a hand hugging the edge slips over it a little
     static bool InThreeByThree(int x, int z) => x >= -Slip && z >= -Slip && x < Layout.Size + Slip && z < Layout.Size + Slip;
 }

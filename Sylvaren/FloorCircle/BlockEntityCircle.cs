@@ -24,7 +24,7 @@ public class BlockEntityCircle : BlockEntity
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
-        tesselator.TesselateShape(Block, CircleShape.Drawing(), out var mesh);
+        tesselator.TesselateShape(Block, CircleShape.Of(Circle), out var mesh);
         mesher.AddMeshData(mesh);
         return true;
     }

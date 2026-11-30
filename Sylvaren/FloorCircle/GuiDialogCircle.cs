@@ -7,6 +7,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
 
 namespace Sylvaren.FloorCircle;
 
@@ -76,7 +77,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         if (circleBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(circleBounds, args.X, args.Y);
-            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(new SourceEdit { Backwards = removing });
+            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(SourceEdit.Packet, new SourceEdit { Backwards = removing });
             else linkingFrom = PlaceUnder(cursor);
         }
         else if (runeBounds.PointInside(args.X, args.Y))
@@ -118,8 +119,8 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             linkingFrom = null;
             var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
             if (to == from && !removing) selected = from;
-            else if (to is int place && (removing ? Circle.HasLine(from, place) : CirclePainter.CanJoin(Circle, from, place)))
-                Send(new LineEdit { A = from, B = place, Remove = removing });
+            else if (to is int place && (removing ? Circle.HasLine(from, place) : Circle.CanJoin(from, place)))
+                Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
         }
         else if (drag != null)
         {
@@ -148,35 +149,17 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     void SendRune(int place, Figure figure, int size)
     {
         if (figure != Circle.FigureAt(place) || size != Circle.SizeAt(place))
-            Send(new RuneEdit { Place = place, Strokes = figure.Strokes, Marks = figure.Marks, Size = size });
+            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = figure.Strokes, Marks = figure.Marks, Size = size });
     }
 
-    bool HoldsChalk()
+    void Send(int packet, object edit)
     {
-        if (capi.World.Player.InventoryManager.ActiveHotbarSlot?.Itemstack?.Collectible.Code.Path == "chalkstick") return true;
-        capi.TriggerIngameError(this, "nochalk", Lang.Get("sylvaren:circle-nochalk"));
-        return false;
-    }
-
-    void Send(RuneEdit edit)
-    {
-        if (!HoldsChalk()) return;
-        (edit.X, edit.Y, edit.Z) = (BlockEntityPosition.X, BlockEntityPosition.Y, BlockEntityPosition.Z);
-        capi.Network.GetChannel(DrawChalk.Channel).SendPacket(edit);
-    }
-
-    void Send(LineEdit edit)
-    {
-        if (!HoldsChalk()) return;
-        (edit.X, edit.Y, edit.Z) = (BlockEntityPosition.X, BlockEntityPosition.Y, BlockEntityPosition.Z);
-        capi.Network.GetChannel(DrawChalk.Channel).SendPacket(edit);
-    }
-
-    void Send(SourceEdit edit)
-    {
-        if (!HoldsChalk()) return;
-        (edit.X, edit.Y, edit.Z) = (BlockEntityPosition.X, BlockEntityPosition.Y, BlockEntityPosition.Z);
-        capi.Network.GetChannel(DrawChalk.Channel).SendPacket(edit);
+        if (!ChalkStick.IsIn(capi.World.Player.InventoryManager.ActiveHotbarSlot))
+        {
+            capi.TriggerIngameError(this, "nochalk", Lang.Get("sylvaren:circle-nochalk"));
+            return;
+        }
+        capi.Network.SendBlockEntityPacket(BlockEntityPosition, packet, SerializerUtil.Serialize(edit));
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>

@@ -1,8 +1,11 @@
+using System;
+using System.IO;
+using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Vintagestory.API.Common;
-using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.API.Util;
 
 namespace Sylvaren.FloorCircle;
 
@@ -10,46 +13,50 @@ public static class EditCircle
 {
     public const double Reach = 6;
 
-    public static void Rune(IServerPlayer player, RuneEdit edit)
-    {
-        if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return;
-        if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
-        var figure = new Figure(edit.Strokes, edit.Marks);
-        if (!figure.IsEmpty && !figure.IsValid) return;
-        var before = circle.Circle.FigureAt(edit.Place);
-        bool resized = circle.Circle.SetSize(edit.Place, edit.Size);
-        if (before == figure && !resized) return;
-        circle.Circle.SetFigure(edit.Place, figure);
-        Changed(player, circle, slot, Figure.ChalkFor(before, figure));
-    }
-
-    public static void Line(IServerPlayer player, LineEdit edit)
-    {
-        if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
-        bool changed = edit.Remove ? circle.Circle.RemoveLine(edit.A, edit.B) : circle.Circle.AddLine(edit.A, edit.B);
-        if (changed) Changed(player, circle, slot, edit.Remove ? 0 : 1);
-    }
-
-    public static void Source(IServerPlayer player, SourceEdit edit)
-    {
-        if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
-        circle.Circle.CycleSource(edit.Backwards);
-        Changed(player, circle, slot, 0);
-    }
-
-    static (BlockEntityCircle, ItemSlot)? Editable(IServerPlayer player, int x, int y, int z)
+    public static void Receive(IServerPlayer player, BlockEntityCircle circle, int packet, byte[] data)
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (slot?.Itemstack?.Collectible.Code.Path != "chalkstick") return null;
-        var pos = new BlockPos(x, y, z);
-        if (player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach) return null;
-        return player.Entity.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is { } circle ? (circle, slot) : null;
+        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach) return;
+        try
+        {
+            int? chalk = packet switch
+            {
+                RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data)),
+                LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data)),
+                SourceEdit.Packet => Source(circle.Circle, SerializerUtil.Deserialize<SourceEdit>(data)),
+                _ => null,
+            };
+            if (chalk is not int used) return;
+            circle.MarkDirty(true);
+            if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
+                stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);
+        }
+        catch (Exception e) when (e is ProtoBuf.ProtoException or InvalidOperationException or EndOfStreamException)
+        {
+        }
     }
 
-    static void Changed(IServerPlayer player, BlockEntityCircle circle, ItemSlot slot, int chalk)
+    static int? Rune(Circle circle, RuneEdit edit)
     {
-        circle.MarkDirty(true);
-        if (chalk > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
-            stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, chalk);
+        if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return null;
+        var figure = new Figure(edit.Strokes, edit.Marks);
+        if (!figure.IsEmpty && !figure.IsValid) return null;
+        var before = circle.FigureAt(edit.Place);
+        bool resized = circle.SetSize(edit.Place, edit.Size);
+        if (before == figure && !resized) return null;
+        circle.SetFigure(edit.Place, figure);
+        return Figure.ChalkFor(before, figure);
+    }
+
+    static int? Line(Circle circle, LineEdit edit)
+    {
+        if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
+        return circle.CanJoin(edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
+    }
+
+    static int? Source(Circle circle, SourceEdit edit)
+    {
+        circle.CycleSource(edit.Backwards);
+        return 0;
     }
 }

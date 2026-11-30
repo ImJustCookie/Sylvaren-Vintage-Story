@@ -4,6 +4,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 
 namespace Sylvaren.FloorCircle;
 
@@ -34,6 +35,12 @@ public class BlockEntityCircle : BlockEntity
         if (Api is not ICoreClientAPI capi) return;
         renderer?.Update(Circle);
         capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();
+    }
+
+    public override void OnReceivedClientPacket(IPlayer fromPlayer, int packetid, byte[] data)
+    {
+        base.OnReceivedClientPacket(fromPlayer, packetid, data);
+        if (fromPlayer is IServerPlayer player) EditCircle.Receive(player, this, packetid, data);
     }
 
     public override void OnBlockRemoved()

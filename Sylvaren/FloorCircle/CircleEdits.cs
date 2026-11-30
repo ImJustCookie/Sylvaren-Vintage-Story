@@ -5,7 +5,7 @@ namespace Sylvaren.FloorCircle;
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class RuneEdit
 {
-    public int X, Y, Z;
+    public const int Packet = 1;
     public int Place;
     public ushort Strokes;
     public uint Marks;
@@ -15,7 +15,7 @@ public class RuneEdit
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class LineEdit
 {
-    public int X, Y, Z;
+    public const int Packet = 2;
     public int A, B;
     public bool Remove;
 }
@@ -23,6 +23,6 @@ public class LineEdit
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class SourceEdit
 {
-    public int X, Y, Z;
+    public const int Packet = 3;
     public bool Backwards;
 }

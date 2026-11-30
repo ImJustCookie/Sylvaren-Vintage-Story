@@ -47,7 +47,7 @@ public sealed class CircleOutline : IRenderer, IDisposable
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (mesh == null || capi.World.Player.InventoryManager.ActiveHotbarSlot?.Itemstack?.Collectible.Code.Path != "stone-chalk") return;
+        if (mesh == null || capi.World.Player.InventoryManager.ActiveHotbarSlot?.Itemstack?.Collectible.Code.Path != "chalkstick") return;
 
         var render = capi.Render;
         var camera = capi.World.Player.Entity.CameraPos;

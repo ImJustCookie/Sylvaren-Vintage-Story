@@ -16,7 +16,7 @@ public class DrawCircle(CollectibleObject collectible) : CollectibleBehavior(col
         var world = byEntity.World;
         if (CircleAt(world, blockSel.Position) is { } drawn)
         {
-            Sketch(drawn, blockSel, byEntity, true);
+            Sketch(drawn, blockSel, slot, byEntity, true);
             handHandling = EnumHandHandling.PreventDefault;
             handling = EnumHandling.PreventSubsequent;
             return;
@@ -30,7 +30,7 @@ public class DrawCircle(CollectibleObject collectible) : CollectibleBehavior(col
 
     public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
     {
-        if (blockSel != null && CircleAt(byEntity.World, blockSel.Position) is { } drawn) Sketch(drawn, blockSel, byEntity, true);
+        if (blockSel != null && CircleAt(byEntity.World, blockSel.Position) is { } drawn) Sketch(drawn, blockSel, slot, byEntity, true);
         handling = EnumHandling.PreventSubsequent;
         return true;
     }
@@ -39,14 +39,14 @@ public class DrawCircle(CollectibleObject collectible) : CollectibleBehavior(col
         ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
         if (blockSel == null || CircleAt(byEntity.World, blockSel.Position) is not { } drawn) return;
-        Sketch(drawn, blockSel, byEntity, false);
+        Sketch(drawn, blockSel, slot, byEntity, false);
         handHandling = EnumHandHandling.PreventDefault;
         handling = EnumHandling.PreventSubsequent;
     }
 
     public override bool OnHeldAttackStep(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel, ref EnumHandling handling)
     {
-        if (blockSelection != null && CircleAt(byEntity.World, blockSelection.Position) is { } drawn) Sketch(drawn, blockSelection, byEntity, false);
+        if (blockSelection != null && CircleAt(byEntity.World, blockSelection.Position) is { } drawn) Sketch(drawn, blockSelection, slot, byEntity, false);
         handling = EnumHandling.PreventSubsequent;
         return true;
     }
@@ -65,10 +65,10 @@ public class DrawCircle(CollectibleObject collectible) : CollectibleBehavior(col
             player.SendIngameError(failure, Lang.GetL(player.LanguageCode, "placefailure-" + failure));
     }
 
-    static void Sketch(BlockEntityCircle circle, BlockSelection at, EntityAgent byEntity, bool paint)
+    void Sketch(BlockEntityCircle circle, BlockSelection at, ItemSlot slot, EntityAgent byEntity, bool paint)
     {
         if (byEntity.World.Side != EnumAppSide.Server || byEntity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach) return;
-        circle.Sketch(at.Position.X + at.HitPosition.X, at.Position.Z + at.HitPosition.Z, paint);
+        if (circle.Sketch(at.Position.X + at.HitPosition.X, at.Position.Z + at.HitPosition.Z, paint) && paint) collObj.DamageItem(byEntity.World, byEntity, slot);
     }
 
     // a circle's middle block is never more than one block from any of its parts

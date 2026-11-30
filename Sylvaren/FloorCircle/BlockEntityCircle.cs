@@ -22,10 +22,12 @@ public class BlockEntityCircle : BlockEntity
         outline.Update(Circle);
     }
 
-    public void Sketch(double x, double z, bool paint)
+    public bool Sketch(double x, double z, bool paint)
     {
         int vx = (int)Math.Floor((x - Pos.X + 1) * 16), vz = (int)Math.Floor((z - Pos.Z + 1) * 16);
-        if (paint ? Circle.Paint(vx, vz) : Circle.RubOut(vx, vz)) MarkDirty(true);
+        if (!(paint ? Circle.Paint(vx, vz) : Circle.RubOut(vx, vz))) return false;
+        MarkDirty(true);
+        return true;
     }
 
     public override void OnBlockRemoved()

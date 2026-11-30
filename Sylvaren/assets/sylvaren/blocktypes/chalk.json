@@ -13,7 +13,8 @@
     sideopaque: { all: false },
     lightAbsorption: 0,
     collisionbox: null,
-    replaceable: 5500,
+    replaceable: 6000,
+    selectionbox: null,
     resistance: 0,
     drops: [],
     sounds: {

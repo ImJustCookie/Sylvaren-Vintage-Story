@@ -1,7 +1,9 @@
 {
     "block-circle": "Chalk circle",
     "block-chalk": "Chalk marks",
+    "chalkmode-fine": "Rub out fine lines",
+    "chalkmode-broad": "Rub out broad strokes",
     "item-chalkstick": "Chalk stick",
-    "itemdesc-chalkstick": "Sneak and right-click flat ground to start a circle. Right-click to draw, left-click to rub out.",
+    "itemdesc-chalkstick": "Hold right-click to draw on any flat surface, hold left-click to rub out. A ring about three blocks across, drawn on flat ground, becomes a circle.",
     "circle-uneven": "A circle needs flat, solid ground, three blocks across."
 }

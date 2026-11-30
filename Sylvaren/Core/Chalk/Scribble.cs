@@ -20,41 +20,18 @@ public sealed class Scribble
                 if (Has(u, v)) yield return (u, v);
     }
 
-    public const int BleedOneIn = 8;
+    public int Draw(int fromU, int fromV, int toU, int toV) => Trace(fromU, fromV, toU, toV, true, 0);
 
-    public IEnumerable<(int U, int V)> Bleed(int seed)
-    {
-        for (int v = 0; v < Size; v++)
-            for (int u = 0; u < Size; u++)
-                if (!Has(u, v) && (Has(u - 1, v) || Has(u + 1, v) || Has(u, v - 1) || Has(u, v + 1)) && Roll(seed, u, v) % BleedOneIn == 0)
-                    yield return (u, v);
-    }
+    public int RubOut(int fromU, int fromV, int toU, int toV, int reach = 0) => Trace(fromU, fromV, toU, toV, false, reach);
 
-    // same face, same specks, so they don't jump around when the mesh is rebuilt
-    static uint Roll(int seed, int u, int v)
+    int Trace(int fromU, int fromV, int toU, int toV, bool on, int reach)
     {
-        uint h = (uint)seed * 2654435761u ^ (uint)(u * 73856093) ^ (uint)(v * 19349663);
-        h ^= h >> 15;
-        h *= 2246822519u;
-        return h ^ (h >> 13);
-    }
-
-    public int Draw(int fromU, int fromV, int toU, int toV)
-    {
-        int drawn = 0;
+        int changed = 0;
         foreach (var (u, v) in Line(fromU, fromV, toU, toV))
-            if (Set(u, v, true)) drawn++;
-        return drawn;
-    }
-
-    public int RubOut(int fromU, int fromV, int toU, int toV)
-    {
-        int rubbed = 0;
-        foreach (var (u, v) in Line(fromU, fromV, toU, toV))
-            for (int du = -1; du <= 1; du++)
-                for (int dv = -1; dv <= 1; dv++)
-                    if (Set(u + du, v + dv, false)) rubbed++;
-        return rubbed;
+            for (int du = -reach; du <= reach; du++)
+                for (int dv = -reach; dv <= reach; dv++)
+                    if (Set(u + du, v + dv, on)) changed++;
+        return changed;
     }
 
     public byte[] ToBytes()

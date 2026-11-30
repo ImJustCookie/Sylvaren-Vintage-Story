@@ -36,34 +36,27 @@ public class ScribbleTests
     public void FarAwayLinesAreIgnored() => Assert.Equal(0, new Scribble().Draw(0, 0, 100000, 0));
 
     [Fact]
-    public void RubbingOutTakesAWideStrip()
+    public void RubbingOutTakesOnlyThePath()
     {
         var scribble = new Scribble();
         for (int v = 0; v < Scribble.Size; v++) scribble.Draw(0, v, 15, v);
-        Assert.Equal(21, scribble.RubOut(7, 7, 11, 7));
+        Assert.Equal(5, scribble.RubOut(7, 7, 11, 7));
+        Assert.False(scribble.Has(9, 7));
+        Assert.True(scribble.Has(6, 7));
+        Assert.True(scribble.Has(9, 6));
+        Assert.True(scribble.Has(9, 8));
+    }
+
+    [Fact]
+    public void ABroadRubTakesAWideStrip()
+    {
+        var scribble = new Scribble();
+        for (int v = 0; v < Scribble.Size; v++) scribble.Draw(0, v, 15, v);
+        Assert.Equal(21, scribble.RubOut(7, 7, 11, 7, reach: 1));
         Assert.False(scribble.Has(6, 6));
         Assert.False(scribble.Has(12, 8));
         Assert.True(scribble.Has(5, 7));
-        Assert.True(scribble.Has(8, 9));
-    }
-
-    [Fact]
-    public void ChalkSometimesLeavesASpeckBesideTheLine()
-    {
-        var scribble = new Scribble();
-        for (int v = 1; v < Scribble.Size; v += 3) scribble.Draw(0, v, 15, v);
-        var specks = scribble.Bleed(42).ToList();
-        Assert.InRange(specks.Count, 1, 32);
-        Assert.All(specks, s => Assert.False(scribble.Has(s.U, s.V)));
-        Assert.All(specks, s => Assert.True(scribble.Has(s.U, s.V - 1) || scribble.Has(s.U, s.V + 1)));
-    }
-
-    [Fact]
-    public void TheSpecksStayPut()
-    {
-        var scribble = new Scribble();
-        scribble.Draw(0, 7, 15, 7);
-        Assert.Equal(scribble.Bleed(7), scribble.Bleed(7));
+        Assert.True(scribble.Has(9, 9));
     }
 
     [Fact]

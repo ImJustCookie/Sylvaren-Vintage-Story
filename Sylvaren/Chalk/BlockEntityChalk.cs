@@ -13,7 +13,23 @@ public class BlockEntityChalk : BlockEntity
 
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
-    public Cuboidf[] Boxes() => [.. BlockFacing.ALLFACES.Where(f => faces[f.Index] is { IsEmpty: false }).Select(ChalkShape.Box)];
+    public Scribble? On(BlockFacing face) => faces[face.Index];
+
+    public void RubOff(BlockFacing face)
+    {
+        faces[face.Index] = null;
+        if (IsEmpty) Api.World.BlockAccessor.SetBlock(0, Pos);
+        else MarkDirty(true);
+    }
+
+    public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach)
+    {
+        var scribble = faces[face.Index] ??= new Scribble();
+        int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV);
+        if (scribble.IsEmpty) faces[face.Index] = null;
+        if (IsEmpty && Api.Side == EnumAppSide.Server) Api.World.BlockAccessor.SetBlock(0, Pos);
+        return changed;
+    }
 
     public void DropUnsupported()
     {
@@ -42,12 +58,14 @@ public class BlockEntityChalk : BlockEntity
         base.FromTreeAttributes(tree, worldForResolving);
         foreach (var face in BlockFacing.ALLFACES)
             faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
-        if (Api is ICoreClientAPI capi) capi.World.BlockAccessor.MarkBlockDirty(Pos);
+        if (Api is not ICoreClientAPI capi) return;
+        DrawChalk.Replay(this);
+        capi.World.BlockAccessor.MarkBlockDirty(Pos);
     }
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
-        tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
+        tesselator.TesselateShape(Block, ChalkShape.Of(faces), out var mesh);
         mesher.AddMeshData(mesh);
         return true;
     }

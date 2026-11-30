@@ -1,7 +1,7 @@
 {
     code: "chalkstick",
     shape: { base: "sylvaren:item/chalkstick" },
-    behaviors: [{ name: "sylvaren.DrawCircle" }],
+    behaviors: [{ name: "sylvaren.DrawChalk" }],
     durability: 300,
     maxstacksize: 1,
     creativeinventory: { "general": ["*"], "items": ["*"] },

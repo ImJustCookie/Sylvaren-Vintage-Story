@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using Sylvaren.Core.Chalk;
+using Sylvaren.FloorCircle;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace Sylvaren.Chalk;
+
+public static class ChalkStrokes
+{
+    const double Reach = 7;
+
+    public static void Apply(IServerPlayer player, ChalkStroke received)
+    {
+        var slot = player.InventoryManager.ActiveHotbarSlot;
+        if (received.Face is < 0 or > 5 || received.Points is not { Count: >= 2 and <= ChalkStroke.MaxPoints } || received.Points.Count % 2 != 0) return;
+        if (!ChalkStick.IsIn(slot)) return;
+        var face = ChalkPlane.Facing(received);
+        var world = player.Entity.World;
+
+        int changed = 0, reach = received.RubOut ? ChalkStick.Eraser(slot) : 0;
+        var touched = new HashSet<BlockEntityChalk>();
+        foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(received, 0, reach))
+        {
+            if (!InReach(player, pos)) continue;
+            if (!received.RubOut && new Scribble().Draw(fromU, fromV, toU, toV) == 0) continue;
+            if (ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
+            int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, reach);
+            if (marked > 0) touched.Add(chalk);
+            changed += marked;
+        }
+        foreach (var chalk in touched)
+            if (!chalk.IsEmpty) chalk.MarkDirty(true);
+        if (!received.RubOut && changed > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
+            stick.Collectible.DamageItem(world, player.Entity, slot, changed);
+
+        if (!received.Done || received.RubOut || face != BlockFacing.DOWN || slot.Itemstack == null) return;
+        var end = ChalkPlane.Cell(face, received.Depth, received.Points[^2] >> 4, received.Points[^1] >> 4);
+        if (InReach(player, end)) ChalkCircle.TryAt(player, slot, received.Depth, (received.Points[^2], received.Points[^1]));
+    }
+
+    static bool InReach(IServerPlayer player, BlockPos pos) => player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0.5, 0.5)) <= Reach;
+
+    static BlockEntityChalk? ChalkAt(IWorldAccessor world, BlockPos pos, BlockFacing face, bool rubOut)
+    {
+        if (!world.BlockAccessor.GetBlock(pos.AddCopy(face)).SideSolid[face.Opposite.Index]) return null;
+        if (world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk) return chalk;
+        if (rubOut || world.BlockAccessor.GetBlock(pos).Replaceable < 6000 || BlockChalk.Wet(world, pos) || world.GetBlock(new AssetLocation("sylvaren", "chalk")) is not { } block) return null;
+        world.BlockAccessor.SetBlock(block.Id, pos);
+        return world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos);
+    }
+}

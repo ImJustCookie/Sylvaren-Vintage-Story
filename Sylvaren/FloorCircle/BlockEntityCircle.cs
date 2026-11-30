@@ -59,6 +59,7 @@ public class BlockEntityCircle : BlockEntity
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
         tesselator.TesselateShape(Block, CircleShape.Of(Circle, relief), out var mesh);
+        if (!Circle.IsClosed) Array.Fill(mesh.RenderPassesAndExtraBits, (short)EnumChunkRenderPass.Opaque, 0, mesh.RenderPassCount);
         mesher.AddMeshData(mesh);
         return true;
     }

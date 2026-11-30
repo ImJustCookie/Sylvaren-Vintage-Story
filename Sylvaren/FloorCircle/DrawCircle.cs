@@ -12,43 +12,41 @@ public class DrawCircle(CollectibleObject collectible) : CollectibleBehavior(col
     public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent,
         ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
-        if (!firstEvent || blockSel == null || byEntity is not EntityPlayer { Player: { } player }) return;
+        if (blockSel == null || byEntity is not EntityPlayer { Player: { } player }) return;
         var world = byEntity.World;
-        if (CircleAt(world, blockSel.Position) is { } drawn)
+        if (CircleAt(world, blockSel.Position) is not null)
         {
-            Sketch(drawn, blockSel, slot, byEntity, true);
-            handHandling = EnumHandHandling.PreventDefault;
+            handHandling = EnumHandHandling.PreventDefaultAction;
             handling = EnumHandling.PreventSubsequent;
             return;
         }
 
-        if (blockSel.Face != BlockFacing.UP || !world.BlockAccessor.GetBlock(blockSel.Position).SideSolid[BlockFacing.UP.Index]) return;
-        handHandling = EnumHandHandling.PreventDefault;
+        if (!firstEvent || !byEntity.Controls.ShiftKey || blockSel.Face != BlockFacing.UP || !world.BlockAccessor.GetBlock(blockSel.Position).SideSolid[BlockFacing.UP.Index]) return;
+        handHandling = EnumHandHandling.PreventDefaultAction;
         handling = EnumHandling.PreventSubsequent;
         if (player is IServerPlayer serverPlayer) Place(world, serverPlayer, slot, blockSel.Position.UpCopy());
     }
 
-    public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
+    public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) => false;
+
+    public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
     {
         if (blockSel != null && CircleAt(byEntity.World, blockSel.Position) is { } drawn) Sketch(drawn, blockSel, slot, byEntity, true);
-        handling = EnumHandling.PreventSubsequent;
-        return true;
     }
 
     public override void OnHeldAttackStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
         ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
-        if (blockSel == null || CircleAt(byEntity.World, blockSel.Position) is not { } drawn) return;
-        Sketch(drawn, blockSel, slot, byEntity, false);
-        handHandling = EnumHandHandling.PreventDefault;
+        if (blockSel == null || CircleAt(byEntity.World, blockSel.Position) is null) return;
+        handHandling = EnumHandHandling.PreventDefaultAction;
         handling = EnumHandling.PreventSubsequent;
     }
 
-    public override bool OnHeldAttackStep(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel, ref EnumHandling handling)
+    public override bool OnHeldAttackStep(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel, ref EnumHandling handling) => false;
+
+    public override void OnHeldAttackStop(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
     {
-        if (blockSelection != null && CircleAt(byEntity.World, blockSelection.Position) is { } drawn) Sketch(drawn, blockSelection, slot, byEntity, false);
-        handling = EnumHandling.PreventSubsequent;
-        return true;
+        if (blockSel != null && CircleAt(byEntity.World, blockSel.Position) is { } drawn) Sketch(drawn, blockSel, slot, byEntity, false);
     }
 
     static void Place(IWorldAccessor world, IServerPlayer player, ItemSlot slot, BlockPos centre)

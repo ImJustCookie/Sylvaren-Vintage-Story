@@ -1,6 +1,6 @@
 {
     "block-circle": "Chalk circle",
     "item-chalkstick": "Chalk stick",
-    "itemdesc-chalkstick": "Draws a circle on flat ground. Right-click to draw, left-click to rub out.",
+    "itemdesc-chalkstick": "Sneak and right-click flat ground to start a circle. Right-click to draw, left-click to rub out.",
     "circle-uneven": "A circle needs flat, solid ground, three blocks across."
 }

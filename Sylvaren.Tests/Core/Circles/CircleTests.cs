@@ -56,14 +56,27 @@ public class CircleTests
         Assert.False(circle.HasChalk(Ring().First().X, Ring().First().Z));
     }
 
+    static int Enough => (int)Math.Ceiling(Circle.Enough * Ring().Count());
+
     [Fact]
-    public void AStrayMarkKeepsItOpenUntilRubbedOut()
+    public void MostOfTheRingIsEnough()
     {
         var circle = new Circle();
-        circle.Paint(24, 24);
-        foreach (var (x, z) in Ring()) circle.Paint(x, z);
+        foreach (var (x, z) in Ring().Take(Enough - 1)) circle.Paint(x, z);
         Assert.False(circle.IsClosed);
-        circle.RubOut(24, 24);
+        var (lx, lz) = Ring().ElementAt(Enough - 1);
+        circle.Paint(lx, lz);
+        Assert.True(circle.IsClosed);
+    }
+
+    [Fact]
+    public void StrayMarksCountAgainstTheRing()
+    {
+        var circle = new Circle();
+        for (int x = 20; x < 25; x++) circle.Paint(x, 24);
+        foreach (var (x, z) in Ring().Take(Enough + 4)) circle.Paint(x, z);
+        Assert.False(circle.IsClosed);
+        circle.RubOut(20, 24);
         Assert.True(circle.IsClosed);
     }
 

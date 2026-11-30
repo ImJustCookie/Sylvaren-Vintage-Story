@@ -8,6 +8,8 @@ namespace Sylvaren.Core.Circles;
 
 public sealed class Circle
 {
+    public const double Enough = 0.85;
+
     readonly bool[,] chalk = new bool[Layout.Size, Layout.Size];
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly SortedSet<(int A, int B)> lines = [];
@@ -82,7 +84,7 @@ public sealed class Circle
     {
         if (IsClosed || !Layout.InGrid(x, z) || chalk[x, z] == painted) return false;
         chalk[x, z] = painted;
-        if (MatchesRing())
+        if (RingTraced())
         {
             IsClosed = true;
             Array.Clear(chalk);
@@ -90,12 +92,18 @@ public sealed class Circle
         return true;
     }
 
-    bool MatchesRing()
+    // stray chalk counts against the ring
+    bool RingTraced()
     {
+        int ring = 0, score = 0;
         for (int x = 0; x < Layout.Size; x++)
             for (int z = 0; z < Layout.Size; z++)
-                if (chalk[x, z] != Layout.InRing(x, z)) return false;
-        return true;
+            {
+                bool wanted = Layout.InRing(x, z);
+                if (wanted) ring++;
+                if (chalk[x, z]) score += wanted ? 1 : -1;
+            }
+        return score >= Enough * ring;
     }
 
     byte[] PackedChalk()

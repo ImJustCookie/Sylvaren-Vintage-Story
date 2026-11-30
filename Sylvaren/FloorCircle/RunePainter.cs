@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using Cairo;
+using Sylvaren.Core.Chalk;
+using Sylvaren.Core.Circles;
+using Sylvaren.Core.Runes;
+
+namespace Sylvaren.FloorCircle;
+
+public enum LetterCircle
+{
+    Guides,
+    Bold,
+}
+
+public static class RunePainter
+{
+    const double InnerArcScale = 0.78;
+
+    public static int PlaceSeed(int place) => Hand.Seed(place + 1, 1);
+
+    public static void DrawRune(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed, LetterCircle letter)
+    {
+        ctx.PushGroup();
+        if (letter == LetterCircle.Guides)
+        {
+            Ink.Use(ctx, Ink.Chalk, Ink.Guide);
+            Ink.StrokeCircle(ctx, cx, cy, r, lineWidth * 0.5);
+            for (int dot = 0; dot < Figure.Dots; dot++)
+            {
+                var (x, y) = Layout.Rosette((cx, cy), r, rotation, dot);
+                Ink.FillCircle(ctx, x, y, r * 0.07);
+            }
+        }
+        else
+        {
+            Ink.Use(ctx, Ink.Stroke(Hand.Seed(seed, 99)), 1);
+            Ink.StrokeCircle(ctx, cx, cy, r, lineWidth, seed);
+        }
+        ctx.LineWidth = lineWidth;
+        double arcScale = letter == LetterCircle.Bold ? InnerArcScale : 1;
+        foreach (var (a, b) in figure.StrokePairs()) DrawStroke(ctx, cx, cy, r, rotation, a, b, seed, arcScale: arcScale);
+        CutUnderMarks(ctx, cx, cy, r, rotation, figure, lineWidth);
+        DrawMarks(ctx, cx, cy, r, rotation, figure, lineWidth, seed);
+        ctx.PopGroupToSource();
+        ctx.Paint();
+    }
+
+    public static void DrawStroke(Context ctx, double cx, double cy, double r, double rotation, int a, int b, int runeSeed,
+        bool ownColour = true, double arcScale = 1)
+    {
+        int seed = Hand.Seed(runeSeed, a, b);
+        if (ownColour) Ink.Use(ctx, Ink.Stroke(seed), 1);
+        var rng = new Random(seed);
+        ctx.NewPath();
+        if (a < Figure.RingDots && b < Figure.RingDots)
+        {
+            int start = b == (a + 1) % Figure.RingDots ? a : b;
+            double angle = rotation - Math.PI / 2 + start * Math.PI / 3;
+            double overStart = Hand.Jitter(rng, 0.04 * Ink.Roughness), overEnd = Hand.Jitter(rng, 0.04 * Ink.Roughness);
+            Ink.TraceWobblyArc(ctx, cx, cy, r * arcScale, angle - overStart, Math.PI / 3 + overStart + overEnd, runeSeed);
+        }
+        else
+        {
+            var (ax, ay) = Layout.Rosette((cx, cy), r, rotation, a);
+            var (bx, by) = Layout.Rosette((cx, cy), r, rotation, b);
+            Ink.TraceHandLine(ctx, ax, ay, bx, by, rng);
+        }
+        ctx.Stroke();
+    }
+
+    public static void DrawLink(Context ctx, (double X, double Y) a, (double X, double Y) b, double centre, int? seed,
+        IReadOnlyList<(double X, double Y, double R)> avoid, Ink.Colour? colour = null)
+    {
+        var (qx, qy) = LinkRoute.Control(a, b, (centre, centre), avoid);
+        if (seed is int s)
+        {
+            Ink.Use(ctx, colour ?? Ink.Stroke(s), 1);
+            var rng = new Random(s);
+            double wobble = 0.02 * Geometry.Distance(a, b) * Ink.Roughness;
+            qx += Hand.Jitter(rng, wobble);
+            qy += Hand.Jitter(rng, wobble);
+        }
+        ctx.NewPath();
+        ctx.MoveTo(a.X, a.Y);
+        Ink.QuadraticTo(ctx, a, (qx, qy), b);
+        ctx.Stroke();
+    }
+
+    static void CutUnderMarks(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth)
+    {
+        ctx.Operator = Operator.Clear;
+        foreach (var (dot, mark) in MarksOf(figure))
+        {
+            var (x, y) = Layout.Rosette((cx, cy), r, rotation, dot);
+            Ink.FillCircle(ctx, x, y, MarkRadius(r, mark) + lineWidth);
+        }
+        ctx.Operator = Operator.Over;
+    }
+
+    static void DrawMarks(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed)
+    {
+        foreach (var (dot, mark) in MarksOf(figure))
+        {
+            var (x, y) = Layout.Rosette((cx, cy), r, rotation, dot);
+            int markSeed = Hand.Seed(seed, dot);
+            Ink.Use(ctx, Ink.Stroke(markSeed), 1);
+            switch (mark)
+            {
+                case Mark.Dot:
+                case Mark.BigDot:
+                    Ink.FillCircle(ctx, x, y, MarkRadius(r, mark));
+                    break;
+                case Mark.Ring:
+                    Ink.StrokeCircle(ctx, x, y, r * 0.33, lineWidth, markSeed);
+                    break;
+                case Mark.DoubleRing:
+                    Ink.StrokeCircle(ctx, x, y, r * 0.33, lineWidth, markSeed);
+                    Ink.StrokeCircle(ctx, x, y, r * 0.2, lineWidth, Hand.Seed(markSeed, 1));
+                    break;
+            }
+        }
+    }
+
+    static IEnumerable<(int Dot, Mark Mark)> MarksOf(Figure figure)
+    {
+        for (int dot = 0; dot < Figure.Dots; dot++)
+            if (figure.MarkAt(dot) != Mark.None) yield return (dot, figure.MarkAt(dot));
+    }
+
+    static double MarkRadius(double r, Mark mark) => r * mark switch { Mark.Dot => 0.07, Mark.BigDot => 0.17, _ => 0.33 };
+}

@@ -9,7 +9,10 @@ namespace Sylvaren.Core.Circles;
 public sealed class Circle
 {
     readonly Figure[] figures = new Figure[Layout.Places];
+    readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
     readonly SortedSet<(int A, int B)> lines = [];
+
+    public Source Source { get; set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -19,7 +22,24 @@ public sealed class Circle
 
     public void SetFigure(int place, Figure figure) => figures[place] = figure;
 
+    public int SizeAt(int place) => sizes[place];
+
+    public bool SetSize(int place, int size)
+    {
+        if (!IsPlace(place) || size < 1 || size > Layout.MaxSize || sizes[place] == size) return false;
+        sizes[place] = (byte)size;
+        return true;
+    }
+
+    public void CycleSource(bool backwards)
+    {
+        int count = Enum.GetValues<Source>().Length;
+        Source = (Source)(((int)Source + (backwards ? count - 1 : 1)) % count);
+    }
+
     public bool HasLine(int a, int b) => lines.Contains(Pair(a, b));
+
+    public bool CanJoin(int a, int b) => IsPlace(a) && IsPlace(b) && a != b && !figures[a].IsEmpty && !figures[b].IsEmpty && !HasLine(a, b);
 
     public bool AddLine(int a, int b) => IsPlace(a) && IsPlace(b) && a != b && lines.Add(Pair(a, b));
 
@@ -29,10 +49,12 @@ public sealed class Circle
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
-        foreach (var figure in figures)
+        writer.Write((byte)Source);
+        for (int place = 0; place < Layout.Places; place++)
         {
-            writer.Write(figure.Strokes);
-            writer.Write(figure.Marks);
+            writer.Write(figures[place].Strokes);
+            writer.Write(figures[place].Marks);
+            writer.Write(sizes[place]);
         }
         writer.Write((byte)lines.Count);
         foreach (var (a, b) in lines)
@@ -49,11 +71,15 @@ public sealed class Circle
         try
         {
             using var reader = new BinaryReader(new MemoryStream(bytes));
+            circle.Source = (Source)reader.ReadByte();
+            if (!Enum.IsDefined(circle.Source)) return new Circle();
             for (int place = 0; place < Layout.Places; place++)
             {
                 var figure = new Figure(reader.ReadUInt16(), reader.ReadUInt32());
                 if (!figure.IsEmpty && !figure.IsValid) return new Circle();
                 circle.figures[place] = figure;
+                int size = reader.ReadByte();
+                if (size != 1 && !circle.SetSize(place, size)) return new Circle();
             }
             for (int count = reader.ReadByte(); count > 0; count--)
                 if (!circle.AddLine(reader.ReadByte(), reader.ReadByte())) return new Circle();

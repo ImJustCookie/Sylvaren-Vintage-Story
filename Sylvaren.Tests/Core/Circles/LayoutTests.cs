@@ -7,6 +7,8 @@ public class LayoutTests
 {
     const double Near = 1e-9;
 
+    static double FromCentre((double X, double Z) p) => Geometry.Distance(p, (Layout.Centre, Layout.Centre));
+
     [Fact]
     public void TheHeartIsInTheMiddle() => Assert.Equal((24.0, 24.0), Layout.PlaceCentre(Layout.Heart));
 
@@ -23,48 +25,52 @@ public class LayoutTests
     }
 
     [Fact]
-    public void TheFirstDotOfAPlaceIsItsNorth()
+    public void ARuneFacesOutward()
     {
-        var (x, z) = Layout.PlaceCentre(4);
-        var top = Layout.DotCentre(4, 0);
-        Assert.Equal(x, top.X, Near);
-        Assert.Equal(z - Layout.DotRing, top.Z, Near);
-        Assert.Equal((x, z), Layout.DotCentre(4, Figure.Middle));
+        for (int place = 1; place < Layout.Places; place++)
+            Assert.True(FromCentre(Layout.DotCentre(place, 0)) > FromCentre(Layout.PlaceCentre(place)) + Layout.RuneRadius);
+        var heart = Layout.DotCentre(Layout.Heart, 0, 1);
+        Assert.Equal(Layout.Centre, heart.X, Near);
+        Assert.Equal(Layout.Centre - Layout.RuneRadius, heart.Z, Near);
     }
 
     [Fact]
-    public void EveryDotIsFoundWhereItIs()
+    public void EachSizeIsAFifthBigger()
+    {
+        Assert.Equal(Layout.RuneRadius * 1.2, Layout.LetterRadius(2), Near);
+        Assert.Equal(Layout.RuneRadius * 1.4, Layout.LetterRadius(Layout.MaxSize), Near);
+    }
+
+    [Fact]
+    public void ThePlaceUnderTheMouseIsTheNearest()
     {
         for (int place = 0; place < Layout.Places; place++)
-            for (int dot = 0; dot < Figure.Dots; dot++)
-            {
-                var (x, z) = Layout.DotCentre(place, dot);
-                Assert.Equal(place, Layout.PlaceAt(x + 0.5, z - 0.5));
-                Assert.Equal(dot, Layout.DotAt(place, x + 0.5, z - 0.5));
-            }
+        {
+            var (x, z) = Layout.PlaceCentre(place);
+            Assert.Equal(place, Layout.PlaceAt(x + 1, z - 1));
+        }
+        Assert.Null(Layout.PlaceAt(1, 1));
     }
 
     [Fact]
-    public void PlacesNeitherTouchNorLeaveTheCircle()
+    public void SmallRunesStayInsideTheBorder()
     {
         for (int a = 0; a < Layout.Places; a++)
         {
-            var (ax, az) = Layout.PlaceCentre(a);
-            Assert.True(Distance(ax, az, Layout.Centre, Layout.Centre) + Layout.PlaceRadius < Layout.OuterRing);
+            Assert.True(FromCentre(Layout.PlaceCentre(a)) + Layout.RuneRadius < Layout.InnerRing);
             for (int b = a + 1; b < Layout.Places; b++)
-            {
-                var (bx, bz) = Layout.PlaceCentre(b);
-                Assert.True(Distance(ax, az, bx, bz) > 2 * Layout.PlaceRadius);
-            }
+                Assert.True(Geometry.Distance(Layout.PlaceCentre(a), Layout.PlaceCentre(b)) > 2 * Layout.RuneRadius);
         }
     }
 
     [Fact]
-    public void BetweenPlacesThereIsNothing()
+    public void EveryDotOfAnUprightRuneIsFound()
     {
-        Assert.Null(Layout.PlaceAt(1, 1));
-        Assert.Null(Layout.DotAt(Layout.Heart, 26, 24));
+        for (int dot = 0; dot < Figure.Dots; dot++)
+        {
+            var (x, y) = Layout.Rosette((0, 0), 1, 0, dot);
+            Assert.Equal(dot, Layout.DotOnRune(x + 0.1, y - 0.1));
+        }
+        Assert.Null(Layout.DotOnRune(0.5, 0));
     }
-
-    static double Distance(double x1, double z1, double x2, double z2) => Math.Sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2));
 }

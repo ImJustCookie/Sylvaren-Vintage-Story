@@ -22,7 +22,7 @@ public class SylvarenModSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         api.Event.SaveGameLoaded += () => Script = new WorldScript(api.World.Seed);
-        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(DrawChalk.Apply);
+        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply);
         ChalkCommands.Register(api);
     }
 }

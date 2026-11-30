@@ -1,0 +1,170 @@
+using System;
+using Cairo;
+using Sylvaren.Chalk;
+using Sylvaren.Core.Circles;
+using Sylvaren.Core.Runes;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
+
+namespace Sylvaren.FloorCircle;
+
+public class GuiDialogCircle : GuiDialogBlockEntity
+{
+    const double Pane = 300, Gap = 15;
+
+    int selected = Layout.Heart;
+    ElementBounds circleBounds = ElementBounds.Empty, runeBounds = ElementBounds.Empty;
+    Drag? drag;
+    int? linkingFrom, pressedDot;
+    bool removing;
+    (double X, double Y) cursor, mouse;
+
+    public GuiDialogCircle(ICoreClientAPI capi, BlockPos pos) : base(Lang.Get("sylvaren:circle-dialog-title"), pos, capi)
+    {
+        if (!IsDuplicate) Compose();
+    }
+
+    Circle Circle => capi.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(BlockEntityPosition)?.Circle ?? new Circle();
+
+    void Compose()
+    {
+        var dialog = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
+        var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+        background.BothSizing = ElementSizing.FitToChildren;
+        circleBounds = ElementBounds.Fixed(0, GuiStyle.TitleBarHeight, Pane, Pane);
+        runeBounds = circleBounds.RightCopy(Gap);
+        background.WithChildren(circleBounds, runeBounds);
+
+        SingleComposer = capi.Gui.CreateCompo("sylvaren-circle", dialog)
+            .AddShadedDialogBG(background)
+            .AddDialogTitleBar(DialogTitle, () => TryClose())
+            .BeginChildElements(background)
+                .AddInset(circleBounds)
+                .AddDynamicCustomDraw(circleBounds, DrawCircle, "circle")
+                .AddInset(runeBounds)
+                .AddDynamicCustomDraw(runeBounds, DrawRune, "rune")
+            .EndChildElements()
+            .Compose();
+    }
+
+    public void Refresh()
+    {
+        SingleComposer?.GetCustomDraw("circle")?.Redraw();
+        SingleComposer?.GetCustomDraw("rune")?.Redraw();
+    }
+
+    static (double X, double Y) Local(ElementBounds bounds, double x, double y) => (x - bounds.absX, y - bounds.absY);
+
+    int? PlaceUnder((double X, double Y) at)
+    {
+        double grid = Layout.Size / circleBounds.InnerWidth;
+        return Layout.PlaceAt(at.X * grid, at.Y * grid);
+    }
+
+    int? DotUnder((double X, double Y) at)
+    {
+        double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * CirclePainter.PanelRuneRadius;
+        return Layout.DotOnRune((at.X - c) / r, (at.Y - c) / r);
+    }
+
+    public override void OnMouseDown(MouseEvent args)
+    {
+        if (args.Button is not (EnumMouseButton.Left or EnumMouseButton.Right)) { base.OnMouseDown(args); return; }
+        removing = args.Button == EnumMouseButton.Right;
+        if (circleBounds.PointInside(args.X, args.Y))
+        {
+            cursor = Local(circleBounds, args.X, args.Y);
+            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(SourceEdit.Packet, new SourceEdit { Backwards = removing });
+            else linkingFrom = PlaceUnder(cursor);
+        }
+        else if (runeBounds.PointInside(args.X, args.Y))
+        {
+            cursor = Local(runeBounds, args.X, args.Y);
+            if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
+            {
+                if (!removing) SendRune(selected, default, 1);
+                args.Handled = true;
+                return;
+            }
+            drag = new Drag();
+            pressedDot = DotUnder(cursor);
+            if (pressedDot is int dot) drag.Over(dot);
+        }
+        else { base.OnMouseDown(args); return; }
+        Refresh();
+        args.Handled = true;
+    }
+
+    public override void OnMouseMove(MouseEvent args)
+    {
+        mouse = (args.X, args.Y);
+        if (linkingFrom != null) cursor = Local(circleBounds, args.X, args.Y);
+        else if (drag != null)
+        {
+            cursor = Local(runeBounds, args.X, args.Y);
+            if (DotUnder(cursor) is int dot) drag.Over(dot);
+        }
+        else { base.OnMouseMove(args); return; }
+        Refresh();
+        args.Handled = true;
+    }
+
+    public override void OnMouseUp(MouseEvent args)
+    {
+        if (linkingFrom is int from)
+        {
+            linkingFrom = null;
+            var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
+            if (to == from && !removing) selected = from;
+            else if (to is int place && (removing ? Circle.HasLine(from, place) : Circle.CanJoin(from, place)))
+                Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
+        }
+        else if (drag != null)
+        {
+            var figure = Circle.FigureAt(selected);
+            if (drag.Dots.Count >= 2)
+                foreach (var (a, b) in drag.Strokes()) figure = removing ? figure.Without(a, b) : figure.With(a, b);
+            else if (pressedDot is int dot) figure = removing ? figure.WithMark(dot, Mark.None) : figure.WithNextMark(dot);
+            drag = null;
+            pressedDot = null;
+            SendRune(selected, figure, Circle.SizeAt(selected));
+        }
+        else { base.OnMouseUp(args); return; }
+        Refresh();
+        args.Handled = true;
+    }
+
+    public override void OnMouseWheel(MouseWheelEventArgs args)
+    {
+        int? place = circleBounds.PointInside(mouse.X, mouse.Y) ? PlaceUnder(Local(circleBounds, mouse.X, mouse.Y))
+            : runeBounds.PointInside(mouse.X, mouse.Y) ? selected : null;
+        if (place is not int at || Circle.FigureAt(at).IsEmpty) { base.OnMouseWheel(args); return; }
+        SendRune(at, Circle.FigureAt(at), Math.Clamp(Circle.SizeAt(at) + Math.Sign(args.delta), 1, Layout.MaxSize));
+        args.SetHandled(true);
+    }
+
+    void SendRune(int place, Figure figure, int size)
+    {
+        if (figure != Circle.FigureAt(place) || size != Circle.SizeAt(place))
+            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = figure.Strokes, Marks = figure.Marks, Size = size });
+    }
+
+    void Send(int packet, object edit)
+    {
+        if (!ChalkStick.IsIn(capi.World.Player.InventoryManager.ActiveHotbarSlot))
+        {
+            capi.TriggerIngameError(this, "nochalk", Lang.Get("sylvaren:circle-nochalk"));
+            return;
+        }
+        capi.Network.SendBlockEntityPacket(BlockEntityPosition, packet, SerializerUtil.Serialize(edit));
+    }
+
+    void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
+        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(selected, linkingFrom, removing, cursor, Guides: true));
+
+    void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
+        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor);
+}

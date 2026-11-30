@@ -87,4 +87,19 @@ public class FigureTests
 
     [Fact]
     public void AChordCannotBeDrawn() => Assert.Throws<ArgumentException>(() => default(Figure).With(0, 3));
+
+    [Fact]
+    public void EachNewStrokeAndMarkTakesChalk()
+    {
+        var before = default(Figure).With(0, 1).WithMark(2, Mark.Dot);
+        var after = before.With(1, 2).With(3, Figure.Middle).WithMark(2, Mark.Ring).WithMark(4, Mark.Dot);
+        Assert.Equal(4, Figure.ChalkFor(before, after));
+    }
+
+    [Fact]
+    public void RubbingOutIsFree()
+    {
+        var before = default(Figure).With(0, 1).With(1, 2).WithMark(2, Mark.Ring);
+        Assert.Equal(0, Figure.ChalkFor(before, default(Figure).With(0, 1)));
+    }
 }

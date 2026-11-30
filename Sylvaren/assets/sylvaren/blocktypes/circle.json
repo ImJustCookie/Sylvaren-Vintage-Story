@@ -5,10 +5,6 @@
         { name: "Multiblock", properties: { sizex: 3, sizey: 1, sizez: 3, cposition: { x: 1, y: 0, z: 1 } } }
     ],
     shape: { base: "game:block/basic/nothing" },
-    textures: {
-        circle: { base: "sylvaren:block/circle" },
-        chalk: { base: "game:block/stone/rock/chalk1" }
-    },
     drawtype: "json",
     renderpass: "Transparent",
     blockmaterial: "Other",

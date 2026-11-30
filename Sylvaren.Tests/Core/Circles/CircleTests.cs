@@ -60,4 +60,44 @@ public class CircleTests
         bytes[^1] = 200;
         Assert.True(Circle.FromBytes(bytes).IsBlank);
     }
+
+    [Fact]
+    public void ARuneStartsAtSizeOne() => Assert.Equal(1, new Circle().SizeAt(4));
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void SizesGoFromOneToThree(int size, bool changed) => Assert.Equal(changed, new Circle().SetSize(2, size));
+
+    [Fact]
+    public void TheSourceGoesRoundBothWays()
+    {
+        var circle = new Circle();
+        circle.CycleSource(backwards: true);
+        Assert.Equal(Source.Land, circle.Source);
+        circle.CycleSource(backwards: false);
+        Assert.Equal(Source.Self, circle.Source);
+    }
+
+    [Fact]
+    public void SizesAndSourceSurviveBeingSaved()
+    {
+        var circle = Written();
+        circle.SetSize(3, 3);
+        circle.Source = Source.Hearth;
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(3, loaded.SizeAt(3));
+        Assert.Equal(1, loaded.SizeAt(Layout.Heart));
+        Assert.Equal(Source.Hearth, loaded.Source);
+    }
+
+    [Fact]
+    public void AnUnknownSourceGivesABlankCircle()
+    {
+        var bytes = Written().ToBytes();
+        bytes[0] = 9;
+        Assert.True(Circle.FromBytes(bytes).IsBlank);
+    }
 }

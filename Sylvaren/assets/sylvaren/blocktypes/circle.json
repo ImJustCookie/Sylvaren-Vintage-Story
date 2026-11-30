@@ -1,0 +1,27 @@
+{
+    code: "circle",
+    entityClass: "sylvaren.Circle",
+    behaviors: [
+        { name: "Multiblock", properties: { sizex: 3, sizey: 1, sizez: 3, cposition: { x: 1, y: 0, z: 1 } } }
+    ],
+    shape: { base: "sylvaren:block/circle" },
+    textures: {
+        circle: { base: "sylvaren:block/circle" }
+    },
+    drawtype: "json",
+    renderpass: "Transparent",
+    blockmaterial: "Other",
+    sidesolid: { all: false },
+    sideopaque: { all: false },
+    lightAbsorption: 0,
+    collisionbox: null,
+    selectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.0625, z2: 1 },
+    replaceable: 100,
+    resistance: 0.3,
+    drops: [],
+    sounds: {
+        break: "game:block/sand",
+        hit: "game:block/sand",
+        place: "game:block/loosestone*"
+    }
+}

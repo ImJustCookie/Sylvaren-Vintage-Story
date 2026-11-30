@@ -1,0 +1,17 @@
+{
+    "textureWidth": 16,
+    "textureHeight": 16,
+    "textures": {
+        "circle": "sylvaren:block/circle"
+    },
+    "elements": [
+        {
+            "name": "ground",
+            "from": [-16, 0.1, -16],
+            "to": [32, 0.1, 32],
+            "faces": {
+                "up": { "texture": "#circle", "uv": [0, 0, 16, 16] }
+            }
+        }
+    ]
+}

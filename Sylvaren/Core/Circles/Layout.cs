@@ -25,6 +25,11 @@ public static class Layout
         return dot == Figure.Middle ? (x, z) : Around(x, z, DotRing, dot * 60);
     }
 
+    public static bool InGrid(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
+
+    public static bool InRing(int x, int z) =>
+        InGrid(x, z) && Math.Abs(Distance(x + 0.5, z + 0.5, Centre, Centre) - OuterRing) < 0.5;
+
     public static int? PlaceAt(double x, double z)
     {
         for (int place = 0; place < Places; place++)

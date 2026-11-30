@@ -1,0 +1,8 @@
+[
+    {
+        "op": "add",
+        "path": "/behaviorsByType/stone-chalk/0",
+        "value": { "name": "sylvaren.DrawCircle" },
+        "file": "game:itemtypes/resource/stone.json"
+    }
+]

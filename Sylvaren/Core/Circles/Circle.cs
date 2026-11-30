@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,12 +8,21 @@ namespace Sylvaren.Core.Circles;
 
 public sealed class Circle
 {
+    readonly bool[,] chalk = new bool[Layout.Size, Layout.Size];
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly SortedSet<(int A, int B)> lines = [];
+
+    public bool IsClosed { get; private set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
     public bool IsBlank => lines.Count == 0 && figures.All(f => f.IsEmpty);
+
+    public bool HasChalk(int x, int z) => Layout.InGrid(x, z) && chalk[x, z];
+
+    public bool Paint(int x, int z) => Sketch(x, z, true);
+
+    public bool RubOut(int x, int z) => Sketch(x, z, false);
 
     public Figure FigureAt(int place) => figures[place];
 
@@ -28,6 +38,8 @@ public sealed class Circle
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
+        writer.Write(IsClosed);
+        if (!IsClosed) writer.Write(PackedChalk());
         foreach (var figure in figures)
         {
             writer.Write(figure.Strokes);
@@ -48,6 +60,8 @@ public sealed class Circle
         try
         {
             using var reader = new BinaryReader(new MemoryStream(bytes));
+            circle.IsClosed = reader.ReadBoolean();
+            if (!circle.IsClosed) circle.Unpack(reader.ReadBytes(Layout.Size * Layout.Size / 8));
             for (int place = 0; place < Layout.Places; place++)
             {
                 var figure = new Figure(reader.ReadUInt16(), reader.ReadUInt32());
@@ -57,11 +71,45 @@ public sealed class Circle
             for (int count = reader.ReadByte(); count > 0; count--)
                 if (!circle.AddLine(reader.ReadByte(), reader.ReadByte())) return new Circle();
         }
-        catch (EndOfStreamException)
+        catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {
             return new Circle();
         }
         return circle;
+    }
+
+    bool Sketch(int x, int z, bool painted)
+    {
+        if (IsClosed || !Layout.InGrid(x, z) || chalk[x, z] == painted) return false;
+        chalk[x, z] = painted;
+        if (MatchesRing())
+        {
+            IsClosed = true;
+            Array.Clear(chalk);
+        }
+        return true;
+    }
+
+    bool MatchesRing()
+    {
+        for (int x = 0; x < Layout.Size; x++)
+            for (int z = 0; z < Layout.Size; z++)
+                if (chalk[x, z] != Layout.InRing(x, z)) return false;
+        return true;
+    }
+
+    byte[] PackedChalk()
+    {
+        var bytes = new byte[Layout.Size * Layout.Size / 8];
+        for (int i = 0; i < Layout.Size * Layout.Size; i++)
+            if (chalk[i % Layout.Size, i / Layout.Size]) bytes[i / 8] |= (byte)(1 << (i % 8));
+        return bytes;
+    }
+
+    void Unpack(byte[] bytes)
+    {
+        for (int i = 0; i < Layout.Size * Layout.Size; i++)
+            chalk[i % Layout.Size, i / Layout.Size] = (bytes[i / 8] & (1 << (i % 8))) != 0;
     }
 
     static bool IsPlace(int place) => place >= 0 && place < Layout.Places;

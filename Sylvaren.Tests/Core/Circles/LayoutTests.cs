@@ -60,6 +60,36 @@ public class LayoutTests
     }
 
     [Fact]
+    public void TheRingIsOneClosedLoopOfVoxels()
+    {
+        var ring = (from x in Enumerable.Range(0, Layout.Size)
+                    from z in Enumerable.Range(0, Layout.Size)
+                    where Layout.InRing(x, z)
+                    select (x, z)).ToHashSet();
+        Assert.InRange(ring.Count, 120, 180);
+        Assert.All(ring, v => Assert.True(Layout.InRing(Layout.Size - 1 - v.x, v.z) && Layout.InRing(v.z, v.x)));
+
+        var reached = new HashSet<(int, int)> { ring.First() };
+        var todo = new Stack<(int x, int z)>(reached);
+        while (todo.Count > 0)
+        {
+            var (x, z) = todo.Pop();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    if (ring.Contains((x + dx, z + dz)) && reached.Add((x + dx, z + dz))) todo.Push((x + dx, z + dz));
+        }
+        Assert.Equal(ring.Count, reached.Count);
+    }
+
+    [Fact]
+    public void TheRingStaysOnTheGrid()
+    {
+        Assert.False(Layout.InRing(-1, 24));
+        Assert.False(Layout.InRing(Layout.Size, 24));
+        Assert.False(Layout.InRing(24, 24));
+    }
+
+    [Fact]
     public void BetweenPlacesThereIsNothing()
     {
         Assert.Null(Layout.PlaceAt(1, 1));

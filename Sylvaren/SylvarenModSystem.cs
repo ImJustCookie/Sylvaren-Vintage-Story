@@ -23,5 +23,6 @@ public class SylvarenModSystem : ModSystem
     {
         api.Event.SaveGameLoaded += () => Script = new WorldScript(api.World.Seed);
         api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(DrawChalk.Apply);
+        ChalkCommands.Register(api);
     }
 }

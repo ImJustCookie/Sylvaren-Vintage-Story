@@ -12,11 +12,13 @@ public static class EditCircle
 
     public static void Rune(IServerPlayer player, RuneEdit edit)
     {
-        if (edit.Place is < 0 or >= Layout.Places || Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
+        if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return;
+        if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
         var figure = new Figure(edit.Strokes, edit.Marks);
         if (!figure.IsEmpty && !figure.IsValid) return;
         var before = circle.Circle.FigureAt(edit.Place);
-        if (before == figure) return;
+        bool resized = circle.Circle.SetSize(edit.Place, edit.Size);
+        if (before == figure && !resized) return;
         circle.Circle.SetFigure(edit.Place, figure);
         Changed(player, circle, slot, Figure.ChalkFor(before, figure));
     }
@@ -26,6 +28,13 @@ public static class EditCircle
         if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
         bool changed = edit.Remove ? circle.Circle.RemoveLine(edit.A, edit.B) : circle.Circle.AddLine(edit.A, edit.B);
         if (changed) Changed(player, circle, slot, edit.Remove ? 0 : 1);
+    }
+
+    public static void Source(IServerPlayer player, SourceEdit edit)
+    {
+        if (Editable(player, edit.X, edit.Y, edit.Z) is not var (circle, slot)) return;
+        circle.Circle.CycleSource(edit.Backwards);
+        Changed(player, circle, slot, 0);
     }
 
     static (BlockEntityCircle, ItemSlot)? Editable(IServerPlayer player, int x, int y, int z)

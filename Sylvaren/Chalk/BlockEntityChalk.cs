@@ -1,0 +1,66 @@
+using System.Linq;
+using Sylvaren.Core.Chalk;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
+
+namespace Sylvaren.Chalk;
+
+public class BlockEntityChalk : BlockEntity
+{
+    readonly Scribble?[] faces = new Scribble?[6];
+
+    public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
+
+    public Scribble? On(BlockFacing face) => faces[face.Index];
+
+
+    public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach)
+    {
+        var scribble = faces[face.Index] ??= new Scribble();
+        int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV);
+        if (scribble.IsEmpty) faces[face.Index] = null;
+        if (IsEmpty && Api.Side == EnumAppSide.Server) Api.World.BlockAccessor.SetBlock(0, Pos);
+        return changed;
+    }
+
+    public void DropUnsupported()
+    {
+        bool changed = false;
+        foreach (var face in BlockFacing.ALLFACES)
+        {
+            if (faces[face.Index] is null || Supported(face)) continue;
+            faces[face.Index] = null;
+            changed = true;
+        }
+        if (IsEmpty) Api.World.BlockAccessor.SetBlock(0, Pos);
+        else if (changed) MarkDirty(true);
+    }
+
+    bool Supported(BlockFacing face) => Api.World.BlockAccessor.GetBlock(Pos.AddCopy(face)).SideSolid[face.Opposite.Index];
+
+    public override void ToTreeAttributes(ITreeAttribute tree)
+    {
+        base.ToTreeAttributes(tree);
+        foreach (var face in BlockFacing.ALLFACES)
+            if (faces[face.Index] is { IsEmpty: false } scribble) tree.SetBytes(face.Code, scribble.ToBytes());
+    }
+
+    public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldForResolving)
+    {
+        base.FromTreeAttributes(tree, worldForResolving);
+        foreach (var face in BlockFacing.ALLFACES)
+            faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
+        if (Api is not ICoreClientAPI capi) return;
+        DrawChalk.Replay(this);
+        capi.World.BlockAccessor.MarkBlockDirty(Pos);
+    }
+
+    public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
+    {
+        tesselator.TesselateShape(Block, ChalkShape.Of(faces), out var mesh);
+        mesher.AddMeshData(mesh);
+        return true;
+    }
+}

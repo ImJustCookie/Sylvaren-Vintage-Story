@@ -1,0 +1,12 @@
+{
+    ingredientPattern: "SHC",
+    ingredients: {
+        "S": { type: "item", code: "game:stone-chalk" },
+        "H": { type: "item", tags: ["tool-hammer"], isTool: true },
+        "C": { type: "item", tags: ["tool-chisel"], isTool: true }
+    },
+    width: 3,
+    height: 1,
+    shapeless: true,
+    output: { type: "item", code: "sylvaren:chalkstick", quantity: 1 }
+}

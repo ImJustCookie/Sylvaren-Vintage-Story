@@ -1,0 +1,24 @@
+{
+    code: "chalk",
+    class: "sylvaren.Chalk",
+    entityClass: "sylvaren.Chalk",
+    shape: { base: "game:block/basic/nothing" },
+    textures: {
+        chalk: { base: "game:block/stone/rock/chalk1" }
+    },
+    drawtype: "json",
+    renderpass: "Transparent",
+    blockmaterial: "Other",
+    sidesolid: { all: false },
+    sideopaque: { all: false },
+    lightAbsorption: 0,
+    collisionbox: null,
+    replaceable: 6000,
+    selectionbox: null,
+    resistance: 0,
+    drops: [],
+    sounds: {
+        break: "game:block/sand",
+        hit: "game:block/sand"
+    }
+}

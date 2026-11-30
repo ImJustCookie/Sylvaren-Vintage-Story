@@ -1,3 +1,4 @@
+using Sylvaren.Chalk;
 using Sylvaren.Core.Runes;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;
@@ -11,6 +12,8 @@ public class SylvarenModSystem : ModSystem
 
     public override void Start(ICoreAPI api)
     {
+        api.RegisterBlockClass("sylvaren.Chalk", typeof(BlockChalk));
+        api.RegisterBlockEntityClass("sylvaren.Chalk", typeof(BlockEntityChalk));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawCircle", typeof(DrawCircle));
     }

@@ -48,11 +48,22 @@ public class ScribbleTests
     }
 
     [Fact]
-    public void ChalkBleedsIntoTheVoxelsBesideIt()
+    public void ChalkSometimesLeavesASpeckBesideTheLine()
     {
         var scribble = new Scribble();
-        scribble.Draw(0, 5, 1, 5);
-        Assert.Equal([(0, 4), (1, 4), (2, 5), (0, 6), (1, 6)], scribble.Bleed().OrderBy(b => b.V).ThenBy(b => b.U));
+        for (int v = 1; v < Scribble.Size; v += 3) scribble.Draw(0, v, 15, v);
+        var specks = scribble.Bleed(42).ToList();
+        Assert.InRange(specks.Count, 1, 32);
+        Assert.All(specks, s => Assert.False(scribble.Has(s.U, s.V)));
+        Assert.All(specks, s => Assert.True(scribble.Has(s.U, s.V - 1) || scribble.Has(s.U, s.V + 1)));
+    }
+
+    [Fact]
+    public void TheSpecksStayPut()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 7, 15, 7);
+        Assert.Equal(scribble.Bleed(7), scribble.Bleed(7));
     }
 
     [Fact]

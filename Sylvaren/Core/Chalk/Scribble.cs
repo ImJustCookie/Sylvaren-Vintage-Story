@@ -20,12 +20,23 @@ public sealed class Scribble
                 if (Has(u, v)) yield return (u, v);
     }
 
-    public IEnumerable<(int U, int V)> Bleed()
+    public const int BleedOneIn = 8;
+
+    public IEnumerable<(int U, int V)> Bleed(int seed)
     {
         for (int v = 0; v < Size; v++)
             for (int u = 0; u < Size; u++)
-                if (!Has(u, v) && (Has(u - 1, v) || Has(u + 1, v) || Has(u, v - 1) || Has(u, v + 1)))
+                if (!Has(u, v) && (Has(u - 1, v) || Has(u + 1, v) || Has(u, v - 1) || Has(u, v + 1)) && Roll(seed, u, v) % BleedOneIn == 0)
                     yield return (u, v);
+    }
+
+    // same face, same specks, so they don't jump around when the mesh is rebuilt
+    static uint Roll(int seed, int u, int v)
+    {
+        uint h = (uint)seed * 2654435761u ^ (uint)(u * 73856093) ^ (uint)(v * 19349663);
+        h ^= h >> 15;
+        h *= 2246822519u;
+        return h ^ (h >> 13);
     }
 
     public int Draw(int fromU, int fromV, int toU, int toV)

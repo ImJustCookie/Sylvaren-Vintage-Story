@@ -6,7 +6,8 @@ namespace Sylvaren.Core.Circles;
 
 public static class CircleFit
 {
-    public const double MinRadius = 16, MaxRadius = 32;
+    // the drawn ring has to sit in the 3x3 and be about as wide, 22.5 is a perfect one
+    public const double MinRadius = 19, MaxRadius = 24;
     public const double Tolerance = 3;
     public const double OnTheLine = 0.75;
     public const double AllTheWayRound = 0.85;
@@ -32,16 +33,18 @@ public static class CircleFit
         if (radius < MinRadius || radius > MaxRadius) return null;
 
         double cx = meanX + cu, cz = meanZ + cv;
+        int blockX = (int)Math.Floor(cx / 16), blockZ = (int)Math.Floor(cz / 16);
         var sectors = new bool[Sectors];
         int onTheLine = 0;
         foreach (var (x, z) in marks)
         {
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
             if (Math.Abs(Math.Sqrt(dx * dx + dz * dz) - radius) > Tolerance) continue;
+            if (!Layout.InGrid(x - (blockX - 1) * 16, z - (blockZ - 1) * 16)) return null;
             onTheLine++;
             sectors[(int)((Math.Atan2(dz, dx) + Math.PI) / (2 * Math.PI) * Sectors) % Sectors] = true;
         }
         if (onTheLine < OnTheLine * marks.Count || sectors.Count(s => s) < AllTheWayRound * Sectors) return null;
-        return ((int)Math.Floor(cx / 16), (int)Math.Floor(cz / 16));
+        return (blockX, blockZ);
     }
 }

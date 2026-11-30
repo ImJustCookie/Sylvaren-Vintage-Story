@@ -6,8 +6,7 @@
     ],
     shape: { base: "game:block/basic/nothing" },
     textures: {
-        circle: { base: "sylvaren:block/circle" },
-        chalk: { base: "game:block/stone/rock/chalk1" }
+        circle: { base: "sylvaren:block/circle" }
     },
     drawtype: "json",
     renderpass: "Transparent",

@@ -20,13 +20,13 @@ public class CircleFitTests
     public void ARoundRingFindsItsBlock() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 8, 7 * 16 + 8, 22.5)));
 
     [Fact]
-    public void AShakyHandIsGoodEnough() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 11, 7 * 16 + 4, 21, wobble: 2)));
+    public void AShakyHandIsGoodEnough() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 9, 7 * 16 + 7, 21, wobble: 1.5)));
 
     [Fact]
     public void ItWorksOnBothSidesOfZero() => Assert.Equal((-3, -2), CircleFit.Centre(Ring(-3 * 16 + 8, -2 * 16 + 8, 22.5)));
 
     [Fact]
-    public void AGenerousRingStillCounts() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 8, 7 * 16 + 8, 28)));
+    public void ARingSpillingOutOfTheThreeByThreeIsNotACircle() => Assert.Null(CircleFit.Centre(Ring(5 * 16 + 13, 7 * 16 + 8, 22.5)));
 
     [Fact]
     public void AnArcIsNotACircle() => Assert.Null(CircleFit.Centre(Ring(88, 120, 22.5, to: 250)));
@@ -35,8 +35,8 @@ public class CircleFitTests
     public void MostOfTheWayRoundIsEnough() => Assert.NotNull(CircleFit.Centre(Ring(88, 120, 22.5, to: 330)));
 
     [Theory]
-    [InlineData(10)]
-    [InlineData(40)]
+    [InlineData(15)]
+    [InlineData(28)]
     public void TheRingMustBeAboutThreeBlocksAcross(double radius) => Assert.Null(CircleFit.Centre(Ring(88, 120, radius)));
 
     [Fact]

@@ -9,7 +9,7 @@ public static class Ink
 {
     public readonly record struct Colour(double R, double G, double B);
 
-    public static readonly Colour Chalk = new(0.90, 0.88, 0.82);
+    public static readonly Colour Chalk = new(0.95, 0.95, 0.95);
     public static readonly Colour Highlight = new(0.95, 0.72, 0.25);
     public static readonly Colour Erase = new(0.7, 0.2, 0.15);
     public const double Variation = 0.03, Roughness = 0.5, Noise = 0.10, Weight = 1.2;
@@ -123,7 +123,7 @@ public static class Ink
         surface.MarkDirty();
     }
 
-    static double PixelHash(int x, int y)
+    public static double PixelHash(int x, int y)
     {
         unchecked
         {

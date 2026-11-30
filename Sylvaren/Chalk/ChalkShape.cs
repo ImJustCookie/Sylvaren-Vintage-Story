@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sylvaren.Core.Chalk;
+using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -9,14 +10,18 @@ public static class ChalkShape
 {
     const double Lift = 0.05;
 
-    public static Shape Of(Scribble?[] faces)
+    public static Shape Of(Scribble?[] faces, BlockPos pos)
     {
         var elements = new List<ShapeElement>();
         foreach (var face in BlockFacing.ALLFACES)
             if (faces[face.Index] is { } scribble)
-                foreach (var (u, v) in scribble.Marks()) elements.Add(Voxel(face, u, v));
+                foreach (var (u, v) in scribble.Marks())
+                    if (!Dry(pos, face, u, v)) elements.Add(Voxel(face, u, v));
         return new Shape { Elements = [.. elements] };
     }
+
+    static bool Dry(BlockPos pos, BlockFacing face, int u, int v) =>
+        Ink.PixelHash(u + 16 * Hand.Seed(pos.X, pos.Y, pos.Z), v + 16 * face.Index) < Ink.Noise / 2;
 
     static ShapeElement Voxel(BlockFacing face, int u, int v)
     {

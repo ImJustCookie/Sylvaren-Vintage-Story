@@ -4,7 +4,7 @@
     entityClass: "sylvaren.Chalk",
     shape: { base: "game:block/basic/nothing" },
     textures: {
-        chalk: { base: "game:block/stone/rock/chalk1" }
+        chalk: { base: "game:block/liquid/dye/white" }
     },
     drawtype: "json",
     renderpass: "Transparent",

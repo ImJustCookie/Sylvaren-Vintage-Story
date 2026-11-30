@@ -1,0 +1,20 @@
+using ProtoBuf;
+
+namespace Sylvaren.FloorCircle;
+
+[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
+public class RuneEdit
+{
+    public int X, Y, Z;
+    public int Place;
+    public ushort Strokes;
+    public uint Marks;
+}
+
+[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
+public class LineEdit
+{
+    public int X, Y, Z;
+    public int A, B;
+    public bool Remove;
+}

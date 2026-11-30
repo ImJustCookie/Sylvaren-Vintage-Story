@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace Sylvaren.Core.Runes;
 
@@ -58,6 +59,14 @@ public readonly record struct Figure(ushort Strokes, uint Marks)
         this with { Marks = (Marks & ~(7u << (dot * MarkBits))) | ((uint)mark << (dot * MarkBits)) };
 
     public Figure WithNextMark(int dot) => WithMark(dot, MarkAt(dot) == Mark.DoubleRing ? Mark.None : MarkAt(dot) + 1);
+
+    public static int ChalkFor(Figure from, Figure to)
+    {
+        int chalk = BitOperations.PopCount((uint)(to.Strokes & ~from.Strokes));
+        for (int dot = 0; dot < Dots; dot++)
+            if (to.MarkAt(dot) != Mark.None && to.MarkAt(dot) != from.MarkAt(dot)) chalk++;
+        return chalk;
+    }
 
     static int Bit(int a, int b) =>
         1 << (StrokeIndex(a, b) ?? throw new ArgumentException($"no stroke joins dots {a} and {b}"));

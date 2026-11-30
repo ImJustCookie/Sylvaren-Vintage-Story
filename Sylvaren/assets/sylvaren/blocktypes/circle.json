@@ -1,5 +1,6 @@
 {
     code: "circle",
+    class: "sylvaren.Circle",
     entityClass: "sylvaren.Circle",
     behaviors: [
         { name: "Multiblock", properties: { sizex: 3, sizey: 1, sizez: 3, cposition: { x: 1, y: 0, z: 1 } } }

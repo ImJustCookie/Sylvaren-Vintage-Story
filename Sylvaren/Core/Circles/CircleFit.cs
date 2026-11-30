@@ -6,7 +6,7 @@ namespace Sylvaren.Core.Circles;
 
 public static class CircleFit
 {
-    public const double MinRadius = 18, MaxRadius = 27;
+    public const double MinRadius = 16, MaxRadius = 32;
     public const double Tolerance = 3;
     public const double OnTheLine = 0.75;
     public const double AllTheWayRound = 0.85;

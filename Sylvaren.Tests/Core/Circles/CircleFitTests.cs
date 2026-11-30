@@ -26,6 +26,9 @@ public class CircleFitTests
     public void ItWorksOnBothSidesOfZero() => Assert.Equal((-3, -2), CircleFit.Centre(Ring(-3 * 16 + 8, -2 * 16 + 8, 22.5)));
 
     [Fact]
+    public void AGenerousRingStillCounts() => Assert.Equal((5, 7), CircleFit.Centre(Ring(5 * 16 + 8, 7 * 16 + 8, 28)));
+
+    [Fact]
     public void AnArcIsNotACircle() => Assert.Null(CircleFit.Centre(Ring(88, 120, 22.5, to: 250)));
 
     [Fact]

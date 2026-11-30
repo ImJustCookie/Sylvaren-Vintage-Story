@@ -9,49 +9,60 @@ public static class Layout
     public const int Size = 48;
     public const int Heart = 0;
     public const int Places = 9;
+    public const int MaxSize = 3;
     public const double Centre = Size / 2.0;
-    public const double OuterRing = 22.5;
+    public const double OuterRing = 0.47 * Size, InnerRing = 0.45 * Size;
     public const double PlaceRing = 15;
-    public const double DotRing = 4;
-    public const double PlaceRadius = DotRing + 1.5;
-    public const double DotReach = 1.5;
+    public const double RuneRadius = 0.085 * Size;
+    public const double DotReach = 0.21;
+
+    static readonly (double Angle, double Radius)[] places = Placed();
+
+    public static double PlaceRadius => LetterRadius(MaxSize);
+
+    public static double LetterRadius(int size) => RuneRadius * (1 + 0.2 * (size - 1));
 
     public static (double X, double Z) PlaceCentre(int place) =>
-        place == Heart ? (Centre, Centre) : Around(Centre, Centre, PlaceRing, (place - 1) * 45);
+        (Centre + Math.Cos(places[place].Angle) * places[place].Radius, Centre + Math.Sin(places[place].Angle) * places[place].Radius);
 
-    public static (double X, double Z) DotCentre(int place, int dot)
-    {
-        var (x, z) = PlaceCentre(place);
-        return dot == Figure.Middle ? (x, z) : Around(x, z, DotRing, dot * 60);
-    }
+    public static double Rotation(int place) => places[place].Angle + Math.PI / 2;
+
+    public static (double X, double Z) DotCentre(int place, int dot, int size = MaxSize) =>
+        Rosette(PlaceCentre(place), LetterRadius(size), Rotation(place), dot);
+
+    public static (double X, double Y) Rosette((double X, double Y) centre, double radius, double rotation, int dot) =>
+        dot == Figure.Middle ? centre : Geometry.OnCircle(centre, radius, rotation - Math.PI / 2 + dot * Math.PI / 3);
 
     public static bool InGrid(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
 
     public static int? PlaceAt(double x, double z)
     {
+        int? best = null;
+        double bestDistance = RuneRadius * 1.4;
         for (int place = 0; place < Places; place++)
         {
-            var (px, pz) = PlaceCentre(place);
-            if (Distance(x, z, px, pz) <= PlaceRadius) return place;
+            double distance = Geometry.Distance((x, z), PlaceCentre(place));
+            if (distance < bestDistance) (best, bestDistance) = (place, distance);
         }
-        return null;
+        return best;
     }
 
-    public static int? DotAt(int place, double x, double z)
+    // x, y around an upright rune of radius 1
+    public static int? DotOnRune(double x, double y)
     {
         for (int dot = 0; dot < Figure.Dots; dot++)
         {
-            var (dx, dz) = DotCentre(place, dot);
-            if (Distance(x, z, dx, dz) <= DotReach) return dot;
+            var (dx, dy) = Rosette((0, 0), 1, 0, dot);
+            if (Math.Abs(x - dx) < DotReach && Math.Abs(y - dy) < DotReach) return dot;
         }
         return null;
     }
 
-    static (double X, double Z) Around(double x, double z, double radius, double degrees)
+    static (double, double)[] Placed()
     {
-        double a = degrees * Math.PI / 180;
-        return (x + radius * Math.Sin(a), z - radius * Math.Cos(a));
+        var placed = new (double, double)[Places];
+        placed[Heart] = (-Math.PI / 2, 0);
+        for (int place = 1; place < Places; place++) placed[place] = (-Math.PI / 2 + 2 * Math.PI * (place - 1) / (Places - 1), PlaceRing);
+        return placed;
     }
-
-    static double Distance(double x1, double z1, double x2, double z2) => Math.Sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2));
 }

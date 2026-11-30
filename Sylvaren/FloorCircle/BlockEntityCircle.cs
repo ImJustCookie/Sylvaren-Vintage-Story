@@ -1,13 +1,25 @@
+using System.Linq;
 using Sylvaren.Core.Circles;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
 
 namespace Sylvaren.FloorCircle;
 
 public class BlockEntityCircle : BlockEntity
 {
+    CircleRenderer? renderer;
+
     public Circle Circle { get; private set; } = new();
+
+    public override void Initialize(ICoreAPI api)
+    {
+        base.Initialize(api);
+        if (api is not ICoreClientAPI capi) return;
+        renderer = new CircleRenderer(capi, Pos);
+        renderer.Update(Circle);
+    }
 
     public override void ToTreeAttributes(ITreeAttribute tree)
     {
@@ -19,13 +31,30 @@ public class BlockEntityCircle : BlockEntity
     {
         base.FromTreeAttributes(tree, worldForResolving);
         Circle = Circle.FromBytes(tree.GetBytes("circle") ?? []);
-        if (Api is ICoreClientAPI capi) capi.World.BlockAccessor.MarkBlockDirty(Pos);
+        if (Api is not ICoreClientAPI capi) return;
+        renderer?.Update(Circle);
+        capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();
     }
 
-    public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
+    public override void OnBlockRemoved()
     {
-        tesselator.TesselateShape(Block, CircleShape.Of(Circle), out var mesh);
-        mesher.AddMeshData(mesh);
-        return true;
+        base.OnBlockRemoved();
+        renderer?.Dispose();
+    }
+
+    public override void OnBlockUnloaded()
+    {
+        base.OnBlockUnloaded();
+        renderer?.Dispose();
+    }
+
+    public static BlockEntityCircle? At(IWorldAccessor world, BlockPos clicked)
+    {
+        string path = world.BlockAccessor.GetBlock(clicked).Code?.Path ?? "";
+        if (path != "circle" && !path.StartsWith("multiblock-")) return null;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(clicked.AddCopy(dx, 0, dz)) is { } circle) return circle;
+        return null;
     }
 }

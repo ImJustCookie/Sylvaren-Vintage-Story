@@ -26,7 +26,18 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     static long sentAt;
 
     public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent,
-        ref EnumHandHandling handHandling, ref EnumHandling handling) => Begin(byEntity, blockSel, false, ref handHandling, ref handling);
+        ref EnumHandHandling handHandling, ref EnumHandling handling)
+    {
+        if (blockSel == null || BlockEntityCircle.At(byEntity.World, blockSel.Position) is not { } circle)
+        {
+            Begin(byEntity, blockSel, false, ref handHandling, ref handling);
+            return;
+        }
+        byEntity.Attributes.SetBool(DrawingKey, false);
+        handHandling = EnumHandHandling.PreventDefaultAction;
+        handling = EnumHandling.PreventSubsequent;
+        if (firstEvent && byEntity.World.Api is ICoreClientAPI capi) new GuiDialogCircle(capi, circle.Pos).TryOpen();
+    }
 
     public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>
         Step(byEntity, blockSel, false, ref handling);

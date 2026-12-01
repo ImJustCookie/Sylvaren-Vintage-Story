@@ -1,0 +1,38 @@
+using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
+
+namespace Sylvaren.Tests.Core.Spells;
+
+public class SpellTests
+{
+    static Spell Wisp => Spell.All.Single(s => s.Code == "lightwisp");
+
+    [Fact]
+    public void EverySpellHasItsOwnCode() => Assert.Equal(Spell.All.Count, Spell.All.Select(s => s.Code).Distinct().Count());
+
+    [Fact]
+    public void SpellsOnlyUseKnownRunes() =>
+        Assert.All(Spell.All.SelectMany(s => s.Slots).SelectMany(slot => slot), code => Assert.Contains(Rune.All, r => r.Code == code));
+
+    [Fact]
+    public void OnlyOneSlotOffersAChoiceOfAtMostThree() =>
+        Assert.All(Spell.All, s =>
+        {
+            Assert.True(s.Slots.Count(slot => slot.Count > 1) <= 1);
+            Assert.InRange(s.Variants().Count(), 1, 3);
+        });
+
+    [Fact]
+    public void TheLightWispComesInThreeLights() =>
+        Assert.Equal(["lumin", "fael", "luna"], Wisp.Variants().Select(v => v[1]));
+
+    [Fact]
+    public void AWritingIsReadInAnyOrder() =>
+        Assert.Equal(["eli", "fael", "niraen"], Wisp.VariantOf(["niraen", "eli", "fael"]));
+
+    [Theory]
+    [InlineData("eli", "lumin")]
+    [InlineData("eli", "lumin", "niraen", "niraen")]
+    [InlineData("eli", "vasha", "lumin")]
+    public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Wisp.VariantOf(written));
+}

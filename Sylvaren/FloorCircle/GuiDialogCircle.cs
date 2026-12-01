@@ -19,6 +19,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     ElementBounds circleBounds = ElementBounds.Empty, runeBounds = ElementBounds.Empty;
     Drag? drag;
     int? linkingFrom, pressedDot;
+    int linkingMark;
     bool removing;
     (double X, double Y) cursor, mouse;
 
@@ -64,6 +65,22 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         return Layout.PlaceAt(at.X * grid, at.Y * grid);
     }
 
+    (int Place, int Mark)? MarkUnder((double X, double Y) at)
+    {
+        double grid = Layout.Size / circleBounds.InnerWidth;
+        var circle = Circle;
+        (int, int)? best = null;
+        double nearest = 1.5;
+        for (int place = 0; place < Layout.Places; place++)
+            for (int dot = 0; dot < Figure.RingDots; dot++)
+            {
+                if (!Bridges.IsExit(circle.FigureAt(place), dot)) continue;
+                double d = Geometry.Distance((at.X * grid, at.Y * grid), Layout.DotCentre(place, dot, circle.SizeAt(place)));
+                if (d < nearest) (best, nearest) = ((place, dot), d);
+            }
+        return best;
+    }
+
     int? DotUnder((double X, double Y) at)
     {
         double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * CirclePainter.PanelRuneRadius;
@@ -78,7 +95,9 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         {
             cursor = Local(circleBounds, args.X, args.Y);
             if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
-            else linkingFrom = PlaceUnder(cursor);
+            else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
+            else if (removing) linkingFrom = PlaceUnder(cursor);
+            else if (PlaceUnder(cursor) is int picked) selected = picked;
         }
         else if (runeBounds.PointInside(args.X, args.Y))
         {
@@ -119,7 +138,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             linkingFrom = null;
             var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
             if (to == from && !removing) selected = from;
-            else if (to is int place && (removing ? Circle.HasLine(from, place) : Circle.CanJoin(from, place)))
+            else if (to is int place && (removing ? Circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == linkingMark && Bridges.CanDraw(Circle, from, place)))
                 Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
         }
         else if (drag != null)
@@ -163,7 +182,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(selected, linkingFrom, removing, cursor, Guides: true));
+        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(selected, linkingFrom, linkingMark, removing, cursor, Guides: true));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
         CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor);

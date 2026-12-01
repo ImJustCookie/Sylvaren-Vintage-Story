@@ -39,8 +39,6 @@ public sealed class Circle
 
     public bool HasLine(int a, int b) => lines.Contains(Pair(a, b));
 
-    public bool CanJoin(int a, int b) => IsPlace(a) && IsPlace(b) && a != b && !figures[a].IsEmpty && !figures[b].IsEmpty && !HasLine(a, b);
-
     public bool AddLine(int a, int b) => IsPlace(a) && IsPlace(b) && a != b && lines.Add(Pair(a, b));
 
     public bool RemoveLine(int a, int b) => lines.Remove(Pair(a, b));

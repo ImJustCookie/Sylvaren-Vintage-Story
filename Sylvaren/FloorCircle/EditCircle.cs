@@ -45,13 +45,14 @@ public static class EditCircle
         bool resized = circle.SetSize(edit.Place, edit.Size);
         if (before == figure && !resized) return null;
         circle.SetFigure(edit.Place, figure);
+        Bridges.Prune(circle);
         return Figure.ChalkFor(before, figure);
     }
 
     static int? Line(Circle circle, LineEdit edit)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
-        return circle.CanJoin(edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
+        return Bridges.CanDraw(circle, edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
     }
 
     static int? CycleTrigger(Circle circle, TriggerEdit edit)

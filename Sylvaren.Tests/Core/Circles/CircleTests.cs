@@ -100,15 +100,4 @@ public class CircleTests
         bytes[0] = 9;
         Assert.True(Circle.FromBytes(bytes).IsBlank);
     }
-
-    [Fact]
-    public void OnlyTwoWrittenRunesCanBeJoined()
-    {
-        var circle = Written();
-        Assert.False(circle.CanJoin(3, Layout.Heart));
-        Assert.False(circle.CanJoin(Layout.Heart, 5));
-        circle.SetFigure(5, default(Figure).With(0, 1));
-        Assert.True(circle.CanJoin(Layout.Heart, 5));
-        Assert.False(circle.CanJoin(5, 5));
-    }
 }

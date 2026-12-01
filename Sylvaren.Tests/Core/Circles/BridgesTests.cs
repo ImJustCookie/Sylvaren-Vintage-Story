@@ -109,6 +109,15 @@ public class BridgesTests
     }
 
     [Fact]
+    public void BrokenLinesAreWipedAway()
+    {
+        var circle = Join(Draw((H, [1, 5]), (1, [H]), (5, [H])), (H, 1), (H, 5));
+        circle.SetFigure(5, default);
+        Assert.Equal(1, Bridges.Prune(circle));
+        Assert.Equal([(H, 1)], circle.Lines);
+    }
+
+    [Fact]
     public void EveryMarkNeedsItsLine() =>
         Assert.Equal([BridgeFault.OpenMark], Bridges.Faults(Join(Draw((H, [1, 5]), (1, [H])), (H, 1))));
 

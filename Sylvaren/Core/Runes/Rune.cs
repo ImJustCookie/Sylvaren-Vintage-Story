@@ -8,16 +8,16 @@ public enum RuneKind
     Deed,
 }
 
-public sealed record Rune(string Code, RuneKind Kind, string Role, int Notches)
+public sealed record Rune(string Code, RuneKind Kind, string Role)
 {
     // only ever append, or worlds lose their runes
     public static readonly IReadOnlyList<Rune> All =
     [
-        new("eli", RuneKind.Thing, "subject", 2),
-        new("lumin", RuneKind.Thing, "light", 1),
-        new("fael", RuneKind.Thing, "light", 2),
-        new("luna", RuneKind.Thing, "light", 3),
-        new("niraen", RuneKind.Deed, "following", 1),
-        new("vasha", RuneKind.Deed, "following", 2),
+        new("eli", RuneKind.Thing, "subject"),
+        new("lumin", RuneKind.Thing, "light"),
+        new("fael", RuneKind.Thing, "light"),
+        new("luna", RuneKind.Thing, "light"),
+        new("niraen", RuneKind.Deed, "following"),
+        new("vasha", RuneKind.Deed, "following"),
     ];
 }

@@ -7,7 +7,7 @@ using Sylvaren.Core.Runes;
 
 namespace Sylvaren.FloorCircle;
 
-public readonly record struct CircleView(int? Selected, int? LinkingFrom, bool Removing, (double X, double Y) Cursor, bool Guides);
+public readonly record struct CircleView(int? Selected, int? LinkingFrom, int LinkingMark, bool Removing, (double X, double Y) Cursor, bool Guides);
 
 public static class CirclePainter
 {
@@ -22,6 +22,7 @@ public static class CirclePainter
         double Letter(int place) => Layout.LetterRadius(circle.SizeAt(place)) * f;
         bool Written(int place) => !circle.FigureAt(place).IsEmpty;
         bool Doubled(int place) => circle.SizeAt(place) >= Layout.MaxSize;
+        (double X, double Y) Mark(int place, int dot) { var (x, z) = Layout.DotCentre(place, dot, circle.SizeAt(place)); return (x * f, z * f); }
 
         Ink.Pixelated(target, size, pixel, ctx =>
         {
@@ -33,15 +34,14 @@ public static class CirclePainter
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
             {
-                var avoid = Enumerable.Range(0, Layout.Places).Where(p => p != a && p != b && Written(p))
-                    .Select(p => (At(p).X, At(p).Y, Letter(p) * 1.3)).ToList();
                 bool lit = a == view.Selected || b == view.Selected;
-                RunePainter.DrawLink(ctx, At(a), At(b), size / 2, Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b)), avoid, lit ? Ink.Highlight : null);
+                RunePainter.DrawLink(ctx, Mark(a, Bridges.MarkTowards(a, b)), Mark(b, Bridges.MarkTowards(b, a)),
+                    Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b)), lit ? Ink.Highlight : null);
             }
             if (view.LinkingFrom is int from)
             {
                 Ink.Use(ctx, view.Removing ? Ink.Erase : Ink.Highlight, 0.8);
-                RunePainter.DrawLink(ctx, At(from), view.Cursor, size / 2, null, []);
+                RunePainter.DrawLink(ctx, view.Removing ? At(from) : Mark(from, view.LinkingMark), view.Cursor, null);
             }
 
             ctx.Operator = Operator.Clear;
@@ -128,7 +128,7 @@ public static class CirclePainter
             return;
         }
         bool hinted = view.LinkingFrom is int from
-            ? view.Removing ? circle.HasLine(from, place) : circle.CanJoin(from, place)
+            ? view.Removing ? circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == view.LinkingMark && Bridges.CanDraw(circle, from, place)
             : view.Selected is int selected && circle.HasLine(selected, place);
         if (!hinted) return;
         Ink.Use(ctx, view.LinkingFrom != null && view.Removing ? Ink.Erase : Ink.Highlight, 0.45);

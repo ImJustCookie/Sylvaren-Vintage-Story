@@ -40,6 +40,13 @@ public static class Bridges
         return !circle.Lines.Any(m => Cross((a, b), m));
     }
 
+    public static int Prune(Circle circle)
+    {
+        var broken = circle.Lines.Where(l => !Stands(circle, l.A, l.B)).ToList();
+        foreach (var (a, b) in broken) circle.RemoveLine(a, b);
+        return broken.Count;
+    }
+
     public static List<BridgeFault> Faults(Circle circle)
     {
         var faults = new List<BridgeFault>();
@@ -55,7 +62,7 @@ public static class Bridges
     static bool Free(Circle circle, int place, int dot) =>
         !circle.Lines.Any(l => (l.A == place && MarkTowards(place, l.B) == dot) || (l.B == place && MarkTowards(place, l.A) == dot));
 
-    static double Clearance(int place, int a, int b)
+    public static double Clearance(int place, int a, int b)
     {
         var (ax, az) = Layout.PlaceCentre(a);
         var (bx, bz) = Layout.PlaceCentre(b);
@@ -66,7 +73,7 @@ public static class Bridges
         return Math.Sqrt(x * x + z * z);
     }
 
-    static bool Cross((int A, int B) l, (int A, int B) m)
+    public static bool Cross((int A, int B) l, (int A, int B) m)
     {
         if (l.A == m.A || l.A == m.B || l.B == m.A || l.B == m.B) return false;
         var (p, q, r, s) = (Layout.PlaceCentre(l.A), Layout.PlaceCentre(l.B), Layout.PlaceCentre(m.A), Layout.PlaceCentre(m.B));

@@ -12,7 +12,7 @@ public sealed class Circle
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
     readonly SortedSet<(int A, int B)> lines = [];
 
-    public Source Source { get; set; }
+    public Trigger Trigger { get; set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -31,10 +31,10 @@ public sealed class Circle
         return true;
     }
 
-    public void CycleSource(bool backwards)
+    public void CycleTrigger(bool backwards)
     {
-        int count = Enum.GetValues<Source>().Length;
-        Source = (Source)(((int)Source + (backwards ? count - 1 : 1)) % count);
+        int count = Enum.GetValues<Trigger>().Length;
+        Trigger = (Trigger)(((int)Trigger + (backwards ? count - 1 : 1)) % count);
     }
 
     public bool HasLine(int a, int b) => lines.Contains(Pair(a, b));
@@ -49,7 +49,7 @@ public sealed class Circle
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
-        writer.Write((byte)Source);
+        writer.Write((byte)Trigger);
         for (int place = 0; place < Layout.Places; place++)
         {
             writer.Write(figures[place].Strokes);
@@ -71,8 +71,8 @@ public sealed class Circle
         try
         {
             using var reader = new BinaryReader(new MemoryStream(bytes));
-            circle.Source = (Source)reader.ReadByte();
-            if (!Enum.IsDefined(circle.Source)) return new Circle();
+            circle.Trigger = (Trigger)reader.ReadByte();
+            if (!Enum.IsDefined(circle.Trigger)) return new Circle();
             for (int place = 0; place < Layout.Places; place++)
             {
                 var figure = new Figure(reader.ReadUInt16(), reader.ReadUInt32());

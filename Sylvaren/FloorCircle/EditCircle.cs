@@ -23,7 +23,7 @@ public static class EditCircle
             {
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data)),
-                SourceEdit.Packet => Source(circle.Circle, SerializerUtil.Deserialize<SourceEdit>(data)),
+                TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
                 _ => null,
             };
             if (chalk is not int used) return;
@@ -54,9 +54,9 @@ public static class EditCircle
         return circle.CanJoin(edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
     }
 
-    static int? Source(Circle circle, SourceEdit edit)
+    static int? CycleTrigger(Circle circle, TriggerEdit edit)
     {
-        circle.CycleSource(edit.Backwards);
+        circle.CycleTrigger(edit.Backwards);
         return 0;
     }
 }

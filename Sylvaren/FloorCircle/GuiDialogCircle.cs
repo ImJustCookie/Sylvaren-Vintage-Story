@@ -77,7 +77,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         if (circleBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(circleBounds, args.X, args.Y);
-            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(SourceEdit.Packet, new SourceEdit { Backwards = removing });
+            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
             else linkingFrom = PlaceUnder(cursor);
         }
         else if (runeBounds.PointInside(args.X, args.Y))

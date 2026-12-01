@@ -21,7 +21,7 @@ public class LineEdit
 }
 
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
-public class SourceEdit
+public class TriggerEdit
 {
     public const int Packet = 3;
     public bool Backwards;

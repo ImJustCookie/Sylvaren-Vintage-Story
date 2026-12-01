@@ -1,42 +1,69 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;
 
 public enum BridgeFault
 {
-    WrongCount,
-    Crossing,
-    Through,
-    ToNothing,
+    OpenMark,
     Apart,
 }
 
 public static class Bridges
 {
-    public static List<BridgeFault> Faults(IReadOnlyDictionary<int, int> notchesByPlace, IReadOnlyCollection<(int A, int B)> lines)
+    // by size: neighbours and the heart, two places over, anywhere
+    public static readonly double[] Reach = [0, 15.5, 22, double.PositiveInfinity];
+
+    public static int MarkTowards(int from, int to)
+    {
+        var (ax, az) = Layout.PlaceCentre(from);
+        var (bx, bz) = Layout.PlaceCentre(to);
+        double off = Math.Atan2(bz - az, bx - ax) - (Layout.Rotation(from) - Math.PI / 2);
+        int dot = (int)Math.Floor(off / (Math.PI / 3) + 0.5);
+        return (dot % Figure.RingDots + Figure.RingDots) % Figure.RingDots;
+    }
+
+    public static bool IsExit(Figure figure, int dot) => dot < Figure.RingDots && figure.MarkAt(dot) != Mark.None;
+
+    public static bool CanDraw(Circle circle, int a, int b) =>
+        !circle.HasLine(a, b) && Free(circle, a, MarkTowards(a, b)) && Free(circle, b, MarkTowards(b, a)) && Stands(circle, a, b);
+
+    public static bool Stands(Circle circle, int a, int b)
+    {
+        if (a == b || circle.FigureAt(a).IsEmpty || circle.FigureAt(b).IsEmpty) return false;
+        if (!IsExit(circle.FigureAt(a), MarkTowards(a, b)) || !IsExit(circle.FigureAt(b), MarkTowards(b, a))) return false;
+        double length = Geometry.Distance(Layout.PlaceCentre(a), Layout.PlaceCentre(b));
+        if (length > Reach[circle.SizeAt(a)] || length > Reach[circle.SizeAt(b)]) return false;
+        if (Written(circle).Any(p => p != a && p != b && Clearance(p, a, b) < Layout.LetterRadius(circle.SizeAt(p)))) return false;
+        return !circle.Lines.Any(m => Cross((a, b), m));
+    }
+
+    public static List<BridgeFault> Faults(Circle circle)
     {
         var faults = new List<BridgeFault>();
-        var written = notchesByPlace.Keys.ToList();
-
-        if (lines.Any(l => !notchesByPlace.ContainsKey(l.A) || !notchesByPlace.ContainsKey(l.B))) faults.Add(BridgeFault.ToNothing);
-        if (written.Any(p => lines.Count(l => l.A == p || l.B == p) != notchesByPlace[p])) faults.Add(BridgeFault.WrongCount);
-        if (lines.Any(l => written.Any(p => p != l.A && p != l.B && Through(l, p)))) faults.Add(BridgeFault.Through);
-        if (lines.Any(l => lines.Any(m => Cross(l, m)))) faults.Add(BridgeFault.Crossing);
-        if (!Joined(written, lines)) faults.Add(BridgeFault.Apart);
+        var written = Written(circle);
+        if (written.Any(p => Enumerable.Range(0, Figure.RingDots).Any(dot => IsExit(circle.FigureAt(p), dot) && Free(circle, p, dot))))
+            faults.Add(BridgeFault.OpenMark);
+        if (!Joined(written, circle.Lines)) faults.Add(BridgeFault.Apart);
         return faults;
     }
 
-    static bool Through((int A, int B) line, int place)
+    static List<int> Written(Circle circle) => [.. Enumerable.Range(0, Layout.Places).Where(p => !circle.FigureAt(p).IsEmpty)];
+
+    static bool Free(Circle circle, int place, int dot) =>
+        !circle.Lines.Any(l => (l.A == place && MarkTowards(place, l.B) == dot) || (l.B == place && MarkTowards(place, l.A) == dot));
+
+    static double Clearance(int place, int a, int b)
     {
-        var (ax, az) = Layout.PlaceCentre(line.A);
-        var (bx, bz) = Layout.PlaceCentre(line.B);
+        var (ax, az) = Layout.PlaceCentre(a);
+        var (bx, bz) = Layout.PlaceCentre(b);
         var (px, pz) = Layout.PlaceCentre(place);
         double dx = bx - ax, dz = bz - az;
         double t = Math.Clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1);
         double x = ax + t * dx - px, z = az + t * dz - pz;
-        return Math.Sqrt(x * x + z * z) < Layout.PlaceRadius;
+        return Math.Sqrt(x * x + z * z);
     }
 
     static bool Cross((int A, int B) l, (int A, int B) m)

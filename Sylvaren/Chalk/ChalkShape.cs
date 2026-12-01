@@ -8,7 +8,7 @@ namespace Sylvaren.Chalk;
 
 public static class ChalkShape
 {
-    const double Lift = 0.05;
+    const double Lift = 0.05, Rocky = 0.35;
 
     public static Shape Of(Scribble?[] faces, BlockPos pos)
     {
@@ -16,18 +16,21 @@ public static class ChalkShape
         foreach (var face in BlockFacing.ALLFACES)
             if (faces[face.Index] is { } scribble)
                 foreach (var (u, v) in scribble.Marks())
-                    if (!Dry(pos, face, u, v)) elements.Add(Voxel(face, u, v));
+                {
+                    double roll = Roll(pos, face, u, v);
+                    if (roll >= Ink.Noise / 2) elements.Add(Voxel(face, u, v, roll < Rocky ? "rock" : "chalk"));
+                }
         return new Shape { Elements = [.. elements] };
     }
 
-    static bool Dry(BlockPos pos, BlockFacing face, int u, int v) =>
-        Ink.PixelHash(u + 16 * Hand.Seed(pos.X, pos.Y, pos.Z), v + 16 * face.Index) < Ink.Noise / 2;
+    static double Roll(BlockPos pos, BlockFacing face, int u, int v) =>
+        Ink.PixelHash(u + 16 * Hand.Seed(pos.X, pos.Y, pos.Z), v + 16 * face.Index);
 
-    static ShapeElement Voxel(BlockFacing face, int u, int v)
+    static ShapeElement Voxel(BlockFacing face, int u, int v, string texture)
     {
         var (from, to) = Bounds(face, u, v);
         var faces = new ShapeElementFace[6];
-        faces[face.Opposite.Index] = new ShapeElementFace { Texture = "chalk", Uv = [u, v, u + 1, v + 1] };
+        faces[face.Opposite.Index] = new ShapeElementFace { Texture = texture, Uv = [u, v, u + 1, v + 1] };
         return new ShapeElement { Name = $"{face.Code}-{u}-{v}", From = from, To = to, FacesResolved = faces };
     }
 

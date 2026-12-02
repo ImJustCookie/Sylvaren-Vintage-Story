@@ -27,16 +27,21 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
-        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>();
+        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>();
     }
 
-    public override void StartClientSide(ICoreClientAPI api) => _ = new FocusClient(api);
+    public override void StartClientSide(ICoreClientAPI api)
+    {
+        _ = new FocusClient(api);
+        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
+    }
 
     public override void StartServerSide(ICoreServerAPI api)
     {
         api.Event.SaveGameLoaded += () => LoadSpells(api);
-        var focus = new Focus(api);
-        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
+        var focus = new Focus(api, this);
+        var channel = api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
+        RuneAtlas.Register(api, this, channel);
         ChalkCommands.Register(api);
     }
 

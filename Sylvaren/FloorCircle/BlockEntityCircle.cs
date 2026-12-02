@@ -41,6 +41,12 @@ public class BlockEntityCircle : BlockEntity
         MarkDirty(true);
     }
 
+    public void Burn(IEnumerable<int> places)
+    {
+        foreach (int place in places) offerings[place] = null;
+        MarkDirty(true);
+    }
+
     public void DropLoose()
     {
         for (int place = 0; place < Layout.Places; place++)

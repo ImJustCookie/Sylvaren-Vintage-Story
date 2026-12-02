@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -5,7 +6,7 @@ namespace Sylvaren.Core.Circles;
 
 public static class Flow
 {
-    // lines in the order the energy reaches them, from the heart (or the first written place) outward
+    // from the heart outward, or from the first rune when the heart is empty
     public static List<((int A, int B) Line, int Depth)> From(Circle circle)
     {
         var written = Enumerable.Range(0, Layout.Places).Where(p => !circle.FigureAt(p).IsEmpty).ToList();
@@ -23,7 +24,7 @@ public static class Flow
             }
         }
         return [.. circle.Lines.Where(l => depth.ContainsKey(l.A) && depth.ContainsKey(l.B))
-            .Select(l => (l, System.Math.Min(depth[l.A], depth[l.B])))
+            .Select(l => (l, Math.Min(depth[l.A], depth[l.B])))
             .OrderBy(x => x.Item2)];
     }
 

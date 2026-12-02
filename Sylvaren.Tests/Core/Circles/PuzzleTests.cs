@@ -92,4 +92,12 @@ public class PuzzleTests
     [InlineData(45, Difficulty.Hard)]
     [InlineData(46, Difficulty.VeryHard)]
     public void ScoresFallIntoBands(int score, Difficulty difficulty) => Assert.Equal(difficulty, Puzzle.Rate(score));
+
+    [Fact]
+    public void ACircleWithNothingGivenCanStillBeSolved()
+    {
+        PuzzleRune[] runes = [Rune(null, 0), Rune(null, 0)];
+        Assert.NotEqual(Difficulty.Impossible, Puzzle.Solve(runes).Difficulty);
+        Assert.InRange(Puzzle.Count(runes, 50), 2, 50);
+    }
 }

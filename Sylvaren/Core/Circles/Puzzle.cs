@@ -207,6 +207,11 @@ public static class Puzzle
                     var options = Options(st, p, mark);
                     if (best == null || options.Count < best.Value.Options.Count) best = (p, options);
                 }
+            if (best == null && st.Loose.Count > 0 && !Placed(st).Any())
+            {
+                int first = st.Loose[0];
+                best = (-1, [.. from q in Enumerable.Range(0, Layout.Places) from e in Turnings(exits[first]) select new Option(-1, q, first, e)]);
+            }
             if (best is not var (place, choices) || choices.Count == 0) { dead++; return null; }
             guesses++;
             branch += Math.Log2(choices.Count);

@@ -3,6 +3,8 @@ using Sylvaren.Chalk;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
+using Sylvaren.Ritual;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 
@@ -25,13 +27,16 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
-        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>();
+        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>();
     }
+
+    public override void StartClientSide(ICoreClientAPI api) => _ = new FocusClient(api);
 
     public override void StartServerSide(ICoreServerAPI api)
     {
         api.Event.SaveGameLoaded += () => LoadSpells(api);
-        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply);
+        var focus = new Focus(api);
+        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
         ChalkCommands.Register(api);
     }
 

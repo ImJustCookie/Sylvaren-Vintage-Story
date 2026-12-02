@@ -15,18 +15,18 @@ public class WorldScriptTests
     }
 
     [Theory]
-    [InlineData(1, "eli", 2792, 1146883u)]
-    [InlineData(1, "lumin", 1860, 32963u)]
-    [InlineData(1, "fael", 716, 8195u)]
-    [InlineData(1, "luna", 713, 536579u)]
-    [InlineData(1, "niraen", 3184, 532496u)]
-    [InlineData(1, "vasha", 2946, 139264u)]
-    [InlineData(-987654321, "eli", 1265, 73728u)]
-    [InlineData(-987654321, "lumin", 1310, 65664u)]
-    [InlineData(-987654321, "fael", 2145, 77824u)]
-    [InlineData(-987654321, "luna", 3312, 66049u)]
-    [InlineData(-987654321, "niraen", 2595, 528384u)]
-    [InlineData(-987654321, "vasha", 1804, 790528u)]
+    [InlineData(1, "eli", 2792, 16388u)]
+    [InlineData(1, "lumin", 1860, 32960u)]
+    [InlineData(1, "fael", 716, 8192u)]
+    [InlineData(1, "luna", 713, 536576u)]
+    [InlineData(1, "niraen", 3184, 524304u)]
+    [InlineData(1, "vasha", 2946, 16384u)]
+    [InlineData(-987654321, "eli", 1265, 8192u)]
+    [InlineData(-987654321, "lumin", 1310, 128u)]
+    [InlineData(-987654321, "fael", 2145, 12288u)]
+    [InlineData(-987654321, "luna", 3312, 513u)]
+    [InlineData(-987654321, "niraen", 2595, 524288u)]
+    [InlineData(-987654321, "vasha", 1804, 786432u)]
     public void ExistingWorldsKeepTheirRunes(long seed, string code, int strokes, uint marks) =>
         Assert.Equal(new Figure((ushort)strokes, marks), new WorldScript(seed).FigureOf(code));
 
@@ -59,21 +59,18 @@ public class WorldScriptTests
             Assert.True(figure.IsValid);
             Assert.InRange(strokes.Count, 4, 6);
             Assert.True(Connected(strokes));
-            Assert.InRange(Enumerable.Range(0, Figure.Dots).Count(d => figure.MarkAt(d) != Mark.None), 2, 3);
+            Assert.InRange(Enumerable.Range(0, Figure.Dots).Count(d => figure.MarkAt(d) != Mark.None), 1, 2);
         }
     }
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void RunesOfAKindShareTheirFamilyMark(long seed)
+    public void ATurnedRuneIsStillTheSameRune(long seed)
     {
         var script = new WorldScript(seed);
-        Assert.NotEqual(script.FamilyMarkOf(RuneKind.Thing), script.FamilyMarkOf(RuneKind.Deed));
         foreach (var rune in Rune.All)
-        {
-            var (dot, mark) = script.FamilyMarkOf(rune.Kind);
-            Assert.Equal(mark, script.FigureOf(rune.Code).MarkAt(dot));
-        }
+            for (int turns = 0; turns < Figure.RingDots; turns++)
+                Assert.Same(rune, script.Read(script.FigureOf(rune.Code).Turned(turns)));
     }
 
     [Fact]

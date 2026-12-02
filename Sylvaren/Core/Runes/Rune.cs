@@ -19,5 +19,6 @@ public sealed record Rune(string Code, RuneKind Kind, string Role)
         new("luna", RuneKind.Thing, "light"),
         new("niraen", RuneKind.Deed, "following"),
         new("vasha", RuneKind.Deed, "following"),
+        new("orin", RuneKind.Thing, "form"),
     ];
 }

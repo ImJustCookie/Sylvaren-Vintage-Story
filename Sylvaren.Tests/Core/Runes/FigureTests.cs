@@ -102,4 +102,20 @@ public class FigureTests
         var before = default(Figure).With(0, 1).With(1, 2).WithMark(2, Mark.Ring);
         Assert.Equal(0, Figure.ChalkFor(before, default(Figure).With(0, 1)));
     }
+
+    [Fact]
+    public void TurningMovesStrokesAndMarksOneDotClockwise()
+    {
+        var figure = default(Figure).With(0, 1).With(5, Figure.Middle).WithMark(0, Mark.Ring).WithMark(Figure.Middle, Mark.Dot);
+        var expected = default(Figure).With(1, 2).With(0, Figure.Middle).WithMark(1, Mark.Ring).WithMark(Figure.Middle, Mark.Dot);
+        Assert.Equal(expected, figure.Turned(1));
+    }
+
+    [Fact]
+    public void SixTurnsComeBackAround()
+    {
+        var figure = default(Figure).With(2, 3).With(4, Figure.Middle).WithMark(3, Mark.DoubleRing);
+        Assert.Equal(figure, figure.Turned(Figure.RingDots));
+        Assert.Equal(figure.Turned(-1), figure.Turned(5));
+    }
 }

@@ -28,11 +28,12 @@ public class SpellTests
 
     [Fact]
     public void AWritingIsReadInAnyOrder() =>
-        Assert.Equal(["eli", "fael", "niraen"], Wisp.VariantOf(["niraen", "eli", "fael"]));
+        Assert.Equal(["eli", "fael", "orin", "niraen"], Wisp.VariantOf(["niraen", "orin", "eli", "fael"]));
 
     [Theory]
     [InlineData("eli", "lumin")]
-    [InlineData("eli", "lumin", "niraen", "niraen")]
+    [InlineData("eli", "lumin", "orin", "niraen", "niraen")]
+    [InlineData("eli", "lumin", "niraen")]
     [InlineData("eli", "vasha", "lumin")]
     public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Wisp.VariantOf(written));
 }

@@ -7,7 +7,7 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 {
     public static readonly IReadOnlyList<Spell> All =
     [
-        new("lightwisp", [["eli"], ["lumin", "fael", "luna"], ["niraen"]]),
+        new("lightwisp", [["eli"], ["lumin", "fael", "luna"], ["orin"], ["niraen"]]),
     ];
 
     public IEnumerable<IReadOnlyList<string>> Variants()

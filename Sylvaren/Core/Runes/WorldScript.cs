@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sylvaren.Core.Runes;
 
@@ -10,26 +11,15 @@ public sealed class WorldScript
 
     readonly Dictionary<Figure, Rune> runeByFigure = [];
     readonly Dictionary<string, Figure> figureByCode = [];
-    readonly Dictionary<RuneKind, (int Dot, Mark Mark)> familyMarks = [];
 
     public WorldScript(long seed)
     {
-        var taken = new HashSet<(int, Mark)>();
-        foreach (var kind in Enum.GetValues<RuneKind>())
-        {
-            var random = new Random(Hash(seed, "kind:" + kind));
-            (int, Mark) mark;
-            do mark = (random.Next(Figure.Dots), AnyMark(random));
-            while (!taken.Add(mark));
-            familyMarks[kind] = mark;
-        }
-
         foreach (var rune in Rune.All)
         {
             var random = new Random(Hash(seed, rune.Code));
             Figure figure;
-            do figure = Draw(random, familyMarks[rune.Kind]);
-            while (!runeByFigure.TryAdd(figure, rune));
+            do figure = Draw(random);
+            while (!Claim(figure, rune));
             figureByCode[rune.Code] = figure;
         }
     }
@@ -38,11 +28,19 @@ public sealed class WorldScript
 
     public Rune? Read(Figure figure) => runeByFigure.GetValueOrDefault(figure);
 
-    public (int Dot, Mark Mark) FamilyMarkOf(RuneKind kind) => familyMarks[kind];
-
-    static Figure Draw(Random random, (int Dot, Mark Mark) familyMark)
+    bool Claim(Figure figure, Rune rune)
     {
-        var figure = default(Figure).WithMark(familyMark.Dot, familyMark.Mark);
+        var turns = Turns(figure);
+        if (turns.Any(runeByFigure.ContainsKey)) return false;
+        foreach (var turned in turns) runeByFigure[turned] = rune;
+        return true;
+    }
+
+    static HashSet<Figure> Turns(Figure figure) => [.. Enumerable.Range(0, Figure.RingDots).Select(figure.Turned)];
+
+    static Figure Draw(Random random)
+    {
+        var figure = default(Figure);
 
         var reached = new List<int> { random.Next(Figure.Dots) };
         for (int strokes = random.Next(MinStrokes, MaxStrokes + 1); strokes > 0;)

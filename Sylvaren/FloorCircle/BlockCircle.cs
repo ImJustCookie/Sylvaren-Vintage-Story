@@ -6,6 +6,17 @@ namespace Sylvaren.FloorCircle;
 
 public class BlockCircle : Block
 {
+    public override bool OnBlockInteractStart(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel)
+    {
+        var hand = byPlayer.InventoryManager.ActiveHotbarSlot;
+        var selection = byPlayer.CurrentBlockSelection ?? blockSel;
+        if (ChalkStick.IsIn(hand) || BlockEntityCircle.At(world, selection.Position) is not { } circle || circle.PlaceAt(selection) is not int place
+            || circle.Circle.FigureAt(place).IsEmpty)
+            return base.OnBlockInteractStart(world, byPlayer, blockSel);
+        if (world.Side == EnumAppSide.Server) circle.Offer(byPlayer, hand, place);
+        return true;
+    }
+
     public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)
     {
         base.OnNeighbourBlockChange(world, pos, neibpos);

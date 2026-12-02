@@ -1,3 +1,4 @@
+using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 
 namespace Sylvaren.Tests.Core.Spells;
@@ -42,4 +43,8 @@ public class SpellPatternTests
         Assert.Equal(PatternFault.Shape, new SpellPattern([0, 2, 5], [0, 0, 0], [], [0]).Check(spell, exits));
         Assert.Equal(PatternFault.Shape, Pattern(anchors: [4]).Check(spell, exits));
     }
+
+    [Fact]
+    public void AnchorsSayWhereAndHowTheirRuneSits() =>
+        Assert.Equal([new Anchor(0, 0, 0), new Anchor(2, 1, 1)], new SpellPattern([0, 2, 5, 8], [0, 1, 0, 0], [], [0, 1]).Given());
 }

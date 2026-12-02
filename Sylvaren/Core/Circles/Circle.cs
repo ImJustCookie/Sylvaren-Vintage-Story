@@ -6,13 +6,20 @@ using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;
 
+public readonly record struct Anchor(int Place, int Slot, int Turn);
+
 public sealed class Circle
 {
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
     readonly SortedSet<(int A, int B)> lines = [];
+    readonly List<Anchor> anchors = [];
 
     public Trigger Trigger { get; set; }
+
+    public string? Spell { get; private set; }
+
+    public IReadOnlyList<Anchor> Anchors => anchors;
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -35,6 +42,13 @@ public sealed class Circle
     {
         int count = Enum.GetValues<Trigger>().Length;
         Trigger = (Trigger)(((int)Trigger + (backwards ? count - 1 : 1)) % count);
+    }
+
+    public void Choose(string? spell, IEnumerable<Anchor> given)
+    {
+        Spell = spell;
+        anchors.Clear();
+        if (spell != null) anchors.AddRange(given);
     }
 
     public bool HasLine(int a, int b) => lines.Contains(Pair(a, b));
@@ -60,6 +74,14 @@ public sealed class Circle
             writer.Write((byte)a);
             writer.Write((byte)b);
         }
+        writer.Write(Spell ?? "");
+        writer.Write((byte)anchors.Count);
+        foreach (var anchor in anchors)
+        {
+            writer.Write((byte)anchor.Place);
+            writer.Write((byte)anchor.Slot);
+            writer.Write((byte)anchor.Turn);
+        }
         return stream.ToArray();
     }
 
@@ -81,6 +103,16 @@ public sealed class Circle
             }
             for (int count = reader.ReadByte(); count > 0; count--)
                 if (!circle.AddLine(reader.ReadByte(), reader.ReadByte())) return new Circle();
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
+            string spell = reader.ReadString();
+            var given = new List<Anchor>();
+            for (int count = reader.ReadByte(); count > 0; count--)
+            {
+                var anchor = new Anchor(reader.ReadByte(), reader.ReadByte(), reader.ReadByte());
+                if (!IsPlace(anchor.Place) || anchor.Turn >= Figure.RingDots || given.Any(a => a.Place == anchor.Place)) return new Circle();
+                given.Add(anchor);
+            }
+            circle.Choose(spell.Length > 0 ? spell : null, given);
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {

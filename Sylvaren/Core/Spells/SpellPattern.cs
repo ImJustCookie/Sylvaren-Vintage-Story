@@ -22,6 +22,8 @@ public sealed record SpellPattern(int[] Places, int[] Turns, (int A, int B)[] Li
     public static Figure ExitFigure(int exits) =>
         Enumerable.Range(0, Figure.RingDots).Where(dot => (exits >> dot & 1) == 1).Aggregate(default(Figure), (figure, dot) => figure.WithMark(dot, Mark.Dot));
 
+    public IEnumerable<Anchor> Given() => Anchors.Select(slot => new Anchor(Places[slot], slot, Turns[slot]));
+
     public PatternFault? Check(Spell spell, IReadOnlyDictionary<string, int> exits)
     {
         int slots = spell.Slots.Count;

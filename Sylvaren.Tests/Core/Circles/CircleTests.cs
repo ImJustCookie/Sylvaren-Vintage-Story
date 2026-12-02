@@ -100,4 +100,44 @@ public class CircleTests
         bytes[0] = 9;
         Assert.True(Circle.FromBytes(bytes).IsBlank);
     }
+
+    [Fact]
+    public void AChosenSpellSurvivesBeingSaved()
+    {
+        var circle = Written();
+        circle.Choose("lightwisp", [new Anchor(Layout.Heart, 0, 2), new Anchor(5, 3, 0)]);
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal("lightwisp", loaded.Spell);
+        Assert.Equal(circle.Anchors, loaded.Anchors);
+        Assert.Equal(circle.Lines, loaded.Lines);
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeSpellsStillLoad()
+    {
+        var circle = Written();
+        var older = circle.ToBytes()[..^2];
+        var loaded = Circle.FromBytes(older);
+        Assert.Null(loaded.Spell);
+        Assert.Equal(circle.Lines, loaded.Lines);
+        Assert.Equal(circle.FigureAt(Layout.Heart), loaded.FigureAt(Layout.Heart));
+    }
+
+    [Fact]
+    public void ClearingTheSpellDropsItsAnchors()
+    {
+        var circle = new Circle();
+        circle.Choose("lightwisp", [new Anchor(1, 0, 0)]);
+        circle.Choose(null, [new Anchor(1, 0, 0)]);
+        Assert.Null(circle.Spell);
+        Assert.Empty(circle.Anchors);
+    }
+
+    [Fact]
+    public void ABrokenAnchorGivesABlankCircle()
+    {
+        var circle = Written();
+        circle.Choose("lightwisp", [new Anchor(1, 0, 9)]);
+        Assert.Null(Circle.FromBytes(circle.ToBytes()).Spell);
+    }
 }

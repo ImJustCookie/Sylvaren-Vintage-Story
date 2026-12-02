@@ -11,13 +11,12 @@ public enum PatternFault
     Broken,
     TooEasy,
     TooHard,
-    TooManySolutions,
 }
 
 // Places and Turns per slot, Anchors are slot numbers
 public sealed record SpellPattern(int[] Places, int[] Turns, (int A, int B)[] Lines, int[] Anchors)
 {
-    const int MaxScore = 150, MaxSolutions = 3;
+    const int MaxScore = 150;
 
     public static Figure ExitFigure(int exits) =>
         Enumerable.Range(0, Figure.RingDots).Where(dot => (exits >> dot & 1) == 1).Aggregate(default(Figure), (figure, dot) => figure.WithMark(dot, Mark.Dot));
@@ -28,7 +27,7 @@ public sealed record SpellPattern(int[] Places, int[] Turns, (int A, int B)[] Li
     {
         int slots = spell.Slots.Count;
         if (Places.Length != slots || Turns.Length != slots || Places.Distinct().Count() != slots || Places.Any(p => p < 0 || p >= Layout.Places)) return PatternFault.Shape;
-        if (Anchors.Distinct().Count() != Anchors.Length || Anchors.Any(a => a < 0 || a >= slots)) return PatternFault.Shape;
+        if (Anchors.Distinct().Count() != Anchors.Length || Anchors.Any(a => a < 0 || a >= slots || spell.Slots[a].Count > 1)) return PatternFault.Shape;
         if (spell.Slots.Any(slot => !slot.All(exits.ContainsKey) || slot.Select(code => exits[code]).Distinct().Count() != 1)) return PatternFault.Shape;
 
         var shapes = spell.Slots.Select(slot => ExitFigure(exits[slot[0]])).ToList();
@@ -51,7 +50,6 @@ public sealed record SpellPattern(int[] Places, int[] Turns, (int A, int B)[] Li
         PuzzleRune[] runes = [.. Enumerable.Range(0, slots).Select(i => Anchors.Contains(i) ? new PuzzleRune(circle.FigureAt(Places[i]), Places[i]) : new PuzzleRune(shapes[i], null))];
         var reading = Puzzle.Solve(runes);
         if (reading.Difficulty is Difficulty.Easy or Difficulty.Medium) return PatternFault.TooEasy;
-        if (reading.Difficulty == Difficulty.Impossible || reading.Score > MaxScore) return PatternFault.TooHard;
-        return Puzzle.Count(runes, MaxSolutions + 1) > MaxSolutions ? PatternFault.TooManySolutions : null;
+        return reading.Difficulty == Difficulty.Impossible || reading.Score > MaxScore ? PatternFault.TooHard : null;
     }
 }

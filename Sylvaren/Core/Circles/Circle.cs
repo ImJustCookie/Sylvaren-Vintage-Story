@@ -15,7 +15,7 @@ public sealed class Circle
     readonly SortedSet<(int A, int B)> lines = [];
     readonly List<Anchor> anchors = [];
 
-    public Trigger Trigger { get; set; }
+    public Trigger Trigger { get; set; } = Trigger.Fire;
 
     public string? Spell { get; private set; }
 
@@ -24,6 +24,11 @@ public sealed class Circle
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
     public bool IsBlank => lines.Count == 0 && figures.All(f => f.IsEmpty);
+
+    public bool IsAnchored(int place) => anchors.Any(a => a.Place == place);
+
+    // nothing written yet but the runes the spell gave
+    public bool IsFresh => lines.Count == 0 && Enumerable.Range(0, Layout.Places).All(p => IsAnchored(p) || figures[p].IsEmpty);
 
     public Figure FigureAt(int place) => figures[place];
 

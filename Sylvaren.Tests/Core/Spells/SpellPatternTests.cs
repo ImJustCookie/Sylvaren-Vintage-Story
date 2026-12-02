@@ -32,9 +32,9 @@ public class SpellPatternTests
     [Fact]
     public void ChoicesMustShareTheirMarks()
     {
-        var choice = new Spell("test", [["a"], ["b", "e"], ["c"], ["d"]]);
+        var choice = new Spell("test", [["a"], ["b"], ["c", "e"], ["d"]]);
         Assert.Equal(PatternFault.Shape, Pattern().Check(choice, new Dictionary<string, int>(exits) { ["e"] = 0b000001 }));
-        Assert.Null(Pattern().Check(choice, new Dictionary<string, int>(exits) { ["e"] = 0b011000 }));
+        Assert.Null(Pattern().Check(choice, new Dictionary<string, int>(exits) { ["e"] = 0b001000 }));
     }
 
     [Fact]
@@ -47,4 +47,11 @@ public class SpellPatternTests
     [Fact]
     public void AnchorsSayWhereAndHowTheirRuneSits() =>
         Assert.Equal([new Anchor(0, 0, 0), new Anchor(2, 1, 1)], new SpellPattern([0, 2, 5, 8], [0, 1, 0, 0], [], [0, 1]).Given());
+
+    [Fact]
+    public void AChoiceIsNeverGiven()
+    {
+        var choice = new Spell("test", [["a"], ["b", "e"], ["c"], ["d"]]);
+        Assert.Equal(PatternFault.Shape, Pattern().Check(choice, new Dictionary<string, int>(exits) { ["e"] = 0b011000 }));
+    }
 }

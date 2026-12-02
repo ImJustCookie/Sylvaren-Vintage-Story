@@ -56,7 +56,6 @@ public static class CirclePainter
                 var (x, y) = At(place);
                 if (!Written(place))
                 {
-                    foreach (var anchor in circle.Anchors.Where(a => a.Place == place)) AnchorSign(ctx, anchor, f, W(1.5 * u));
                     if (!view.Guides) continue;
                     Ink.Use(ctx, Ink.Chalk, Ink.Guide);
                     Ink.StrokeCircle(ctx, x, y, Layout.RuneRadius * f, W(1.5 * u));
@@ -64,6 +63,11 @@ public static class CirclePainter
                 else
                 {
                     double r = Letter(place);
+                    if (circle.IsAnchored(place))
+                    {
+                        Ink.Use(ctx, Ink.Chalk, 0.12);
+                        Ink.FillCircle(ctx, x, y, r);
+                    }
                     RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
                         RunePainter.PlaceSeed(place), LetterCircle.Bold);
                     if (Doubled(place))
@@ -78,15 +82,18 @@ public static class CirclePainter
         });
     }
 
-    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross)
+    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked)
     {
         double c = size / 2, r = size * PanelRuneRadius;
         Ink.Pixelated(target, size, Ink.PixelSize(size / PanelSize, Ink.PanelGrain), ctx =>
         {
             int seed = RunePainter.PlaceSeed(place);
+            ctx.PushGroup();
             RunePainter.DrawRune(ctx, c, c, r, 0, figure, r * 0.07 * Ink.Weight, seed, LetterCircle.Guides);
+            ctx.PopGroupToSource();
+            ctx.PaintWithAlpha(locked ? 0.35 : 1);
             if (cross) Cross(ctx, size, seed);
-            if (drag is not { Dots.Count: > 0 }) return;
+            if (locked || drag is not { Dots.Count: > 0 }) return;
             Ink.Use(ctx, removing ? Ink.Erase : Ink.Highlight, 0.85);
             ctx.LineWidth = r * 0.06 * Ink.Weight;
             foreach (var (a, b) in drag.Strokes()) RunePainter.DrawStroke(ctx, c, c, r, 0, a, b, seed, ownColour: false);
@@ -96,21 +103,6 @@ public static class CirclePainter
             ctx.LineTo(cursor.X, cursor.Y);
             ctx.Stroke();
         });
-    }
-
-    static void AnchorSign(Context ctx, Anchor anchor, double f, double width)
-    {
-        var (cx, cz) = Layout.PlaceCentre(anchor.Place);
-        var (tx, tz) = Layout.DotCentre(anchor.Place, anchor.Turn, 1);
-        double r = Layout.RuneRadius * f * 0.55, turn = Math.Atan2(tz - cz, tx - cx);
-        int sides = anchor.Slot + 3;
-        ctx.SetSourceRGB(0, 1, 1);
-        ctx.LineWidth = width;
-        ctx.NewPath();
-        for (int i = 0; i <= sides; i++) ctx.LineTo(cx * f + r * Math.Cos(turn + i * 2 * Math.PI / sides), cz * f + r * Math.Sin(turn + i * 2 * Math.PI / sides));
-        ctx.MoveTo(cx * f, cz * f);
-        ctx.LineTo(tx * f, tz * f);
-        ctx.Stroke();
     }
 
     public static bool IsOnCross(double x, double y, double size) => x > size * (1 - Corner) && y < size * Corner;

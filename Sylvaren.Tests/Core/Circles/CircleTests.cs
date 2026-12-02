@@ -75,10 +75,11 @@ public class CircleTests
     public void TheTriggerGoesRoundBothWays()
     {
         var circle = new Circle();
+        Assert.Equal(Trigger.Fire, circle.Trigger);
         circle.CycleTrigger(backwards: true);
-        Assert.Equal(Trigger.Step, circle.Trigger);
-        circle.CycleTrigger(backwards: false);
         Assert.Equal(Trigger.Now, circle.Trigger);
+        circle.CycleTrigger(backwards: false);
+        Assert.Equal(Trigger.Fire, circle.Trigger);
     }
 
     [Fact]
@@ -139,5 +140,17 @@ public class CircleTests
         var circle = Written();
         circle.Choose("lightwisp", [new Anchor(1, 0, 9)]);
         Assert.Null(Circle.FromBytes(circle.ToBytes()).Spell);
+    }
+
+    [Fact]
+    public void AFreshCircleHoldsOnlyWhatTheSpellGave()
+    {
+        var circle = new Circle();
+        circle.Choose("lightwisp", [new Anchor(3, 0, 1)]);
+        circle.SetFigure(3, default(Figure).With(0, 1));
+        Assert.True(circle.IsFresh);
+        Assert.True(circle.IsAnchored(3));
+        circle.SetFigure(4, default(Figure).With(0, 1));
+        Assert.False(circle.IsFresh);
     }
 }

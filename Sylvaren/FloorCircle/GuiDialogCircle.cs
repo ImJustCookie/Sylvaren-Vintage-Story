@@ -134,8 +134,13 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
             {
                 if (removing) { }
-                else if (!Circle.FigureAt(selected).IsEmpty) SendRune(selected, default, 1);
-                else if (Circle.IsBlank) Send(SpellChoice.Packet, new SpellChoice());
+                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 1);
+                else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
+                args.Handled = true;
+                return;
+            }
+            if (Circle.IsAnchored(selected))
+            {
                 args.Handled = true;
                 return;
             }
@@ -217,5 +222,5 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor, cross: !Circle.FigureAt(selected).IsEmpty || Circle.IsBlank);
+        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected));
 }

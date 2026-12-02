@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 using Vintagestory.API.Util;
@@ -44,6 +46,7 @@ public static class EditCircle
         var figure = new Figure(edit.Strokes, edit.Marks);
         if (!figure.IsEmpty && (!figure.IsValid || circle.Spell == null)) return null;
         var before = circle.FigureAt(edit.Place);
+        if (circle.IsAnchored(edit.Place) && figure != before) return null;
         bool resized = circle.SetSize(edit.Place, edit.Size);
         if (before == figure && !resized) return null;
         circle.SetFigure(edit.Place, figure);
@@ -61,17 +64,19 @@ public static class EditCircle
     static int? Choose(BlockEntityCircle entity, SpellChoice choice)
     {
         var circle = entity.Circle;
-        if (!circle.IsBlank) return null;
         if (choice.Code == null)
         {
-            if (circle.Spell == null) return null;
+            if (circle.Spell == null || !circle.IsFresh) return null;
+            foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, default);
             circle.Choose(null, []);
             return 0;
         }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
-        if (circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks) return null;
+        if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
+        if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
         if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
         circle.Choose(choice.Code, patterns[pick].Given());
+        foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]).Turned(anchor.Turn));
         return 0;
     }
 

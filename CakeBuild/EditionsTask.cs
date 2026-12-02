@@ -14,7 +14,7 @@ namespace CakeBuild;
 public sealed class EditionsTask : FrostingTask<BuildContext>
 {
     public const string File = "../Sylvaren/assets/sylvaren/config/editions.json";
-    const int Editions = 12, Patterns = 16, MinPatterns = 4, Tries = 4000, MaxAnchors = 3;
+    const int Editions = 12, Patterns = 16, MinPatterns = 4, Tries = 20000, MaxAnchors = 2;
     const double ExtraLine = 0.3;
 
     public override void Run(BuildContext context)
@@ -57,7 +57,9 @@ public sealed class EditionsTask : FrostingTask<BuildContext>
             if (Enumerable.Range(0, slots).Any(i => (turns[i] = TurnTo(exits[i] ?? used[i], used[i])) < 0)) continue;
             var dict = spell.Slots.SelectMany((slot, i) => slot.Select(code => (code, exits: exits[i] ?? used[i]))).ToDictionary(x => x.code, x => x.exits);
             (int, int)[] onPlaces = [.. lines.Select(l => (places[l.A], places[l.B]))];
-            foreach (var anchors in Enumerable.Range(1, Math.Min(MaxAnchors, slots - 1)).SelectMany(n => Subsets(slots, n)).OrderBy(_ => random.Next()))
+            int wanted = random.Next(10) switch { < 7 => 0, < 9 => 1, _ => 2 };
+            foreach (var anchors in Enumerable.Range(0, MaxAnchors + 1).OrderBy(n => n == wanted ? -1 : n).SelectMany(n => Subsets(slots, n).OrderBy(_ => random.Next()))
+                .Where(set => set.All(slot => spell.Slots[slot].Count == 1)))
             {
                 var pattern = new SpellPattern(places, turns, onPlaces, anchors);
                 if (pattern.Check(spell, dict) != null || !seen.Add(string.Join("|", places) + string.Join(",", onPlaces) + string.Join(",", anchors))) continue;

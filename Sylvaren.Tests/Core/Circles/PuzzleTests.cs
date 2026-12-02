@@ -18,7 +18,7 @@ public class PuzzleTests
         var board = Enumerable.Repeat(-1, Layout.Places).ToArray();
         for (int i = 0; i < runes.Count; i++)
         {
-            circle.SetFigure(reading.Places![i], runes[i].Figure);
+            circle.SetFigure(reading.Places![i], runes[i].Figure.Turned(reading.Turns![i]));
             board[reading.Places[i]] = i;
         }
         var sizes = Puzzle.SmallestSizes(board, reading.Lines!)!;
@@ -32,18 +32,30 @@ public class PuzzleTests
     }
 
     [Fact]
-    public void RunesThatCanOnlyGoOneWayAreEasy()
+    public void ALooseRuneIsTurnedToFaceItsPartner()
     {
-        var reading = Puzzle.Solve([Rune(Layout.Heart, 3, 4), Rune(null, 3), Rune(null, 3)]);
-        Assert.Equal(Difficulty.Easy, reading.Difficulty);
-        Assert.Equal(4, reading.Score);
-        Assert.Equal(0, reading.Guesses);
+        var reading = Puzzle.Solve([Rune(Layout.Heart, 0), Rune(null, 0)]);
+        Assert.Equal(1, reading.Places![1]);
+        Assert.Equal(3, reading.Turns![1]);
+    }
+
+    [Fact]
+    public void AnAnchoredRuneKeepsItsOrientation() =>
+        Assert.Equal(Difficulty.Impossible, Puzzle.Solve([Rune(Layout.Heart, 3), Rune(1, 0)]).Difficulty);
+
+    [Fact]
+    public void AnOddNumberOfMarksIsImpossible()
+    {
+        var reading = Puzzle.Solve([Rune(Layout.Heart, 0, 1), Rune(null, 0)]);
+        Assert.Equal(Difficulty.Impossible, reading.Difficulty);
+        Assert.Null(reading.Places);
     }
 
     [Theory]
-    [InlineData(16, Difficulty.Medium, new[] { 1, 5 }, new[] { 3, 4 }, new[] { 2, 3 })]
-    [InlineData(33, Difficulty.Hard, new[] { 1, 2 }, new[] { 3, 4 }, new[] { 2, 3 })]
-    public void ScoresMatchTheDesignTool(int score, Difficulty difficulty, int[] heart, int[] first, int[] second)
+    [InlineData(4, Difficulty.Easy, new[] { 3, 4 }, new[] { 3 }, new[] { 3 })]
+    [InlineData(26, Difficulty.Hard, new[] { 1, 5 }, new[] { 3, 4 }, new[] { 2, 3 })]
+    [InlineData(60, Difficulty.VeryHard, new[] { 1, 2 }, new[] { 3, 4 }, new[] { 2, 3 })]
+    public void ScoresStayTheSame(int score, Difficulty difficulty, int[] heart, int[] first, int[] second)
     {
         var reading = Puzzle.Solve([Rune(Layout.Heart, heart), Rune(null, first), Rune(null, second)]);
         Assert.Equal(score, reading.Score);
@@ -54,7 +66,7 @@ public class PuzzleTests
     public void ManyDeadEndsMakeItVeryHard()
     {
         var reading = Puzzle.Solve([Rune(Layout.Heart, 1, 2, 5), Rune(null, 3, 4), Rune(null, 2, 3), Rune(null, 2, 3, 4)]);
-        Assert.Equal(284, reading.Score);
+        Assert.Equal(775, reading.Score);
         Assert.Equal(Difficulty.VeryHard, reading.Difficulty);
     }
 
@@ -66,11 +78,12 @@ public class PuzzleTests
     }
 
     [Fact]
-    public void AMarkWithNothingToFaceIsImpossible()
+    public void SolutionsAreCountedUpToTheCap()
     {
-        var reading = Puzzle.Solve([Rune(Layout.Heart, 0), Rune(null, 0)]);
-        Assert.Equal(Difficulty.Impossible, reading.Difficulty);
-        Assert.Null(reading.Places);
+        PuzzleRune[] runes = [Rune(Layout.Heart, 1, 2, 5), Rune(null, 3, 4), Rune(null, 2, 3), Rune(null, 2, 3, 4)];
+        Assert.Equal(1, Puzzle.Count([Rune(Layout.Heart, 0), Rune(null, 0)], 10));
+        Assert.Equal(2, Puzzle.Count(runes, 10));
+        Assert.Equal(1, Puzzle.Count(runes, 1));
     }
 
     [Theory]

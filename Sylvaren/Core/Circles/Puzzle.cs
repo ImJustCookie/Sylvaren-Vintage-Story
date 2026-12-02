@@ -16,13 +16,20 @@ public enum Difficulty
 
 public sealed record PuzzleRune(Figure Figure, int? Anchor);
 
-public sealed record Reading(Difficulty Difficulty, int Score, int Steps, int Guesses, int DeadEnds, int[]? Places, List<(int A, int B)>? Lines);
+public sealed record Reading(Difficulty Difficulty, int Score, int Steps, int Guesses, int DeadEnds, int[]? Places, int[]? Turns, List<(int A, int B)>? Lines);
 
 public static class Puzzle
 {
     const int Easy = 10, Medium = 19, Hard = 45, GiveUp = 200;
 
-    public static Reading Solve(IReadOnlyList<PuzzleRune> runes) => new Solver(runes).Run();
+    public static Reading Solve(IReadOnlyList<PuzzleRune> runes) => new Solver(runes, 0).Run();
+
+    public static int Count(IReadOnlyList<PuzzleRune> runes, int cap)
+    {
+        var solver = new Solver(runes, cap);
+        solver.Run();
+        return solver.Found;
+    }
 
     public static Difficulty Rate(int score) => score <= Easy ? Difficulty.Easy : score <= Medium ? Difficulty.Medium : score <= Hard ? Difficulty.Hard : Difficulty.VeryHard;
 
@@ -48,38 +55,53 @@ public static class Puzzle
         return length <= Bridges.Reach[1] ? 1 : length <= Bridges.Reach[2] ? 2 : 3;
     }
 
+    static int Exits(Figure figure) => Enumerable.Range(0, Figure.RingDots).Sum(dot => Bridges.IsExit(figure, dot) ? 1 << dot : 0);
+
+    static int Turn(int exits, int turns) => ((exits << turns) | (exits >> (Figure.RingDots - turns))) & 63;
+
+    static List<int> Turnings(int exits) => [.. Enumerable.Range(0, Figure.RingDots).Select(t => Turn(exits, t)).Distinct()];
+
     sealed class State
     {
         public int[] Board = Enumerable.Repeat(-1, Layout.Places).ToArray();
+        public int[] Exits = new int[Layout.Places];
+        public int[] Used = new int[Layout.Places];
         public List<int> Loose = [];
         public List<(int A, int B)> Lines = [];
-        public HashSet<(int Place, int Mark)> Used = [];
 
-        public State Copy() => new() { Board = [.. Board], Loose = [.. Loose], Lines = [.. Lines], Used = [.. Used] };
+        public State Copy() => new() { Board = [.. Board], Exits = [.. Exits], Used = [.. Used], Loose = [.. Loose], Lines = [.. Lines] };
     }
 
-    readonly record struct Option(int Line, int Place, int Kind);
+    readonly record struct Option(int Line, int Place, int Rune, int Exits);
 
-    sealed class Solver(IReadOnlyList<PuzzleRune> runes)
+    sealed class Solver(IReadOnlyList<PuzzleRune> runes, int cap)
     {
-        readonly int[] kinds = runes.Select(r => Exits(r.Figure)).ToArray();
+        readonly int[] exits = runes.Select(r => Exits(r.Figure)).ToArray();
+        readonly int[] shape = runes.Select(r => Turnings(Exits(r.Figure)).Min()).ToArray();
         int steps, guesses, dead;
         double branch;
 
-        static int Exits(Figure figure) => Enumerable.Range(0, Figure.RingDots).Sum(dot => Bridges.IsExit(figure, dot) ? 1 << dot : 0);
+        public int Found { get; private set; }
 
-        bool Facing(int rune, int from, int to) => (kinds[rune] >> Bridges.MarkTowards(from, to) & 1) == 1;
-
-        int RuneOfKind(int kind) => Array.IndexOf(kinds, kind);
+        bool Counting => cap > 0;
 
         static IEnumerable<int> Placed(State st) => Enumerable.Range(0, Layout.Places).Where(p => st.Board[p] >= 0);
 
-        List<int> LooseKinds(State st) => st.Loose.Select(i => kinds[i]).Distinct().ToList();
+        static bool Free(State st, int place, int mark) => (st.Used[place] >> mark & 1) == 0;
 
-        static bool Free(State st, int place, int mark) => !st.Used.Contains((place, mark));
+        static bool Facing(State st, int place, int towards)
+        {
+            int mark = Bridges.MarkTowards(place, towards);
+            return (st.Exits[place] >> mark & 1) == 1 && Free(st, place, mark);
+        }
 
         static bool Clear(State st, int a, int b) =>
-            !Placed(st).Any(k => k != a && k != b && Bridges.Clearance(k, a, b) < Layout.LetterRadius(1)) && !st.Lines.Any(l => Bridges.Cross((a, b), l));
+            !Placed(st).Any(k => k != a && k != b && Bridges.Clearance(k, a, b) < Layout.LetterRadius(1))
+            && !st.Lines.Any(l => Bridges.Cross((a, b), l) || l == (a, b) || l == (b, a));
+
+        IEnumerable<int> LooseShapes(State st) => st.Loose.GroupBy(i => shape[i]).Select(g => g.First());
+
+        bool CanFace(State st, int place, int towards) => LooseShapes(st).Any(r => Turnings(exits[r]).Any(e => (e >> Bridges.MarkTowards(place, towards) & 1) == 1));
 
         List<Option> Options(State st, int p, int mark)
         {
@@ -89,27 +111,30 @@ public static class Puzzle
                 if (q == p || Bridges.MarkTowards(p, q) != mark || !Clear(st, p, q)) continue;
                 if (st.Board[q] >= 0)
                 {
-                    if (Facing(st.Board[q], q, p) && Free(st, q, Bridges.MarkTowards(q, p))) options.Add(new Option(q, -1, 0));
+                    if (Facing(st, q, p)) options.Add(new Option(q, -1, -1, 0));
                 }
-                else foreach (int kind in LooseKinds(st))
-                    if (Facing(RuneOfKind(kind), q, p)) options.Add(new Option(-1, q, kind));
+                else foreach (int r in LooseShapes(st))
+                    foreach (int e in Turnings(exits[r]))
+                        if ((e >> Bridges.MarkTowards(q, p) & 1) == 1) options.Add(new Option(-1, q, r, e));
             }
             return options;
         }
 
-        void Apply(State st, Option o, int p)
+        static void Apply(State st, Option o, int p)
         {
             if (o.Line >= 0)
             {
                 st.Lines.Add((p, o.Line));
-                st.Used.Add((p, Bridges.MarkTowards(p, o.Line)));
-                st.Used.Add((o.Line, Bridges.MarkTowards(o.Line, p)));
+                st.Used[p] |= 1 << Bridges.MarkTowards(p, o.Line);
+                st.Used[o.Line] |= 1 << Bridges.MarkTowards(o.Line, p);
                 return;
             }
-            int rune = st.Loose.First(i => kinds[i] == o.Kind);
-            st.Loose.Remove(rune);
-            st.Board[o.Place] = rune;
+            st.Loose.Remove(o.Rune);
+            st.Board[o.Place] = o.Rune;
+            st.Exits[o.Place] = o.Exits;
         }
+
+        IEnumerable<int> OpenMarks(State st, int p) => Enumerable.Range(0, Figure.RingDots).Where(mark => (st.Exits[p] >> mark & 1) == 1 && Free(st, p, mark));
 
         bool Propagate(State st)
         {
@@ -117,23 +142,28 @@ public static class Puzzle
             {
                 moved = false;
                 foreach (int p in Placed(st).ToList())
-                    for (int mark = 0; mark < Figure.RingDots; mark++)
+                    foreach (int mark in OpenMarks(st, p).ToList())
                     {
-                        if ((kinds[st.Board[p]] >> mark & 1) == 0 || !Free(st, p, mark)) continue;
+                        if (!Free(st, p, mark)) continue;
                         var options = Options(st, p, mark);
                         if (options.Count == 0) return false;
                         if (options.Count == 1) { Apply(st, options[0], p); steps++; moved = true; }
                     }
-                foreach (int kind in LooseKinds(st))
+                foreach (int r in LooseShapes(st).ToList())
                 {
-                    int count = st.Loose.Count(i => kinds[i] == kind);
-                    var spots = Enumerable.Range(0, Layout.Places).Where(q => st.Board[q] < 0 && Enumerable.Range(0, Figure.RingDots).All(mark =>
-                        (kind >> mark & 1) == 0 || Enumerable.Range(0, Layout.Places).Any(t => t != q && Bridges.MarkTowards(q, t) == mark
-                            && (st.Board[t] >= 0 ? Facing(st.Board[t], t, q) && Free(st, t, Bridges.MarkTowards(t, q)) : LooseKinds(st).Any(x => Facing(RuneOfKind(x), t, q)))))).ToList();
-                    if (spots.Count < count) return false;
-                    if (spots.Count == count)
+                    int count = st.Loose.Count(i => shape[i] == shape[r]);
+                    var spots = new List<(int Place, int Exits)>();
+                    for (int q = 0; q < Layout.Places; q++)
+                        if (st.Board[q] < 0)
+                            foreach (int e in Turnings(exits[r]))
+                                if (Enumerable.Range(0, Figure.RingDots).All(mark => (e >> mark & 1) == 0 || Enumerable.Range(0, Layout.Places).Any(t =>
+                                    t != q && Bridges.MarkTowards(q, t) == mark && (st.Board[t] >= 0 ? Facing(st, t, q) : CanFace(st, t, q)))))
+                                    spots.Add((q, e));
+                    int places = spots.Select(s => s.Place).Distinct().Count();
+                    if (places < count) return false;
+                    if (spots.Count == count && places == count)
                     {
-                        foreach (int q in spots) Apply(st, new Option(-1, q, kind), -1);
+                        foreach (var (q, e) in spots) Apply(st, new Option(-1, q, st.Loose.First(i => shape[i] == shape[r]), e), -1);
                         steps += count;
                         moved = true;
                     }
@@ -142,11 +172,11 @@ public static class Puzzle
             return true;
         }
 
-        bool Solved(State st)
+        static bool Solved(State st)
         {
             if (st.Loose.Count > 0) return false;
             var placed = Placed(st).ToList();
-            if (placed.Any(p => Enumerable.Range(0, Figure.RingDots).Any(mark => (kinds[st.Board[p]] >> mark & 1) == 1 && Free(st, p, mark)))) return false;
+            if (placed.Any(p => st.Used[p] != st.Exits[p])) return false;
             var reached = new HashSet<int> { placed[0] };
             for (bool grew = true; grew;)
             {
@@ -162,18 +192,22 @@ public static class Puzzle
 
         State? Search(State st)
         {
-            if (dead > GiveUp) return null;
+            if (Counting ? Found >= cap : dead > GiveUp) return null;
             if (!Propagate(st)) { dead++; return null; }
-            if (Solved(st)) return st;
+            if (Solved(st))
+            {
+                if (!Counting) return st;
+                Found++;
+                return null;
+            }
             (int Place, List<Option> Options)? best = null;
             foreach (int p in Placed(st))
-                for (int mark = 0; mark < Figure.RingDots; mark++)
+                foreach (int mark in OpenMarks(st, p))
                 {
-                    if ((kinds[st.Board[p]] >> mark & 1) == 0 || !Free(st, p, mark)) continue;
                     var options = Options(st, p, mark);
                     if (best == null || options.Count < best.Value.Options.Count) best = (p, options);
                 }
-            if (best is not var (place, choices)) { dead++; return null; }
+            if (best is not var (place, choices) || choices.Count == 0) { dead++; return null; }
             guesses++;
             branch += Math.Log2(choices.Count);
             foreach (var o in choices)
@@ -190,14 +224,25 @@ public static class Puzzle
         {
             var start = new State();
             for (int i = 0; i < runes.Count; i++)
-                if (runes[i].Anchor is int place) start.Board[place] = i;
+                if (runes[i].Anchor is int place)
+                {
+                    start.Board[place] = i;
+                    start.Exits[place] = exits[i];
+                }
                 else start.Loose.Add(i);
             var found = Search(start);
             int score = (int)Math.Floor(steps + 3 * branch + 6 * dead + 0.5);
-            if (found == null) return new Reading(Difficulty.Impossible, score, steps, guesses, dead, null, null);
+            if (found == null) return new Reading(Difficulty.Impossible, score, steps, guesses, dead, null, null, null);
             var places = new int[runes.Count];
-            for (int p = 0; p < Layout.Places; p++) if (found.Board[p] >= 0) places[found.Board[p]] = p;
-            return new Reading(Rate(score), score, steps, guesses, dead, places, found.Lines);
+            var turns = new int[runes.Count];
+            for (int p = 0; p < Layout.Places; p++)
+            {
+                if (found.Board[p] < 0) continue;
+                int rune = found.Board[p];
+                places[rune] = p;
+                turns[rune] = Enumerable.Range(0, Figure.RingDots).First(t => Turn(exits[rune], t) == found.Exits[p]);
+            }
+            return new Reading(Rate(score), score, steps, guesses, dead, places, turns, found.Lines);
         }
     }
 }

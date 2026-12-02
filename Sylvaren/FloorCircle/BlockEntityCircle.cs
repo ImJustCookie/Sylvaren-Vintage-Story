@@ -9,10 +9,12 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.FloorCircle;
 
-public class BlockEntityCircle : BlockEntity
+public class BlockEntityCircle : BlockEntity, ITexPositionSource
 {
     CircleRenderer? renderer;
     readonly ItemStack?[] offerings = new ItemStack?[Layout.Places];
+    readonly MeshData?[] offeringMeshes = new MeshData?[Layout.Places];
+    Item? tesselating;
 
     public Circle Circle { get; private set; } = new();
 
@@ -66,6 +68,7 @@ public class BlockEntityCircle : BlockEntity
         if (api is not ICoreClientAPI capi) return;
         renderer = new CircleRenderer(capi, Pos);
         renderer.Update(Circle);
+        UpdateMeshes(capi);
     }
 
     public override void ToTreeAttributes(ITreeAttribute tree)
@@ -88,6 +91,7 @@ public class BlockEntityCircle : BlockEntity
         }
         if (Api is not ICoreClientAPI capi) return;
         renderer?.Update(Circle);
+        UpdateMeshes(capi);
         capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();
     }
 
@@ -106,18 +110,46 @@ public class BlockEntityCircle : BlockEntity
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
+        foreach (var mesh in offeringMeshes)
+            if (mesh != null) mesher.AddMeshData(mesh);
+        return base.OnTesselation(mesher, tesselator);
+    }
+
+    // the terrain mesh needs item textures in the block atlas, like vanilla shelves
+    void UpdateMeshes(ICoreClientAPI capi)
+    {
         for (int place = 0; place < Layout.Places; place++)
         {
+            offeringMeshes[place] = null;
             if (offerings[place] is not { } laid) continue;
             MeshData mesh;
-            if (laid.Class == EnumItemClass.Block) tesselator.TesselateBlock(laid.Block, out mesh);
-            else tesselator.TesselateItem(laid.Item, out mesh);
+            tesselating = laid.Item;
+            if (laid.Class == EnumItemClass.Block) capi.Tesselator.TesselateBlock(laid.Block, out mesh);
+            else capi.Tesselator.TesselateItem(laid.Item, out mesh, this);
             var (x, z) = Layout.PlaceCentre(place);
             mesh.Scale(new Vec3f(0.5f, 0, 0.5f), 0.4f, 0.4f, 0.4f);
             mesh.Translate((float)(x / 16 - 1.5), 0.01f, (float)(z / 16 - 1.5));
-            mesher.AddMeshData(mesh);
+            offeringMeshes[place] = mesh;
         }
-        return base.OnTesselation(mesher, tesselator);
+    }
+
+    public Size2i AtlasSize => ((ICoreClientAPI)Api).BlockTextureAtlas.Size;
+
+    public TextureAtlasPosition? this[string textureCode]
+    {
+        get
+        {
+            var capi = (ICoreClientAPI)Api;
+            var textures = tesselating?.Textures;
+            var path = textures != null && (textures.TryGetValue(textureCode, out var texture) || textures.TryGetValue("all", out texture))
+                ? texture.Baked?.BakedName ?? texture.Base
+                : new AssetLocation(textureCode);
+            if (capi.BlockTextureAtlas[path] is { } known) return known;
+            var asset = capi.Assets.TryGet(path.Clone().WithPathPrefixOnce("textures/").WithPathAppendixOnce(".png"));
+            if (asset == null) return null;
+            capi.BlockTextureAtlas.GetOrInsertTexture(path, out _, out var inserted, () => asset.ToBitmap(capi));
+            return inserted;
+        }
     }
 
     public override void OnBlockRemoved()

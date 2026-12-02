@@ -41,7 +41,7 @@ public class SylvarenModSystem : ModSystem
         api.Event.SaveGameLoaded += () => LoadSpells(api);
         var focus = new Focus(api, this);
         var channel = api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
-        RuneAtlas.Register(api, this, channel);
+        SylvarenCommands.Register(api, this, channel);
         ChalkCommands.Register(api);
     }
 

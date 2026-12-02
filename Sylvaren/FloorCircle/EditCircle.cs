@@ -24,6 +24,7 @@ public static class EditCircle
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data)),
                 TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
+                SpellChoice.Packet => Choose(circle, SerializerUtil.Deserialize<SpellChoice>(data)),
                 _ => null,
             };
             if (chalk is not int used) return;
@@ -40,7 +41,7 @@ public static class EditCircle
     {
         if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return null;
         var figure = new Figure(edit.Strokes, edit.Marks);
-        if (!figure.IsEmpty && !figure.IsValid) return null;
+        if (!figure.IsEmpty && (!figure.IsValid || circle.Spell == null)) return null;
         var before = circle.FigureAt(edit.Place);
         bool resized = circle.SetSize(edit.Place, edit.Size);
         if (before == figure && !resized) return null;
@@ -52,7 +53,25 @@ public static class EditCircle
     static int? Line(Circle circle, LineEdit edit)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
+        if (circle.Spell == null) return null;
         return Bridges.CanDraw(circle, edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
+    }
+
+    static int? Choose(BlockEntityCircle entity, SpellChoice choice)
+    {
+        var circle = entity.Circle;
+        if (!circle.IsBlank) return null;
+        if (choice.Code == null)
+        {
+            if (circle.Spell == null) return null;
+            circle.Choose(null, []);
+            return 0;
+        }
+        var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
+        if (circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks) return null;
+        if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
+        circle.Choose(choice.Code, patterns[pick].Given());
+        return 0;
     }
 
     static int? CycleTrigger(Circle circle, TriggerEdit edit)

@@ -12,13 +12,15 @@ public sealed class WorldScript
     readonly Dictionary<Figure, Rune> runeByFigure = [];
     readonly Dictionary<string, Figure> figureByCode = [];
 
-    public WorldScript(long seed)
+    public WorldScript(long seed) : this(seed, new Dictionary<string, int>()) { }
+
+    public WorldScript(long seed, IReadOnlyDictionary<string, int> exits)
     {
         foreach (var rune in Rune.All)
         {
             var random = new Random(Hash(seed, rune.Code));
             Figure figure;
-            do figure = Draw(random);
+            do figure = exits.TryGetValue(rune.Code, out int marks) ? Marked(Strokes(random), marks, random) : Draw(random);
             while (!Claim(figure, rune));
             figureByCode[rune.Code] = figure;
         }
@@ -38,7 +40,27 @@ public sealed class WorldScript
 
     static HashSet<Figure> Turns(Figure figure) => [.. Enumerable.Range(0, Figure.RingDots).Select(figure.Turned)];
 
+    static Figure Marked(Figure figure, int exits, Random random)
+    {
+        for (int dot = 0; dot < Figure.RingDots; dot++)
+            if ((exits >> dot & 1) == 1) figure = figure.WithMark(dot, AnyMark(random));
+        return random.Next(2) == 0 ? figure.WithMark(Figure.Middle, AnyMark(random)) : figure;
+    }
+
     static Figure Draw(Random random)
+    {
+        var figure = Strokes(random);
+        for (int marks = random.Next(1, 3); marks > 0;)
+        {
+            int dot = random.Next(Figure.Dots);
+            if (figure.MarkAt(dot) != Mark.None) continue;
+            figure = figure.WithMark(dot, AnyMark(random));
+            marks--;
+        }
+        return figure;
+    }
+
+    static Figure Strokes(Random random)
     {
         var figure = default(Figure);
 
@@ -51,21 +73,13 @@ public sealed class WorldScript
             if (!reached.Contains(b)) reached.Add(b);
             strokes--;
         }
-
-        for (int marks = random.Next(1, 3); marks > 0;)
-        {
-            int dot = random.Next(Figure.Dots);
-            if (figure.MarkAt(dot) != Mark.None) continue;
-            figure = figure.WithMark(dot, AnyMark(random));
-            marks--;
-        }
         return figure;
     }
 
     static Mark AnyMark(Random random) => (Mark)random.Next((int)Mark.Dot, (int)Mark.DoubleRing + 1);
 
     // string.GetHashCode changes between runs, worlds need the same script every time
-    static int Hash(long seed, string text)
+    internal static int Hash(long seed, string text)
     {
         unchecked
         {

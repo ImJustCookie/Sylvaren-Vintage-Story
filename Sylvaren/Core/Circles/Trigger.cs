@@ -4,6 +4,6 @@ namespace Sylvaren.Core.Circles;
 public enum Trigger : byte
 {
     Now,
-    Fire,
+    Approach,
     Step,
 }

@@ -36,4 +36,10 @@ public class SpellTests
     [InlineData("eli", "lumin", "niraen")]
     [InlineData("eli", "vasha", "lumin")]
     public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Wisp.VariantOf(written));
+
+    [Fact]
+    public void EverySpellCastsAtLeastOnce() => Assert.All(Spell.All, s => Assert.InRange(s.Uses, 1, 255));
+
+    [Fact]
+    public void TheLightWispLastsThreeCasts() => Assert.Equal(3, Wisp.Uses);
 }

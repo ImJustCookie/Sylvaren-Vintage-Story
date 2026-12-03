@@ -7,11 +7,14 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 {
     public static readonly IReadOnlyList<Spell> All =
     [
-        new("lightwisp", [["eli"], ["lumin", "fael", "luna"], ["orin"], ["niraen"]]) { Offerings = new Dictionary<int, string> { [1] = "game:candle" } },
+        new("lightwisp", [["eli"], ["lumin", "fael", "luna"], ["orin"], ["niraen"]]) { Offerings = new Dictionary<int, string> { [1] = "game:candle" }, Uses = 3 },
     ];
 
     // slot -> item code laid on that slot's rune
     public IReadOnlyDictionary<int, string> Offerings { get; init; } = new Dictionary<int, string>();
+
+    // how many times a chalk circle can cast it before it fades
+    public int Uses { get; init; } = 1;
 
     public IEnumerable<IReadOnlyList<string>> Variants()
     {

@@ -15,11 +15,15 @@ public sealed class Circle
     readonly SortedSet<(int A, int B)> lines = [];
     readonly List<Anchor> anchors = [];
 
-    public Trigger Trigger { get; set; } = Trigger.Fire;
+    public Trigger Trigger { get; set; }
 
     public string? Spell { get; private set; }
 
     public IReadOnlyList<Anchor> Anchors => anchors;
+
+    public int Casts { get; private set; }
+
+    public bool Armed { get; private set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -52,8 +56,20 @@ public sealed class Circle
     public void Choose(string? spell, IEnumerable<Anchor> given)
     {
         Spell = spell;
+        Casts = 0;
+        Armed = false;
         anchors.Clear();
         if (spell != null) anchors.AddRange(given);
+    }
+
+    public void Arm() => Armed = true;
+
+    public void Disarm() => Armed = false;
+
+    public void Spend()
+    {
+        Armed = false;
+        Casts++;
     }
 
     public bool HasLine(int a, int b) => lines.Contains(Pair(a, b));
@@ -87,6 +103,8 @@ public sealed class Circle
             writer.Write((byte)anchor.Slot);
             writer.Write((byte)anchor.Turn);
         }
+        writer.Write((byte)Math.Min(Casts, byte.MaxValue));
+        writer.Write(Armed);
         return stream.ToArray();
     }
 
@@ -118,6 +136,9 @@ public sealed class Circle
                 given.Add(anchor);
             }
             circle.Choose(spell.Length > 0 ? spell : null, given);
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
+            circle.Casts = reader.ReadByte();
+            circle.Armed = reader.ReadBoolean();
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {

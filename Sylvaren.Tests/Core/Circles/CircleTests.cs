@@ -57,7 +57,7 @@ public class CircleTests
         Assert.True(Circle.FromBytes(bytes[..10]).IsBlank);
         Assert.True(Circle.FromBytes([]).IsBlank);
 
-        bytes[^1] = 200;
+        bytes[^5] = 200; // last line's second place
         Assert.True(Circle.FromBytes(bytes).IsBlank);
     }
 
@@ -75,11 +75,11 @@ public class CircleTests
     public void TheTriggerGoesRoundBothWays()
     {
         var circle = new Circle();
-        Assert.Equal(Trigger.Fire, circle.Trigger);
-        circle.CycleTrigger(backwards: true);
         Assert.Equal(Trigger.Now, circle.Trigger);
+        circle.CycleTrigger(backwards: true);
+        Assert.Equal(Trigger.Step, circle.Trigger);
         circle.CycleTrigger(backwards: false);
-        Assert.Equal(Trigger.Fire, circle.Trigger);
+        Assert.Equal(Trigger.Now, circle.Trigger);
     }
 
     [Fact]
@@ -87,11 +87,11 @@ public class CircleTests
     {
         var circle = Written();
         circle.SetSize(3, 3);
-        circle.Trigger = Trigger.Fire;
+        circle.Trigger = Trigger.Approach;
         var loaded = Circle.FromBytes(circle.ToBytes());
         Assert.Equal(3, loaded.SizeAt(3));
         Assert.Equal(1, loaded.SizeAt(Layout.Heart));
-        Assert.Equal(Trigger.Fire, loaded.Trigger);
+        Assert.Equal(Trigger.Approach, loaded.Trigger);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class CircleTests
     public void CirclesSavedBeforeSpellsStillLoad()
     {
         var circle = Written();
-        var older = circle.ToBytes()[..^2];
+        var older = circle.ToBytes()[..^4];
         var loaded = Circle.FromBytes(older);
         Assert.Null(loaded.Spell);
         Assert.Equal(circle.Lines, loaded.Lines);
@@ -152,5 +152,41 @@ public class CircleTests
         Assert.True(circle.IsAnchored(3));
         circle.SetFigure(4, default(Figure).With(0, 1));
         Assert.False(circle.IsFresh);
+    }
+
+    [Fact]
+    public void CastsAndArmingSurviveBeingSaved()
+    {
+        var circle = Written();
+        circle.Choose("lightwisp", []);
+        circle.Spend();
+        circle.Arm();
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(1, loaded.Casts);
+        Assert.True(loaded.Armed);
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeCastsStillLoad()
+    {
+        var circle = Written();
+        circle.Choose("lightwisp", [new Anchor(3, 0, 1)]);
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^2]);
+        Assert.Equal("lightwisp", loaded.Spell);
+        Assert.Equal(0, loaded.Casts);
+        Assert.False(loaded.Armed);
+    }
+
+    [Fact]
+    public void SpendingDisarmsAndChoosingStartsOver()
+    {
+        var circle = new Circle();
+        circle.Choose("lightwisp", []);
+        circle.Arm();
+        circle.Spend();
+        Assert.False(circle.Armed);
+        Assert.Equal(1, circle.Casts);
+        circle.Choose("lightwisp", []);
+        Assert.Equal(0, circle.Casts);
     }
 }

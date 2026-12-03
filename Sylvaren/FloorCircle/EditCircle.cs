@@ -18,7 +18,7 @@ public static class EditCircle
     public static void Receive(IServerPlayer player, BlockEntityCircle circle, int packet, byte[] data)
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach) return;
+        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
         try
         {
             int? chalk = packet switch

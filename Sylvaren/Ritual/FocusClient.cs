@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
+using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -44,7 +45,7 @@ public sealed class FocusClient
     }
 
     BlockEntityCircle? Looked() =>
-        capi.World.Player.CurrentBlockSelection is { } looked && BlockEntityCircle.At(capi.World, looked.Position) is { Circle.Spell: not null } circle ? circle : null;
+        capi.World.Player.CurrentBlockSelection is { } looked && BlockEntityCircle.At(capi.World, looked.Position) is { Circle.Spell: not null } circle && !Spell.WornOut(circle.Circle) ? circle : null;
 
     void Show()
     {

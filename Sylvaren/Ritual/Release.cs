@@ -1,5 +1,3 @@
-using System.Linq;
-using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -14,8 +12,6 @@ public static class Release
             new Vec3f(-0.3f, 0.8f, -0.3f), new Vec3f(0.3f, 2f, 0.3f), 1.5f, -0.05f, 0.3f, 0.6f);
         api.World.SpawnParticles(burst);
         circle.Circle.Spend();
-        if (Spell.All.FirstOrDefault(s => s.Code == circle.Circle.Spell) is { } spell && circle.Circle.Casts >= spell.Uses)
-            api.World.BlockAccessor.BreakBlock(circle.Pos, null);
-        else circle.MarkDirty(true);
+        circle.MarkDirty(true);
     }
 }

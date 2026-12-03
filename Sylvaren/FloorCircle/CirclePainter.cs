@@ -14,6 +14,9 @@ public static class CirclePainter
 {
     public const double CanvasSize = 448, PanelSize = 256, PanelRuneRadius = 0.38, Corner = 0.12;
 
+    // the outer ring, past this share of the radius, wears slower
+    const double Rim = 0.88;
+
     public static void DrawCircle(Context target, double size, Circle circle, CircleView view)
     {
         double u = size / CanvasSize, pixel = Ink.PixelSize(u, Ink.CanvasGrain);
@@ -25,7 +28,7 @@ public static class CirclePainter
         bool Doubled(int place) => circle.SizeAt(place) >= Layout.MaxSize;
         (double X, double Y) Mark(int place, int dot) { var (x, z) = Layout.DotCentre(place, dot, circle.SizeAt(place)); return (x * f, z * f); }
 
-        double wear = Spell.All.FirstOrDefault(s => s.Code == circle.Spell) is { } spell ? Math.Min(1, (double)circle.Casts / spell.Uses) : 0;
+        double wear = Spell.WornOut(circle) ? 1 : Spell.Of(circle) is { } spell ? 0.8 * circle.Casts / spell.Uses : 0;
         Ink.Pixelated(target, size, pixel, ctx =>
         {
             ctx.PushGroup();
@@ -81,7 +84,7 @@ public static class CirclePainter
                 }
                 Highlight(ctx, circle, view, place, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
             }
-        }, wear);
+        }, wear > 0 ? (x, y) => Math.Sqrt((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)) * 2 > Rim ? wear * 0.6 : wear : null);
     }
 
     public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked)
@@ -90,10 +93,7 @@ public static class CirclePainter
         Ink.Pixelated(target, size, Ink.PixelSize(size / PanelSize, Ink.PanelGrain), ctx =>
         {
             int seed = RunePainter.PlaceSeed(place);
-            ctx.PushGroup();
             RunePainter.DrawRune(ctx, c, c, r, 0, figure, r * 0.07 * Ink.Weight, seed, LetterCircle.Guides);
-            ctx.PopGroupToSource();
-            ctx.PaintWithAlpha(locked ? 0.35 : 1);
             if (cross) Cross(ctx, size, seed);
             if (locked || drag is not { Dots.Count: > 0 }) return;
             Ink.Use(ctx, removing ? Ink.Erase : Ink.Highlight, 0.85);
@@ -105,6 +105,10 @@ public static class CirclePainter
             ctx.LineTo(cursor.X, cursor.Y);
             ctx.Stroke();
         });
+        if (!locked) return;
+        target.SetSourceRGBA(0.2, 0.2, 0.2, 0.6);
+        target.Rectangle(0, 0, size, size);
+        target.Fill();
     }
 
     public static bool IsOnCross(double x, double y, double size) => x > size * (1 - Corner) && y < size * Corner;

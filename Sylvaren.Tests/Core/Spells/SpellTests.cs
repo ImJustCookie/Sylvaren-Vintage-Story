@@ -1,3 +1,4 @@
+using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 
@@ -42,4 +43,18 @@ public class SpellTests
 
     [Fact]
     public void TheLightWispLastsThreeCasts() => Assert.Equal(3, Wisp.Uses);
+
+    [Fact]
+    public void ACircleWearsOutAfterItsSpellsUses()
+    {
+        var circle = new Circle();
+        circle.Choose("lightwisp", []);
+        for (int cast = 0; cast < Wisp.Uses; cast++)
+        {
+            Assert.False(Spell.WornOut(circle));
+            circle.Spend();
+        }
+        Assert.True(Spell.WornOut(circle));
+        Assert.False(Spell.WornOut(new Circle()));
+    }
 }

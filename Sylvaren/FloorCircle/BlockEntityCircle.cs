@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sylvaren.Core.Circles;
+using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
@@ -38,7 +39,7 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
             if (!player.InventoryManager.TryGiveItemstack(laid)) Api.World.SpawnItemEntity(laid, Pos.ToVec3d().Add(0.5, 0.1, 0.5));
             offerings[place] = null;
         }
-        else if (!hand.Empty && !Circle.FigureAt(place).IsEmpty)
+        else if (!hand.Empty && !Circle.FigureAt(place).IsEmpty && !Spell.WornOut(Circle))
         {
             offerings[place] = hand.TakeOut(1);
             hand.MarkDirty();

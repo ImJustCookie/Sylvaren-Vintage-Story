@@ -46,7 +46,7 @@ public sealed class Focus
             return;
         }
         var pos = new BlockPos(toggle.X, toggle.Y, toggle.Z);
-        if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null }) return;
+        if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
         if (player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0, 0.5)) > EditCircle.Reach) return;
         bool already = focusing.TryGetValue(player.PlayerUID, out var state);
         if (already && state.Circle == pos) return;
@@ -66,7 +66,7 @@ public sealed class Focus
             if (api.World.PlayerByUid(uid) is not IServerPlayer player) { focusing.Remove(uid); continue; }
             bool moved = player.Entity.Pos.XYZ.DistanceTo(state.Start) > Drift;
             bool hurt = Health(player) < state.Health;
-            if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(state.Circle) is not { Circle.Spell: not null } circle || moved || hurt)
+            if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(state.Circle) is not { Circle.Spell: not null } circle || Spell.WornOut(circle.Circle) || moved || hurt)
             {
                 Stop(player, "sylvaren:focus-broken");
                 continue;

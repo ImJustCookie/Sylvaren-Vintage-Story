@@ -28,7 +28,7 @@ public static class Ink
 
     public static double PixelSize(double unit, double grain) => Math.Max(1, Math.Round(grain * unit));
 
-    public static void Pixelated(Context target, double size, double pixel, Action<Context> draw)
+    public static void Pixelated(Context target, double size, double pixel, Action<Context> draw, double wear = 0)
     {
         int n = (int)Math.Ceiling(size / pixel);
         using var low = new ImageSurface(Format.Argb32, n, n);
@@ -39,7 +39,7 @@ public static class Ink
             draw(ctx);
         }
         low.Flush();
-        DryBrush(low);
+        DryBrush(low, wear);
         target.Save();
         target.Scale(pixel, pixel);
         target.SetSourceSurface(low, 0, 0);
@@ -105,8 +105,10 @@ public static class Ink
         ctx.CurveTo(from.X + (control.X - from.X) * 2 / 3, from.Y + (control.Y - from.Y) * 2 / 3,
             to.X + (control.X - to.X) * 2 / 3, to.Y + (control.Y - to.Y) * 2 / 3, to.X, to.Y);
 
-    static void DryBrush(ImageSurface surface)
+    // a worn circle loses more chalk and fades, the same pixels going first
+    static void DryBrush(ImageSurface surface, double wear)
     {
+        double noise = Noise + wear * 0.35, fade = 1 - wear * 0.45;
         int stride = surface.Stride;
         var data = new byte[stride * surface.Height];
         Marshal.Copy(surface.DataPtr, data, 0, data.Length);
@@ -115,8 +117,8 @@ public static class Ink
             {
                 int i = y * stride + x * 4;
                 double roll = PixelHash(x, y);
-                if (data[i + 3] == 0 || roll >= Noise) continue;
-                double keep = roll < Noise * 0.5 ? 0 : 0.55;
+                if (data[i + 3] == 0) continue;
+                double keep = (roll >= noise ? 1 : roll < noise * 0.5 ? 0 : 0.55) * fade;
                 for (int c = 0; c < 4; c++) data[i + c] = (byte)(data[i + c] * keep);
             }
         Marshal.Copy(data, 0, surface.DataPtr, data.Length);

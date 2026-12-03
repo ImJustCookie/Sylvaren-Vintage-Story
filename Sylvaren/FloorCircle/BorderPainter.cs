@@ -22,7 +22,7 @@ public static class BorderPainter
         Ink.StrokeCircle(ctx, c.X, c.Y, outer, W(5 * u), seed: 1, centred: true);
         Ink.Use(ctx, Ink.Stroke(2), 0.9);
         Ink.StrokeCircle(ctx, c.X, c.Y, size * Inner, W(2.5 * u), seed: 2, centred: true);
-        if (trigger == Trigger.Now) Diamonds(ctx, size, u, Bitten);
+        if (trigger == Trigger.Approach) Diamonds(ctx, size, u, Bitten);
         if (trigger == Trigger.Step) Bramble(ctx, size, u, W, Bitten);
 
         ctx.Operator = Operator.Clear;

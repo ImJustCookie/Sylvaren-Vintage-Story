@@ -4,6 +4,7 @@ using Cairo;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 
 namespace Sylvaren.FloorCircle;
 
@@ -24,6 +25,7 @@ public static class CirclePainter
         bool Doubled(int place) => circle.SizeAt(place) >= Layout.MaxSize;
         (double X, double Y) Mark(int place, int dot) { var (x, z) = Layout.DotCentre(place, dot, circle.SizeAt(place)); return (x * f, z * f); }
 
+        double wear = Spell.All.FirstOrDefault(s => s.Code == circle.Spell) is { } spell ? Math.Min(1, (double)circle.Casts / spell.Uses) : 0;
         Ink.Pixelated(target, size, pixel, ctx =>
         {
             ctx.PushGroup();
@@ -79,7 +81,7 @@ public static class CirclePainter
                 }
                 Highlight(ctx, circle, view, place, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
             }
-        });
+        }, wear);
     }
 
     public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked)

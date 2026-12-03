@@ -1,6 +1,10 @@
+using System.Text.Json;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
+using Sylvaren.Ritual;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 
@@ -8,21 +12,46 @@ namespace Sylvaren;
 
 public class SylvarenModSystem : ModSystem
 {
+    const string PicksKey = "sylvaren:spellpicks";
+
     public WorldScript? Script { get; private set; }
+
+    public Edition? Edition { get; private set; }
+
+    public SpellPicks? Picks { get; private set; }
 
     public override void Start(ICoreAPI api)
     {
         api.RegisterBlockClass("sylvaren.Chalk", typeof(BlockChalk));
         api.RegisterBlockEntityClass("sylvaren.Chalk", typeof(BlockEntityChalk));
+        api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
-        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>();
+        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>();
+    }
+
+    public override void StartClientSide(ICoreClientAPI api)
+    {
+        _ = new FocusClient(api);
+        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
     }
 
     public override void StartServerSide(ICoreServerAPI api)
     {
-        api.Event.SaveGameLoaded += () => Script = new WorldScript(api.World.Seed);
-        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply);
+        api.Event.SaveGameLoaded += () => LoadSpells(api);
+        var focus = new Focus(api, this);
+        var channel = api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
+        SylvarenCommands.Register(api, this, channel);
         ChalkCommands.Register(api);
+    }
+
+    void LoadSpells(ICoreServerAPI api)
+    {
+        var editions = Edition.Parse(api.Assets.Get(new AssetLocation("sylvaren", "config/editions.json")).ToText());
+        var saved = api.WorldManager.SaveGame.GetData(PicksKey) is { } bytes ? JsonSerializer.Deserialize<SpellPicks>(bytes) : null;
+        Picks = SpellPicks.For(api.World.Seed, editions, saved);
+        api.WorldManager.SaveGame.StoreData(PicksKey, JsonSerializer.SerializeToUtf8Bytes(Picks));
+        Edition = editions[Picks.Edition];
+        Script = new WorldScript(api.World.Seed, Edition.Exits);
     }
 }

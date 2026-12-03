@@ -1,0 +1,80 @@
+using System.Linq;
+using Sylvaren.Core.Circles;
+using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
+using Sylvaren.FloorCircle;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.Server;
+
+namespace Sylvaren.Ritual;
+
+public static class SylvarenCommands
+{
+    public static void Register(ICoreServerAPI api, SylvarenModSystem mod, IServerNetworkChannel channel) =>
+        api.ChatCommands.Create("sylvaren")
+            .WithDescription(Lang.Get("sylvaren:command-sylvaren"))
+            .RequiresPrivilege(Privilege.controlserver)
+            .BeginSubCommand("runes")
+                .WithDescription(Lang.Get("sylvaren:command-runes"))
+                .HandleWith(args => Runes(args, mod, channel))
+            .EndSubCommand()
+            .BeginSubCommand("spells")
+                .WithDescription(Lang.Get("sylvaren:command-spells"))
+                .HandleWith(args => Spells(api, args))
+            .EndSubCommand()
+            .BeginSubCommand("solve")
+                .WithDescription(Lang.Get("sylvaren:command-solve"))
+                .HandleWith(args => Solve(api, args, mod))
+            .EndSubCommand();
+
+    // the world's script is a secret, it only goes to the admin who asked
+    static TextCommandResult Runes(TextCommandCallingArgs args, SylvarenModSystem mod, IServerNetworkChannel channel)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        if (mod.Script is not { } script) return Error(args, "command-notready");
+        channel.SendPacket(RuneAtlas.Of(script), player);
+        return TextCommandResult.Success();
+    }
+
+    static TextCommandResult Spells(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        string lang = args.LanguageCode;
+        var lines = Spell.All.Select(spell => Lang.GetL(lang, "sylvaren:spell-" + spell.Code) + ": " + string.Join(" + ", spell.Slots.Select((slot, i) =>
+        {
+            string role = Lang.GetL(lang, "sylvaren:role-" + Rune.All.First(r => r.Code == slot[0]).Role);
+            string part = string.Join("/", slot) + " (" + role + ")";
+            if (!spell.Offerings.TryGetValue(i, out var item)) return part;
+            string name = api.World.GetItem(new AssetLocation(item)) is { } found ? found.GetHeldItemName(new ItemStack(found)) : item;
+            return part + " " + Lang.GetL(lang, "sylvaren:spells-offering", name);
+        })));
+        return TextCommandResult.Success(string.Join("\n", lines));
+    }
+
+    static TextCommandResult Solve(ICoreServerAPI api, TextCommandCallingArgs args, SylvarenModSystem mod)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        if (mod.Script is not { } script || mod.Edition is not { } edition || mod.Picks is not { } picks) return Error(args, "command-notready");
+        if (player.CurrentBlockSelection is not { } looked || BlockEntityCircle.At(api.World, looked.Position) is not { Circle.Spell: { } code } entity)
+            return Error(args, "command-nocircle");
+        var spell = Spell.All.First(s => s.Code == code);
+        var pattern = edition.Patterns[code][picks.Patterns[code]];
+        var circle = entity.Circle;
+        foreach (var (a, b) in circle.Lines.ToList()) circle.RemoveLine(a, b);
+        var board = Enumerable.Repeat(-1, Layout.Places).ToArray();
+        for (int place = 0; place < Layout.Places; place++) circle.SetFigure(place, default);
+        for (int slot = 0; slot < spell.Slots.Count; slot++)
+        {
+            circle.SetFigure(pattern.Places[slot], script.FigureOf(spell.Slots[slot][0]).Turned(pattern.Turns[slot]));
+            board[pattern.Places[slot]] = slot;
+        }
+        var sizes = Puzzle.SmallestSizes(board, pattern.Lines)!;
+        foreach (int place in pattern.Places) circle.SetSize(place, sizes[place]);
+        foreach (var (a, b) in pattern.Lines) circle.AddLine(a, b);
+        entity.DropLoose();
+        entity.MarkDirty(true);
+        return TextCommandResult.Success();
+    }
+
+    static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));
+}

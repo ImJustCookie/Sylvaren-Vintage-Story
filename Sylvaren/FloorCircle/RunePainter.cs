@@ -69,10 +69,9 @@ public static class RunePainter
         ctx.Stroke();
     }
 
-    public static void DrawLink(Context ctx, (double X, double Y) a, (double X, double Y) b, double centre, int? seed,
-        IReadOnlyList<(double X, double Y, double R)> avoid, Ink.Colour? colour = null)
+    public static void DrawLink(Context ctx, (double X, double Y) a, (double X, double Y) b, int? seed, Ink.Colour? colour = null)
     {
-        var (qx, qy) = LinkRoute.Control(a, b, (centre, centre), avoid);
+        double qx = (a.X + b.X) / 2, qy = (a.Y + b.Y) / 2;
         if (seed is int s)
         {
             Ink.Use(ctx, colour ?? Ink.Stroke(s), 1);

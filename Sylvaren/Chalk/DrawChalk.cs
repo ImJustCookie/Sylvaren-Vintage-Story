@@ -28,7 +28,9 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         byEntity.Attributes.SetBool(DrawingKey, false);
         handHandling = EnumHandHandling.PreventDefaultAction;
         handling = EnumHandling.PreventSubsequent;
-        if (firstEvent && byEntity.World.Api is ICoreClientAPI capi) new GuiDialogCircle(capi, circle.Pos).TryOpen();
+        if (!firstEvent || byEntity.World.Api is not ICoreClientAPI capi) return;
+        if (circle.Circle.Casts > 0) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
+        else new GuiDialogCircle(capi, circle.Pos).TryOpen();
     }
 
     public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>

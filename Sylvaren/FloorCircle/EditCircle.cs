@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 using Vintagestory.API.Util;
@@ -16,17 +18,20 @@ public static class EditCircle
     public static void Receive(IServerPlayer player, BlockEntityCircle circle, int packet, byte[] data)
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach) return;
+        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
         try
         {
             int? chalk = packet switch
             {
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data)),
-                SourceEdit.Packet => Source(circle.Circle, SerializerUtil.Deserialize<SourceEdit>(data)),
+                TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
+                SpellChoice.Packet => Choose(circle, SerializerUtil.Deserialize<SpellChoice>(data)),
                 _ => null,
             };
             if (chalk is not int used) return;
+            circle.DropLoose();
+            if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
             circle.MarkDirty(true);
             if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
                 stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);
@@ -40,23 +45,45 @@ public static class EditCircle
     {
         if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return null;
         var figure = new Figure(edit.Strokes, edit.Marks);
-        if (!figure.IsEmpty && !figure.IsValid) return null;
+        if (!figure.IsEmpty && (!figure.IsValid || circle.Spell == null)) return null;
         var before = circle.FigureAt(edit.Place);
+        if (circle.IsAnchored(edit.Place) && figure != before) return null;
         bool resized = circle.SetSize(edit.Place, edit.Size);
         if (before == figure && !resized) return null;
         circle.SetFigure(edit.Place, figure);
+        Bridges.Prune(circle);
         return Figure.ChalkFor(before, figure);
     }
 
     static int? Line(Circle circle, LineEdit edit)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
-        return circle.CanJoin(edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
+        if (circle.Spell == null) return null;
+        return Bridges.CanDraw(circle, edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
     }
 
-    static int? Source(Circle circle, SourceEdit edit)
+    static int? Choose(BlockEntityCircle entity, SpellChoice choice)
     {
-        circle.CycleSource(edit.Backwards);
+        var circle = entity.Circle;
+        if (choice.Code == null)
+        {
+            if (circle.Spell == null || !circle.IsFresh) return null;
+            foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, default);
+            circle.Choose(null, []);
+            return 0;
+        }
+        var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
+        if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
+        if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
+        if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
+        circle.Choose(choice.Code, patterns[pick].Given());
+        foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]).Turned(anchor.Turn));
+        return 0;
+    }
+
+    static int? CycleTrigger(Circle circle, TriggerEdit edit)
+    {
+        circle.CycleTrigger(edit.Backwards);
         return 0;
     }
 }

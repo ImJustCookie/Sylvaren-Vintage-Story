@@ -53,6 +53,17 @@ public readonly record struct Figure(ushort Strokes, uint Marks)
             if ((Strokes & (1 << i)) != 0) yield return StrokeEnds(i);
     }
 
+    public Figure Turned(int turns)
+    {
+        turns = (turns % RingDots + RingDots) % RingDots;
+        var turned = default(Figure).WithMark(Middle, MarkAt(Middle));
+        for (int dot = 0; dot < RingDots; dot++)
+            turned = turned.WithMark((dot + turns) % RingDots, MarkAt(dot));
+        foreach (var (a, b) in StrokePairs())
+            turned = turned.With(a == Middle ? a : (a + turns) % RingDots, b == Middle ? b : (b + turns) % RingDots);
+        return turned;
+    }
+
     public Mark MarkAt(int dot) => (Mark)((Marks >> (dot * MarkBits)) & 7u);
 
     public Figure WithMark(int dot, Mark mark) =>

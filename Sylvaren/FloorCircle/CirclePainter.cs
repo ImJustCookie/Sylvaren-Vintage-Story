@@ -4,14 +4,18 @@ using Cairo;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 
 namespace Sylvaren.FloorCircle;
 
-public readonly record struct CircleView(int? Selected, int? LinkingFrom, bool Removing, (double X, double Y) Cursor, bool Guides);
+public readonly record struct CircleView(int? Selected, int? LinkingFrom, int LinkingMark, bool Removing, (double X, double Y) Cursor, bool Guides);
 
 public static class CirclePainter
 {
     public const double CanvasSize = 448, PanelSize = 256, PanelRuneRadius = 0.38, Corner = 0.12;
+
+    // the outer ring, past this share of the radius, wears slower
+    const double Rim = 0.88;
 
     public static void DrawCircle(Context target, double size, Circle circle, CircleView view)
     {
@@ -22,26 +26,27 @@ public static class CirclePainter
         double Letter(int place) => Layout.LetterRadius(circle.SizeAt(place)) * f;
         bool Written(int place) => !circle.FigureAt(place).IsEmpty;
         bool Doubled(int place) => circle.SizeAt(place) >= Layout.MaxSize;
+        (double X, double Y) Mark(int place, int dot) { var (x, z) = Layout.DotCentre(place, dot, circle.SizeAt(place)); return (x * f, z * f); }
 
+        double wear = Spell.WornOut(circle) ? 1 : Spell.Of(circle) is { } spell ? 0.8 * circle.Casts / spell.Uses : 0;
         Ink.Pixelated(target, size, pixel, ctx =>
         {
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
-            BorderPainter.Border(ctx, circle.Source, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList());
+            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList());
             BorderPainter.Words(ctx, size, u, W, words);
 
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
             {
-                var avoid = Enumerable.Range(0, Layout.Places).Where(p => p != a && p != b && Written(p))
-                    .Select(p => (At(p).X, At(p).Y, Letter(p) * 1.3)).ToList();
                 bool lit = a == view.Selected || b == view.Selected;
-                RunePainter.DrawLink(ctx, At(a), At(b), size / 2, Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b)), avoid, lit ? Ink.Highlight : null);
+                RunePainter.DrawLink(ctx, Mark(a, Bridges.MarkTowards(a, b)), Mark(b, Bridges.MarkTowards(b, a)),
+                    Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b)), lit ? Ink.Highlight : null);
             }
             if (view.LinkingFrom is int from)
             {
                 Ink.Use(ctx, view.Removing ? Ink.Erase : Ink.Highlight, 0.8);
-                RunePainter.DrawLink(ctx, At(from), view.Cursor, size / 2, null, []);
+                RunePainter.DrawLink(ctx, view.Removing ? At(from) : Mark(from, view.LinkingMark), view.Cursor, null);
             }
 
             ctx.Operator = Operator.Clear;
@@ -63,6 +68,11 @@ public static class CirclePainter
                 else
                 {
                     double r = Letter(place);
+                    if (circle.IsAnchored(place))
+                    {
+                        Ink.Use(ctx, Ink.Chalk, 0.12);
+                        Ink.FillCircle(ctx, x, y, r);
+                    }
                     RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
                         RunePainter.PlaceSeed(place), LetterCircle.Bold);
                     if (Doubled(place))
@@ -74,18 +84,18 @@ public static class CirclePainter
                 }
                 Highlight(ctx, circle, view, place, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
             }
-        });
+        }, wear > 0 ? (x, y) => Math.Sqrt((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)) * 2 > Rim ? wear * 0.6 : wear : null);
     }
 
-    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor)
+    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked)
     {
         double c = size / 2, r = size * PanelRuneRadius;
         Ink.Pixelated(target, size, Ink.PixelSize(size / PanelSize, Ink.PanelGrain), ctx =>
         {
             int seed = RunePainter.PlaceSeed(place);
             RunePainter.DrawRune(ctx, c, c, r, 0, figure, r * 0.07 * Ink.Weight, seed, LetterCircle.Guides);
-            if (!figure.IsEmpty) Cross(ctx, size, seed);
-            if (drag is not { Dots.Count: > 0 }) return;
+            if (cross) Cross(ctx, size, seed);
+            if (locked || drag is not { Dots.Count: > 0 }) return;
             Ink.Use(ctx, removing ? Ink.Erase : Ink.Highlight, 0.85);
             ctx.LineWidth = r * 0.06 * Ink.Weight;
             foreach (var (a, b) in drag.Strokes()) RunePainter.DrawStroke(ctx, c, c, r, 0, a, b, seed, ownColour: false);
@@ -95,6 +105,10 @@ public static class CirclePainter
             ctx.LineTo(cursor.X, cursor.Y);
             ctx.Stroke();
         });
+        if (!locked) return;
+        target.SetSourceRGBA(0.2, 0.2, 0.2, 0.6);
+        target.Rectangle(0, 0, size, size);
+        target.Fill();
     }
 
     public static bool IsOnCross(double x, double y, double size) => x > size * (1 - Corner) && y < size * Corner;
@@ -128,7 +142,7 @@ public static class CirclePainter
             return;
         }
         bool hinted = view.LinkingFrom is int from
-            ? view.Removing ? circle.HasLine(from, place) : circle.CanJoin(from, place)
+            ? view.Removing ? circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == view.LinkingMark && Bridges.CanDraw(circle, from, place)
             : view.Selected is int selected && circle.HasLine(selected, place);
         if (!hinted) return;
         Ink.Use(ctx, view.LinkingFrom != null && view.Removing ? Ink.Erase : Ink.Highlight, 0.45);

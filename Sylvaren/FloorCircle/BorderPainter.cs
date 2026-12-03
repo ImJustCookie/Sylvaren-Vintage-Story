@@ -11,7 +11,7 @@ public static class BorderPainter
 {
     public const double Outer = Layout.OuterRing / Layout.Size, Inner = Layout.InnerRing / Layout.Size;
 
-    public static void Border(Context ctx, Source source, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites)
+    public static void Border(Context ctx, Trigger trigger, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites)
     {
         (double X, double Y) c = (size / 2, size / 2);
         double outer = size * Outer;
@@ -22,8 +22,8 @@ public static class BorderPainter
         Ink.StrokeCircle(ctx, c.X, c.Y, outer, W(5 * u), seed: 1, centred: true);
         Ink.Use(ctx, Ink.Stroke(2), 0.9);
         Ink.StrokeCircle(ctx, c.X, c.Y, size * Inner, W(2.5 * u), seed: 2, centred: true);
-        if (source == Source.Self) Diamonds(ctx, size, u, Bitten);
-        if (source == Source.Land) Bramble(ctx, size, u, W, Bitten);
+        if (trigger == Trigger.Approach) Diamonds(ctx, size, u, Bitten);
+        if (trigger == Trigger.Step) Bramble(ctx, size, u, W, Bitten);
 
         ctx.Operator = Operator.Clear;
         foreach (var (bx, by, br) in bites) Ink.FillCircle(ctx, bx, by, br);

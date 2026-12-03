@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using Cairo;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -16,9 +18,11 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     const double Pane = 300, Gap = 15;
 
     int selected = Layout.Heart;
+    bool picking;
     ElementBounds circleBounds = ElementBounds.Empty, runeBounds = ElementBounds.Empty;
     Drag? drag;
     int? linkingFrom, pressedDot;
+    int linkingMark;
     bool removing;
     (double X, double Y) cursor, mouse;
 
@@ -29,8 +33,12 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     Circle Circle => capi.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(BlockEntityPosition)?.Circle ?? new Circle();
 
+    bool Picking => Circle.Spell == null && Circle.IsBlank;
+
     void Compose()
     {
+        picking = Picking;
+        SingleComposer?.Dispose();
         var dialog = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
         var background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
         background.BothSizing = ElementSizing.FitToChildren;
@@ -38,20 +46,42 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         runeBounds = circleBounds.RightCopy(Gap);
         background.WithChildren(circleBounds, runeBounds);
 
-        SingleComposer = capi.Gui.CreateCompo("sylvaren-circle", dialog)
+        var composer = capi.Gui.CreateCompo("sylvaren-circle", dialog)
             .AddShadedDialogBG(background)
             .AddDialogTitleBar(DialogTitle, () => TryClose())
             .BeginChildElements(background)
                 .AddInset(circleBounds)
-                .AddDynamicCustomDraw(circleBounds, DrawCircle, "circle")
-                .AddInset(runeBounds)
-                .AddDynamicCustomDraw(runeBounds, DrawRune, "rune")
-            .EndChildElements()
-            .Compose();
+                .AddDynamicCustomDraw(circleBounds, DrawCircle, "circle");
+        if (picking) AddSpellGrid(composer);
+        else composer.AddInset(runeBounds).AddDynamicCustomDraw(runeBounds, DrawRune, "rune");
+        SingleComposer = composer.EndChildElements().Compose();
+    }
+
+    void AddSpellGrid(GuiComposer composer)
+    {
+        double slot = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
+        var spells = Spell.All.Select(s => new SkillItem { Code = new AssetLocation("sylvaren", s.Code), Name = Lang.Get("sylvaren:spell-" + s.Code) }.WithIcon(capi, SpellIcon)).ToList();
+        var grid = ElementBounds.Fixed(runeBounds.fixedX, runeBounds.fixedY, Columns * slot, Math.Ceiling(spells.Count / (double)Columns) * slot);
+        var name = ElementBounds.Fixed(runeBounds.fixedX, grid.fixedY + grid.fixedHeight + Gap, Pane, 30);
+        composer
+            .AddSkillItemGrid(spells, Columns, (int)Math.Ceiling(spells.Count / (double)Columns), index => Send(SpellChoice.Packet, new SpellChoice { Code = Spell.All[index].Code }), grid, "spells")
+            .AddDynamicText("", CairoFont.WhiteSmallishText(), name, "spellname");
+        composer.GetSkillItemGrid("spells").OnSlotOver = index => composer.GetDynamicText("spellname").SetNewText(index >= 0 && index < spells.Count ? spells[index].Name : "");
+    }
+
+    const int Columns = 4;
+
+    static void SpellIcon(Context ctx, int x, int y, float w, float h, double[] rgba)
+    {
+        ctx.SetSourceRGB(0, 1, 1);
+        ctx.Arc(x + w / 2, y + h / 2, Math.Min(w, h) * 0.35, 0, Math.PI * 2);
+        ctx.Fill();
     }
 
     public void Refresh()
     {
+        if (Circle.Casts > 0) { TryClose(); return; }
+        if (picking != Picking) { Compose(); return; }
         SingleComposer?.GetCustomDraw("circle")?.Redraw();
         SingleComposer?.GetCustomDraw("rune")?.Redraw();
     }
@@ -62,6 +92,22 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     {
         double grid = Layout.Size / circleBounds.InnerWidth;
         return Layout.PlaceAt(at.X * grid, at.Y * grid);
+    }
+
+    (int Place, int Mark)? MarkUnder((double X, double Y) at)
+    {
+        double grid = Layout.Size / circleBounds.InnerWidth;
+        var circle = Circle;
+        (int, int)? best = null;
+        double nearest = 1.5;
+        for (int place = 0; place < Layout.Places; place++)
+            for (int dot = 0; dot < Figure.RingDots; dot++)
+            {
+                if (!Bridges.IsExit(circle.FigureAt(place), dot)) continue;
+                double d = Geometry.Distance((at.X * grid, at.Y * grid), Layout.DotCentre(place, dot, circle.SizeAt(place)));
+                if (d < nearest) (best, nearest) = ((place, dot), d);
+            }
+        return best;
     }
 
     int? DotUnder((double X, double Y) at)
@@ -77,15 +123,25 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         if (circleBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(circleBounds, args.X, args.Y);
-            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(SourceEdit.Packet, new SourceEdit { Backwards = removing });
-            else linkingFrom = PlaceUnder(cursor);
+            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
+            else if (picking) { args.Handled = true; return; }
+            else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
+            else if (removing) linkingFrom = PlaceUnder(cursor);
+            else if (PlaceUnder(cursor) is int picked) selected = picked;
         }
-        else if (runeBounds.PointInside(args.X, args.Y))
+        else if (!picking && runeBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(runeBounds, args.X, args.Y);
             if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
             {
-                if (!removing) SendRune(selected, default, 1);
+                if (removing) { }
+                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 1);
+                else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
+                args.Handled = true;
+                return;
+            }
+            if (Circle.IsAnchored(selected))
+            {
                 args.Handled = true;
                 return;
             }
@@ -119,7 +175,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             linkingFrom = null;
             var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
             if (to == from && !removing) selected = from;
-            else if (to is int place && (removing ? Circle.HasLine(from, place) : Circle.CanJoin(from, place)))
+            else if (to is int place && (removing ? Circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == linkingMark && Bridges.CanDraw(Circle, from, place)))
                 Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
         }
         else if (drag != null)
@@ -139,7 +195,8 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     public override void OnMouseWheel(MouseWheelEventArgs args)
     {
-        int? place = circleBounds.PointInside(mouse.X, mouse.Y) ? PlaceUnder(Local(circleBounds, mouse.X, mouse.Y))
+        int? place = picking ? null
+            : circleBounds.PointInside(mouse.X, mouse.Y) ? PlaceUnder(Local(circleBounds, mouse.X, mouse.Y))
             : runeBounds.PointInside(mouse.X, mouse.Y) ? selected : null;
         if (place is not int at || Circle.FigureAt(at).IsEmpty) { base.OnMouseWheel(args); return; }
         SendRune(at, Circle.FigureAt(at), Math.Clamp(Circle.SizeAt(at) + Math.Sign(args.delta), 1, Layout.MaxSize));
@@ -163,8 +220,8 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(selected, linkingFrom, removing, cursor, Guides: true));
+        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor);
+        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected));
 }

@@ -1,9 +1,9 @@
 namespace Sylvaren.Core.Circles;
 
 // saved by number: only ever append
-public enum Source : byte
+public enum Trigger : byte
 {
-    Self,
-    Hearth,
-    Land,
+    Now,
+    Approach,
+    Step,
 }

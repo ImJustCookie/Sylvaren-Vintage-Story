@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sylvaren.Core.Circles;
@@ -11,7 +12,10 @@ namespace Sylvaren.FloorCircle;
 
 public class BlockEntityCircle : BlockEntity, ITexPositionSource
 {
+    const double Approach = 3;
+
     CircleRenderer? renderer;
+    HashSet<string> present = [];
     readonly ItemStack?[] offerings = new ItemStack?[Layout.Places];
     readonly MeshData?[] offeringMeshes = new MeshData?[Layout.Places];
     Item? tesselating;
@@ -65,10 +69,38 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
     public override void Initialize(ICoreAPI api)
     {
         base.Initialize(api);
+        if (api.Side == EnumAppSide.Server) RegisterGameTickListener(_ => Watch(), 250);
         if (api is not ICoreClientAPI capi) return;
+        RegisterGameTickListener(_ => Shimmer(), 400);
         renderer = new CircleRenderer(capi, Pos);
         renderer.Update(Circle);
         UpdateMeshes(capi);
+    }
+
+    // fires on whoever comes in, never on someone already there when it was armed
+    void Watch()
+    {
+        var now = new HashSet<string>();
+        foreach (var player in Api.World.AllOnlinePlayers)
+        {
+            if (player.Entity is not { } entity) continue;
+            double dy = entity.Pos.Y - Pos.Y;
+            if (dy < -0.5 || dy > 2) continue;
+            double ox = Math.Max(Math.Abs(entity.Pos.X - Pos.X - 0.5) - 1.5, 0), oz = Math.Max(Math.Abs(entity.Pos.Z - Pos.Z - 0.5) - 1.5, 0);
+            bool on = ox == 0 && oz == 0;
+            if (Circle.Trigger == Trigger.Step ? on : !on && Math.Sqrt(ox * ox + oz * oz) <= Approach) now.Add(player.PlayerUID);
+        }
+        bool arrived = now.Except(present).Any();
+        present = now;
+        if (Circle.Armed && arrived && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this);
+    }
+
+    void Shimmer()
+    {
+        if (!Circle.Armed) return;
+        var motes = new SimpleParticleProperties(2, 4, ColorUtil.ToRgba(255, 0, 255, 255), Pos.ToVec3d().Add(-1, 0.05, -1), Pos.ToVec3d().Add(2, 0.1, 2),
+            new Vec3f(0, 0.05f, 0), new Vec3f(0, 0.25f, 0), 1.5f, -0.02f, 0.15f, 0.3f);
+        Api.World.SpawnParticles(motes);
     }
 
     public override void ToTreeAttributes(ITreeAttribute tree)

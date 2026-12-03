@@ -31,6 +31,7 @@ public static class EditCircle
             };
             if (chalk is not int used) return;
             circle.DropLoose();
+            if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
             circle.MarkDirty(true);
             if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
                 stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);

@@ -29,12 +29,14 @@ public class SylvarenModSystem : ModSystem
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
         api.RegisterEntityBehaviorClass("sylvaren.flame", typeof(Familiar.EntityBehaviorFlame));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
+        _ = new Familiar.Aura(api);
         api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         _ = new FocusClient(api);
+        api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
         api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
     }
 

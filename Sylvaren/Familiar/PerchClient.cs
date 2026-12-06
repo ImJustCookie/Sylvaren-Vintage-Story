@@ -14,7 +14,7 @@ public sealed class PerchClient : IRenderer
     const int PickUpMs = 1000, PutDownMs = 600;
 
     readonly ICoreClientAPI capi;
-    readonly Dictionary<string, (string Form, Shoulder Drawn)> perched = [];
+    readonly Dictionary<string, (string Form, EntityPlayer Carrier, Shoulder Drawn)> perched = [];
 
     // after the bodies are drawn, before the familiar on them
     public double RenderOrder => 0.99;
@@ -26,7 +26,11 @@ public sealed class PerchClient : IRenderer
         capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-perch"), GlKeys.K, HotkeyType.CharacterControls);
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
         capi.Event.PlayerEntitySpawn += player => Watch(player.Entity);
-        capi.Event.PlayerEntityDespawn += player => Drop(player.PlayerUID);
+        // the client can swap a player's entity for a new one, the shoulder goes with the one it sits on
+        capi.Event.PlayerEntityDespawn += player =>
+        {
+            if (perched.TryGetValue(player.PlayerUID, out var now) && now.Carrier == player.Entity) Drop(player.PlayerUID);
+        };
         capi.Event.LevelFinalize += () => Watch(capi.World.Player.Entity);
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-shoulder");
     }
@@ -52,12 +56,12 @@ public sealed class PerchClient : IRenderer
         {
             var form = Perch.Form(player);
             bool had = perched.TryGetValue(player.PlayerUID, out var now);
-            if (had && now.Form == form) return;
-            if (moved && form != null && !had) Gesture(player, PickUp, PickUpMs);
-            if (moved && form == null && had) Gesture(player, PutDown, PutDownMs);
+            if (had && now.Form == form && now.Carrier == player) return;
+            if (moved && form != null && now.Form == null) Gesture(player, PickUp, PickUpMs);
+            if (moved && form == null && now.Form != null) Gesture(player, PutDown, PutDownMs);
             Drop(player.PlayerUID);
-            if (form == null && had) Perch.Linger(capi, player, Flame.Of(capi, now.Form)?.Light);
-            if (form != null && Shoulder.Of(capi, player, form) is { } drawn) perched[player.PlayerUID] = (form, drawn);
+            if (form == null && now.Form != null) Perch.Linger(capi, player, Flame.Of(capi, now.Form)?.Light);
+            if (form != null && Shoulder.Of(capi, player, form) is { } drawn) perched[player.PlayerUID] = (form, player, drawn);
         }
         player.WatchedAttributes.RegisterModifiedListener(Perch.Key, () => Show(true));
         Show(false);
@@ -77,7 +81,7 @@ public sealed class PerchClient : IRenderer
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        foreach (var (_, drawn) in perched.Values) drawn.Place(deltaTime);
+        foreach (var (_, _, drawn) in perched.Values) drawn.Place(deltaTime);
     }
 
     public void Dispose()

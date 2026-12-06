@@ -46,7 +46,8 @@
 						animationSpeed: 6
 					}
 				]
-			}
+			},
+			{ code: "sylvaren.paddle", swimSpeed: 0.35 }
 		]
 	}
 }

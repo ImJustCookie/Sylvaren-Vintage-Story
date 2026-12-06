@@ -9,6 +9,7 @@
 	climbTouchDistance: 0.1,
 	rotateModelOnClimb: true,
 	hitboxSize: { x: 0.5, y: 0.25 },
+	selectionBoxSize: { x: 0.5, y: 0.5 },
 	eyeHeight: 0.2,
 	client: {
 		renderer: "Shape",
@@ -19,7 +20,8 @@
 		},
 		behaviors: [
 			{ code: "controlledphysics", stepHeight: 1.1 },
-			{ code: "interpolateposition" }
+			{ code: "interpolateposition" },
+			{ code: "sylvaren.flame", lightHsv: [4, 7, 16], sparkColor: [255, 120, 20] }
 		],
 		animations: [
 			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },

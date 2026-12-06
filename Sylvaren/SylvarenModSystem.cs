@@ -27,6 +27,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
+        api.RegisterEntityBehaviorClass("sylvaren.flame", typeof(Familiar.EntityBehaviorFlame));
         api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>();
     }
 

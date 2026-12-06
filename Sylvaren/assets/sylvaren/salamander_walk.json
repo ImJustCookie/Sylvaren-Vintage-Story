@@ -1,0 +1,223 @@
+{
+	"animations": [
+		{
+			"name": "salamander_idle",
+			"code": "salamander_idle",
+			"quantityframes": 90,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": 2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 2, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"torse": {"offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": -2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 60,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 66,
+					"elements": {
+						"torse": {"offsetX": 0, "offsetY": 0.05, "offsetZ": 0}
+					}
+				},
+				{
+					"frame": 68,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": -2, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": -2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 88,
+					"elements": {
+						"torse": {"offsetX": 0, "offsetY": 0, "offsetZ": 0}
+					}
+				},
+				{
+					"frame": 89,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				}
+			]
+		},
+		{
+			"name": "salamander_mounted",
+			"code": "salamander_mounted",
+			"quantityframes": 90,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"body": {"rotationX": 0, "rotationY": 0, "rotationZ": -15},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": -10, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": 0, "rotationZ": 15.5},
+						"torse": {"rotationX": 0, "rotationY": 0, "rotationZ": 8, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": -15},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": -20}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": -3, "rotationZ": -15}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": -2, "rotationZ": -10, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"torse": {"offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": -2, "rotationZ": -20}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": 3, "rotationZ": -15}
+					}
+				},
+				{
+					"frame": 60,
+					"elements": {
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": -15}
+					}
+				},
+				{
+					"frame": 68,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 2, "rotationZ": -10, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 2, "rotationZ": -20}
+					}
+				},
+				{
+					"frame": 89,
+					"elements": {
+						"head": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": -10, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": -20}
+					}
+				}
+			]
+		},
+		{
+			"name": "salamander_walk",
+			"code": "salamander_walk",
+			"quantityframes": 60,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"body": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg": {"rotationX": 15, "rotationY": 0, "rotationZ": 0},
+						"leg4": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg2": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg3": {"rotationX": -15, "rotationY": 0, "rotationZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 15, "rotationZ": 0},
+						"body": {"rotationX": 0, "rotationY": -7.5, "rotationZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 15, "rotationZ": 0},
+						"leg": {"rotationX": 0, "rotationY": 60, "rotationZ": 0},
+						"leg4": {"rotationX": 0, "rotationY": 60, "rotationZ": 0},
+						"leg2": {"rotationX": 0, "rotationY": -50, "rotationZ": 0},
+						"leg3": {"rotationX": 0, "rotationY": -50, "rotationZ": 0},
+						"torse": {"offsetX": 0, "offsetY": -0.1, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": 10, "rotationZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 5, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 30,
+					"elements": {
+						"body": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg4": {"rotationX": -15, "rotationY": 0, "rotationZ": 0},
+						"leg2": {"rotationX": 15, "rotationY": 0, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": -15, "rotationZ": 0},
+						"body": {"rotationX": 0, "rotationY": 7.5, "rotationZ": 0},
+						"tail": {"rotationX": 0, "rotationY": -15, "rotationZ": 0},
+						"leg": {"rotationX": 0, "rotationY": -60, "rotationZ": 0},
+						"leg4": {"rotationX": 0, "rotationY": -60, "rotationZ": 0},
+						"leg2": {"rotationX": 0, "rotationY": 50, "rotationZ": 0},
+						"leg3": {"rotationX": 0, "rotationY": 50, "rotationZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0.1, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": -6, "rotationZ": 0},
+						"mid": {"rotationX": 0, "rotationY": -5, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 59,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"body": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg": {"rotationX": 15, "rotationY": 0, "rotationZ": 0},
+						"leg4": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg2": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"leg3": {"rotationX": -15, "rotationY": 0, "rotationZ": 0},
+						"torse": {"offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				}
+			]
+		}
+	],
+	"code": "salamander_walk",
+	"name": "salamander_walk"
+}

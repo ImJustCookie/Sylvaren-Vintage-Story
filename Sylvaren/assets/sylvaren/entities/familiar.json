@@ -14,7 +14,7 @@
 	client: {
 		renderer: "sylvaren.familiar",
 		size: 0.6,
-		shape: { base: "entity/familiar/{form}", offsetX: -0.24 },
+		shape: { base: "entity/familiar/{form}" },
 		textures: {
 			"salamender.png": { base: "entity/familiar/salamander" },
 			"glow": { base: "entity/familiar/salamander-glow" }
@@ -25,7 +25,7 @@
 			{
 				code: "sylvaren.flame",
 				lightHsv: [4, 6, 12],
-				sparkColor: [255, 170, 40],
+				sparkColor: [255, 200, 40],
 				dousedBy: ["water", "saltwater", "boilingwater"],
 				sounds: {
 					burn: "game:sounds/held/torch-idle",
@@ -43,6 +43,7 @@
 	server: {
 		behaviors: [
 			{ code: "controlledphysics", stepHeight: 1.1 },
+			{ code: "health", currenthealth: 5, maxhealth: 5 },
 			{
 				code: "taskai",
 				aitasks: [

@@ -15,6 +15,7 @@ public static class Summon
         if (api.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form)) is not { } type) return;
         var familiar = api.World.ClassRegistry.CreateEntity(type);
         familiar.Pos.SetPos(at);
+        familiar.WatchedAttributes.SetString("guardedPlayerUid", caster.PlayerUID);
         api.World.SpawnEntity(familiar);
         owner.Attributes.SetLong(Key, familiar.EntityId);
     }

@@ -3057,13 +3057,13 @@
 							"rotationZ": 0
 						},
 						"leg": {
-							"rotationX": 0,
-							"rotationY": 0,
+							"rotationX": 15,
+							"rotationY": 0.0,
 							"rotationZ": 0
 						},
 						"leg4": {
 							"rotationX": 0,
-							"rotationY": 0,
+							"rotationY": 0.0,
 							"rotationZ": 0
 						},
 						"leg2": {
@@ -3072,7 +3072,7 @@
 							"rotationZ": 0
 						},
 						"leg3": {
-							"rotationX": 0,
+							"rotationX": -15,
 							"rotationY": 0,
 							"rotationZ": 0
 						},
@@ -3113,22 +3113,22 @@
 						},
 						"leg": {
 							"rotationX": 0,
-							"rotationY": 40,
+							"rotationY": 60.0,
 							"rotationZ": 0
 						},
 						"leg4": {
 							"rotationX": 0,
-							"rotationY": 40,
+							"rotationY": 60.0,
 							"rotationZ": 0
 						},
 						"leg2": {
 							"rotationX": 0,
-							"rotationY": -25,
+							"rotationY": -50,
 							"rotationZ": 0
 						},
 						"leg3": {
 							"rotationX": 0,
-							"rotationY": -25,
+							"rotationY": -50,
 							"rotationZ": 0
 						},
 						"torse": {
@@ -3155,6 +3155,16 @@
 							"rotationX": 0,
 							"rotationY": 0,
 							"rotationZ": 0
+						},
+						"leg4": {
+							"rotationX": -15,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg2": {
+							"rotationX": 15,
+							"rotationY": 0,
+							"rotationZ": 0
 						}
 					}
 				},
@@ -3178,22 +3188,22 @@
 						},
 						"leg": {
 							"rotationX": 0,
-							"rotationY": -40,
+							"rotationY": -60.0,
 							"rotationZ": 0
 						},
 						"leg4": {
 							"rotationX": 0,
-							"rotationY": -40,
+							"rotationY": -60.0,
 							"rotationZ": 0
 						},
 						"leg2": {
 							"rotationX": 0,
-							"rotationY": 25,
+							"rotationY": 50,
 							"rotationZ": 0
 						},
 						"leg3": {
 							"rotationX": 0,
-							"rotationY": 25,
+							"rotationY": 50,
 							"rotationZ": 0
 						},
 						"torse": {
@@ -3232,13 +3242,13 @@
 							"rotationZ": 0
 						},
 						"leg": {
-							"rotationX": 0,
-							"rotationY": 0,
+							"rotationX": 15,
+							"rotationY": 0.0,
 							"rotationZ": 0
 						},
 						"leg4": {
 							"rotationX": 0,
-							"rotationY": 0,
+							"rotationY": 0.0,
 							"rotationZ": 0
 						},
 						"leg2": {
@@ -3247,7 +3257,7 @@
 							"rotationZ": 0
 						},
 						"leg3": {
-							"rotationX": 0,
+							"rotationX": -15,
 							"rotationY": 0,
 							"rotationZ": 0
 						},

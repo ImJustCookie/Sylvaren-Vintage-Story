@@ -18,12 +18,28 @@
 			{ code: "interpolateposition" }
 		],
 		animations: [
-			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } }
+			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },
+			{ code: "walk", animation: "salamander_walk", blendMode: "Average" }
 		]
 	},
 	server: {
 		behaviors: [
-			{ code: "controlledphysics", stepHeight: 1.1 }
+			{ code: "controlledphysics", stepHeight: 1.1 },
+			{
+				code: "taskai",
+				aitasks: [
+					{
+						code: "stayclosetoguardedentity",
+						priority: 2,
+						movespeed: 0.02,
+						maxDistance: 3,
+						allowTeleport: true,
+						teleportAfterRange: 20,
+						animation: "walk",
+						animationSpeed: 6
+					}
+				]
+			}
 		]
 	}
 }

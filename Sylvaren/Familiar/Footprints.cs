@@ -1,3 +1,4 @@
+using System;
 using Vintagestory.API.Client;
 using Vintagestory.API.MathTools;
 
@@ -5,18 +6,26 @@ namespace Sylvaren.Familiar;
 
 public sealed class Footprints : IRenderer
 {
-    const int Max = 16;
-    const float Life = 2.5f;
-    const float Size = 0.16f;
+    const int Max = 48;
+    const float Life = 6f;
+    const float Cooling = 0.3f;
+    const float Fading = 0.25f;
+    const float Size = 0.1f;
+    const float Opacity = 0.6f;
 
     readonly ICoreClientAPI capi;
     readonly MeshRef quad;
     readonly LoadedTexture white;
     readonly Vec3d[] at = new Vec3d[Max];
-    readonly BlockFacing?[] face = new BlockFacing?[Max];
+    readonly Vec3d[] along = new Vec3d[Max];
+    readonly Vec3d[] across = new Vec3d[Max];
+    readonly Vec3d[] up = new Vec3d[Max];
     readonly long[] born = new long[Max];
-    readonly Matrixf model = new();
-    readonly Vec4f tint;
+    readonly bool[] alive = new bool[Max];
+    readonly float[] model = new float[16];
+    readonly Vec4f color;
+    readonly Vec4f tint = new();
+    readonly Vec4f lit = new(1, 1, 1, 1);
     int next;
 
     public double RenderOrder => 0.5;
@@ -25,19 +34,34 @@ public sealed class Footprints : IRenderer
     public Footprints(ICoreClientAPI capi, int r, int g, int b)
     {
         this.capi = capi;
-        quad = capi.Render.UploadMesh(QuadMeshUtil.GetCustomQuad(-0.5f, -0.5f, 0, 1, 1, 255, 255, 255, 255));
-        white = new LoadedTexture(capi);
+        // 2x2 with the top right cell left open
+        var foot = QuadMeshUtil.GetCustomQuad(-0.5f, 0, 0, 0.5f, 0.5f, 255, 255, 255, 255);
+        foot.AddMeshData(QuadMeshUtil.GetCustomQuad(-0.5f, -0.5f, 0, 0.5f, 0.5f, 255, 255, 255, 255));
+        foot.AddMeshData(QuadMeshUtil.GetCustomQuad(0, -0.5f, 0, 0.5f, 0.5f, 255, 255, 255, 255));
+        quad = capi.Render.UploadMesh(foot);
+        white = new LoadedTexture(capi, 0, 1, 1);
         capi.Render.LoadOrUpdateTextureFromRgba([-1], false, 0, ref white);
-        tint = new Vec4f(r / 255f, g / 255f, b / 255f, 1);
-        for (int i = 0; i < Max; i++) at[i] = new Vec3d();
+        color = new Vec4f(r / 255f, g / 255f, b / 255f, 1);
+        for (int i = 0; i < Max; i++)
+        {
+            at[i] = new Vec3d();
+            along[i] = new Vec3d();
+            across[i] = new Vec3d();
+            up[i] = new Vec3d();
+        }
+        model[15] = 1;
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-footprints");
     }
 
-    public void Add(double x, double y, double z, BlockFacing on)
+    public void Add(Vec3d pos, Vec3d heading, Vec3d normal, bool mirrored)
     {
-        at[next].Set(x, y, z);
-        face[next] = on;
+        at[next].Set(pos);
+        along[next].Set(heading);
+        up[next].Set(normal);
+        across[next].Cross(normal, heading);
+        if (mirrored) across[next].Mul(-1);
         born[next] = capi.World.ElapsedMilliseconds;
+        alive[next] = true;
         next = (next + 1) % Max;
     }
 
@@ -49,11 +73,11 @@ public sealed class Footprints : IRenderer
         IStandardShaderProgram? prog = null;
         for (int i = 0; i < Max; i++)
         {
-            if (face[i] is not { } f) continue;
-            float left = 1 - (now - born[i]) / 1000f / Life;
-            if (left <= 0)
+            if (!alive[i]) continue;
+            float age = (now - born[i]) / 1000f / Life;
+            if (age >= 1)
             {
-                face[i] = null;
+                alive[i] = false;
                 continue;
             }
             if (prog == null)
@@ -64,26 +88,43 @@ public sealed class Footprints : IRenderer
                 prog.Tex2D = white.TextureId;
                 prog.ViewMatrix = render.CameraMatrixOriginf;
                 prog.ProjectionMatrix = render.CurrentProjectionMatrix;
+                prog.RgbaLightIn = lit;
                 prog.NormalShaded = 0;
-                prog.ExtraGlow = 255;
                 prog.ExtraGodray = 0;
                 prog.SsaoAttn = 0;
                 prog.OverlayOpacity = 0;
                 prog.AlphaTest = 0.01f;
             }
-            tint.A = left;
+            // glowing ember cooling to char, stays charred, then fades
+            float heat = Math.Max(0, 1 - age / Cooling);
+            tint.Set(color.R * heat, color.G * heat, color.B * heat, Opacity * Math.Min(1, (1 - age) / Fading));
             prog.RgbaTint = tint;
-            model.Identity().Translate(at[i].X - cam.X, at[i].Y - cam.Y, at[i].Z - cam.Z);
-            if (f.Axis == EnumAxis.Y) model.RotateXDeg(90);
-            else if (f.Axis == EnumAxis.X) model.RotateYDeg(90);
-            float size = Size * (0.6f + 0.4f * left);
-            model.Scale(size, size, size);
-            prog.ModelMatrix = model.Values;
+            prog.ExtraGlow = (int)(255 * heat);
+            Place(i, cam);
+            prog.ModelMatrix = model;
             render.RenderMesh(quad);
         }
         if (prog == null) return;
         prog.Stop();
         render.GlEnableCullFace();
+    }
+
+    // quad x -> across, y -> along, z -> surface normal
+    void Place(int i, Vec3d cam)
+    {
+        Column(0, across[i], Size);
+        Column(4, along[i], Size);
+        Column(8, up[i], 1);
+        model[12] = (float)(at[i].X - cam.X);
+        model[13] = (float)(at[i].Y - cam.Y);
+        model[14] = (float)(at[i].Z - cam.Z);
+    }
+
+    void Column(int k, Vec3d v, float scale)
+    {
+        model[k] = (float)v.X * scale;
+        model[k + 1] = (float)v.Y * scale;
+        model[k + 2] = (float)v.Z * scale;
     }
 
     public void Dispose()

@@ -45,6 +45,6 @@ public class Aura
     {
         float range = (float)SylvarenConfig.CalmRangeOf(api.World);
         return api.World.GetEntitiesAround(player.Pos.XYZ, range, range,
-            e => e is EntityPlayer carrier ? Perch.Form(carrier) != null : e.Alive && e.Code.Domain == "sylvaren" && e.Code.Path.StartsWith("familiar-")).Length > 0;
+            e => e is EntityPlayer carrier ? Perch.Form(carrier) != null : e.Alive && Summon.IsFamiliar(e)).Length > 0;
     }
 }

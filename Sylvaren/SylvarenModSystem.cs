@@ -52,6 +52,7 @@ public class SylvarenModSystem : ModSystem
         var focus = new Focus(api, this);
         var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle);
         SylvarenCommands.Register(api, this, channel);
+        Familiar.Summon.Register(api);
         ChalkCommands.Register(api);
     }
 

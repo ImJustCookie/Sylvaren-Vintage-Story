@@ -84,6 +84,7 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         if (despawn?.Reason == EnumDespawnReason.Removed && entity.Api is ICoreClientAPI capi
             && capi.World.PlayerByUid(entity.WatchedAttributes.GetString("guardedPlayerUid"))?.Entity is { } owner)
             Perch.Linger(capi, owner, flame?.Light);
+        if (despawn?.Reason == EnumDespawnReason.Death) fire?.Snuff(at);
         prints?.Dispose();
         fire?.Dispose();
     }

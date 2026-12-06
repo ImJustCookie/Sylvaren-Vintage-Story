@@ -21,7 +21,6 @@ public sealed class Shoulder : IDisposable
     readonly Vec3d at = new();
     readonly float[] transform = Mat4f.Create();
     readonly float size;
-    readonly float offsetX;
     readonly Vec3d body = new();
     readonly Flame? flame;
     readonly Fire? fire;
@@ -33,7 +32,6 @@ public sealed class Shoulder : IDisposable
         this.capi = capi;
         this.carrier = carrier;
         size = type.Client.Size;
-        offsetX = type.Client.Shape.offsetX;
         anim = new AnimationUtil(capi, at);
         anim.InitializeShapeAndAnimator("sylvaren-shoulder-" + form, shape, new Skin(capi, type.Client.Textures), new Vec3f(), out _);
         flame = Flame.Of(capi, form);
@@ -64,7 +62,7 @@ public sealed class Shoulder : IDisposable
             fire.Tick(dt, body, wet, wet, shown);
         }
         Mat4f.Scale(transform, transform, size, size, size);
-        Mat4f.Translate(transform, transform, -0.5f + offsetX, 0, -0.5f);
+        Mat4f.Translate(transform, transform, -0.5f, 0, -0.5f);
         renderer.CustomTransform = transform;
     }
 

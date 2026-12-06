@@ -84,6 +84,12 @@ public sealed class Fire : IDisposable
         if (puff > 0 && shown) Puff(at, puff);
     }
 
+    public void Snuff(Vec3d at)
+    {
+        Play(flame.Doused, at, 16, 1f);
+        Puff(at, 24);
+    }
+
     void Play(AssetLocation? sound, Vec3d at, float range, float volume)
     {
         if (sound != null) world.PlaySoundAt(sound, at.X, at.Y, at.Z, null, true, range, volume);
@@ -121,7 +127,9 @@ public sealed class Fire : IDisposable
     {
         VertexFlags = 255,
         SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -0.45f),
-        GreenEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -110f),
+        RedEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -30f),
+        GreenEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -150f),
+        BlueEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -80f),
         OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -120f),
     };
 }

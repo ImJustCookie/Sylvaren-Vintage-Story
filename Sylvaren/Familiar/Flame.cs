@@ -10,7 +10,7 @@ public sealed class Flame
 {
     public byte[]? Light { get; private init; }
     public byte[]? Embers => Light is { } l ? [l[0], l[1], (byte)(l[2] / 3)] : null;
-    public int[] Color { get; private init; } = [255, 170, 40];
+    public int[] Color { get; private init; } = [255, 200, 40];
     public AssetLocation? Burn { get; private init; }
     public AssetLocation? Doused { get; private init; }
     public AssetLocation? Sizzle { get; private init; }
@@ -20,7 +20,7 @@ public sealed class Flame
     public static Flame From(JsonObject json) => new()
     {
         Light = json["lightHsv"].AsArray<byte>() is { Length: 3 } light ? light : null,
-        Color = json["sparkColor"].AsArray<int>() is { Length: 3 } color ? color : [255, 170, 40],
+        Color = json["sparkColor"].AsArray<int>() is { Length: 3 } color ? color : [255, 200, 40],
         Burn = Sound(json, "burn"),
         Doused = Sound(json, "doused"),
         Sizzle = Sound(json, "sizzle"),

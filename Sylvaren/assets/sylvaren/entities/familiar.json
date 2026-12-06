@@ -1,0 +1,29 @@
+{
+	code: "familiar",
+	class: "EntityAgent",
+	variantgroups: [
+		{ code: "form", states: ["salamander"] }
+	],
+	hitboxSize: { x: 0.5, y: 0.25 },
+	eyeHeight: 0.2,
+	client: {
+		renderer: "Shape",
+		size: 0.6,
+		shape: { base: "entity/familiar/{form}" },
+		textures: {
+			"salamender.png": { base: "entity/familiar/salamander" }
+		},
+		behaviors: [
+			{ code: "controlledphysics", stepHeight: 1.1 },
+			{ code: "interpolateposition" }
+		],
+		animations: [
+			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "controlledphysics", stepHeight: 1.1 }
+		]
+	}
+}

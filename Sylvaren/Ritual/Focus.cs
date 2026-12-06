@@ -92,7 +92,7 @@ public sealed class Focus
         circle.Burn(casting.Burnt);
         if (circle.Circle.Trigger == Trigger.Now)
         {
-            Release.Cast(api, circle);
+            Release.Cast(api, circle, player);
             return;
         }
         circle.Circle.Arm();

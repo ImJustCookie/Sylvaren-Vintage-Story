@@ -4,6 +4,10 @@
 	variantgroups: [
 		{ code: "form", states: ["salamander"] }
 	],
+	canClimb: true,
+	canClimbAnywhere: true,
+	climbTouchDistance: 0.1,
+	rotateModelOnClimb: true,
 	hitboxSize: { x: 0.5, y: 0.25 },
 	eyeHeight: 0.2,
 	client: {

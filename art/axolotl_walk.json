@@ -1,0 +1,938 @@
+{
+	"animations": [
+		{
+			"name": "axolotl_idle",
+			"code": "axolotl_idle",
+			"quantityframes": 90,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"left": {
+							"rotationX": 0,
+							"rotationY": 5,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": -5,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 68,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 89,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "axolotl_mounted",
+			"code": "axolotl_mounted",
+			"quantityframes": 90,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"body": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -15
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -10,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"legs": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 15.5
+						},
+						"torse": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 8,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -20
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -15
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": -10,
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"mid": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": -20
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": -15
+						}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": -10,
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -20
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -15
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 5,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": -5,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 60,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -10,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						}
+					}
+				},
+				{
+					"frame": 68,
+					"elements": {
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": -20
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": -15
+						}
+					}
+				},
+				{
+					"frame": 89,
+					"elements": {
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -20
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -15
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "axolotl_walk",
+			"code": "axolotl_walk",
+			"quantityframes": 60,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"body": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg4": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg2": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg3": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"head": {
+							"rotationX": 0,
+							"rotationY": 15,
+							"rotationZ": 0
+						},
+						"body": {
+							"rotationX": 0,
+							"rotationY": -7.5,
+							"rotationZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 15,
+							"rotationZ": 0
+						},
+						"leg": {
+							"rotationX": 0,
+							"rotationY": 40,
+							"rotationZ": 0
+						},
+						"leg4": {
+							"rotationX": 0,
+							"rotationY": 40,
+							"rotationZ": 0
+						},
+						"leg2": {
+							"rotationX": 0,
+							"rotationY": -25,
+							"rotationZ": 0
+						},
+						"leg3": {
+							"rotationX": 0,
+							"rotationY": -25,
+							"rotationZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": -0.1,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 3,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 5,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 30,
+					"elements": {
+						"body": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"head": {
+							"rotationX": 0,
+							"rotationY": -15,
+							"rotationZ": 0
+						},
+						"body": {
+							"rotationX": 0,
+							"rotationY": 7.5,
+							"rotationZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": -15,
+							"rotationZ": 0
+						},
+						"leg": {
+							"rotationX": 0,
+							"rotationY": -40,
+							"rotationZ": 0
+						},
+						"leg4": {
+							"rotationX": 0,
+							"rotationY": -40,
+							"rotationZ": 0
+						},
+						"leg2": {
+							"rotationX": 0,
+							"rotationY": 25,
+							"rotationZ": 0
+						},
+						"leg3": {
+							"rotationX": 0,
+							"rotationY": 25,
+							"rotationZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0.1,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": -3,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": -5,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 59,
+					"elements": {
+						"head": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"body": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg4": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg2": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"leg3": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "axolotl_idle_swim",
+			"code": "axolotl_idle_swim",
+			"quantityframes": 90,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"legs": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"leg": {
+							"rotationX": -9.4952,
+							"rotationY": -5.4288,
+							"rotationZ": 40.5712
+						},
+						"foot": {
+							"rotationX": -51.6345,
+							"rotationY": -13.0018,
+							"rotationZ": 5.1643
+						},
+						"leg4": {
+							"rotationX": -11.1107,
+							"rotationY": 8.7993,
+							"rotationZ": 40.8697
+						},
+						"foot4": {
+							"rotationX": 80.8645,
+							"rotationY": 34.9316,
+							"rotationZ": 42.8142
+						},
+						"leg2": {
+							"rotationX": -8.1101,
+							"rotationY": -9.5438,
+							"rotationZ": 49.3218
+						},
+						"foot2": {
+							"rotationX": -63.7934,
+							"rotationY": -10.3539,
+							"rotationZ": 16.9836
+						},
+						"leg3": {
+							"rotationX": 10.3183,
+							"rotationY": 20.1046,
+							"rotationZ": 62.0924
+						},
+						"foot3": {
+							"rotationX": 49.4053,
+							"rotationY": 7.405,
+							"rotationZ": 13.6433
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"legs": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": -0.05,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 2,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"left": {
+							"rotationX": 0,
+							"rotationY": 5,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": -5,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 68,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"legs": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0.05,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": -2,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 89,
+					"elements": {
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"tail": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0,
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"legs": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"torse": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0
+						},
+						"mid": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"end": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"left": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"right": {
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "axolotl_swim",
+			"code": "axolotl_swim",
+			"quantityframes": 60,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"leg": {"rotationX": -9.4952, "rotationY": -5.4288, "rotationZ": 40.5712},
+						"foot": {"rotationX": -51.6345, "rotationY": -13.0018, "rotationZ": 5.1643},
+						"leg4": {"rotationX": -11.1107, "rotationY": 8.7993, "rotationZ": 40.8697},
+						"foot4": {"rotationX": 80.8645, "rotationY": 34.9316, "rotationZ": 42.8142},
+						"leg2": {"rotationX": -8.1101, "rotationY": -9.5438, "rotationZ": 49.3218},
+						"foot2": {"rotationX": -63.7934, "rotationY": -10.3539, "rotationZ": 16.9836},
+						"leg3": {"rotationX": 10.3183, "rotationY": 20.1046, "rotationZ": 62.0924},
+						"foot3": {"rotationX": 49.4053, "rotationY": 7.405, "rotationZ": 13.6433},
+						"torse": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"left": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"right": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"torse": {"rotationX": 0, "rotationY": 3, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": -2, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": -2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 30,
+					"elements": {
+						"left": {"rotationX": 0, "rotationY": 5, "rotationZ": 0},
+						"right": {"rotationX": 0, "rotationY": -5, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"torse": {"rotationX": 0, "rotationY": -3, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 2, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": 2, "rotationZ": 0}
+					}
+				},
+				{
+					"frame": 59,
+					"elements": {
+						"head": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"torse": {"rotationX": 0, "rotationY": 0, "rotationZ": 0, "offsetX": 0, "offsetY": 0, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"left": {"rotationX": 0, "rotationY": 0, "rotationZ": 0},
+						"right": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}
+					}
+				}
+			]
+		}
+	],
+	"code": "axolotl_walk",
+	"name": "axolotl_walk"
+}

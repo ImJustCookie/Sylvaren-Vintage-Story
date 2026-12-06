@@ -16,12 +16,13 @@
 		size: 0.6,
 		shape: { base: "entity/familiar/{form}" },
 		textures: {
-			"salamender.png": { base: "entity/familiar/salamander" }
+			"salamender.png": { base: "entity/familiar/salamander" },
+			"glow": { base: "entity/familiar/salamander-glow" }
 		},
 		behaviors: [
 			{ code: "controlledphysics", stepHeight: 1.1 },
 			{ code: "interpolateposition" },
-			{ code: "sylvaren.flame", lightHsv: [4, 7, 16], sparkColor: [255, 120, 20] }
+			{ code: "sylvaren.flame", lightHsv: [4, 6, 12], sparkColor: [255, 170, 40] }
 		],
 		animations: [
 			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },

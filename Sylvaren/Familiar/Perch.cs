@@ -2,6 +2,7 @@ using ProtoBuf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
 namespace Sylvaren.Familiar;
@@ -10,6 +11,8 @@ namespace Sylvaren.Familiar;
 public class PerchToggle
 {
     public long Familiar;
+    public bool Aimed;
+    public int X, Y, Z;
 }
 
 public static class Perch
@@ -24,12 +27,20 @@ public static class Perch
         var api = (ICoreServerAPI)entity.Api;
         if (Form(entity) is { } form)
         {
-            Summon.Call(api, player, form, entity.Pos.XYZ);
+            Summon.Call(api, player, form, Spot(api, entity, toggle) ?? entity.Pos.XYZ);
             return;
         }
         if (Summon.Of(api, entity) is not { Alive: true } familiar || familiar.EntityId != toggle.Familiar || entity.Pos.DistanceTo(familiar.Pos) > SylvarenConfig.ReachOf(api.World)) return;
         entity.WatchedAttributes.SetString(Key, familiar.Code.EndVariant());
         familiar.Die(EnumDespawnReason.Removed);
+    }
+
+    static Vec3d? Spot(ICoreServerAPI api, EntityPlayer player, PerchToggle toggle)
+    {
+        if (!toggle.Aimed) return null;
+        var at = new Vec3d(toggle.X + 0.5, toggle.Y, toggle.Z + 0.5);
+        bool clear = api.World.BlockAccessor.GetBlock(new BlockPos(toggle.X, toggle.Y, toggle.Z)).CollisionBoxes is not { Length: > 0 };
+        return clear && player.Pos.DistanceTo(at) <= SylvarenConfig.ReachOf(api.World) ? at : null;
     }
 
     // despawn and perch update land a moment apart

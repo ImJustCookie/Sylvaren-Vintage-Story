@@ -18,5 +18,6 @@ public static class Summon
         familiar.WatchedAttributes.SetString("guardedPlayerUid", caster.PlayerUID);
         api.World.SpawnEntity(familiar);
         owner.Attributes.SetLong(Key, familiar.EntityId);
+        owner.WatchedAttributes.SetString(Perch.Key, "");
     }
 }

@@ -47,7 +47,8 @@
 					}
 				]
 			},
-			{ code: "sylvaren.paddle", swimSpeed: 0.35 }
+			{ code: "sylvaren.paddle", swimSpeed: 0.35 },
+			{ code: "sylvaren.perch" }
 		]
 	}
 }

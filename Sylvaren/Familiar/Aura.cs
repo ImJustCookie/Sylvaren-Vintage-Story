@@ -43,5 +43,5 @@ public class Aura
 
     bool Near(EntityPlayer player) =>
         api.World.GetEntitiesAround(player.Pos.XYZ, (float)Calm.Range, (float)Calm.Range,
-            e => e.Alive && e.Code.Domain == "sylvaren" && e.Code.Path.StartsWith("familiar-")).Length > 0;
+            e => e is EntityPlayer carrier ? Perch.Form(carrier) != null : e.Alive && e.Code.Domain == "sylvaren" && e.Code.Path.StartsWith("familiar-")).Length > 0;
 }

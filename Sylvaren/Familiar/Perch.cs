@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
 using Sylvaren.Chalk;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -33,9 +35,11 @@ public static class Perch
         Summon.Call((ICoreServerAPI)entity.Api, player, form, entity.Pos.XYZ);
     }
 
-    public static byte[]? Light(ICoreAPI api, string? form) =>
+    public static byte[]? Light(ICoreAPI api, string? form) => Flame(api, form)?["lightHsv"].AsArray<byte>();
+
+    public static JsonObject? Flame(ICoreAPI api, string? form) =>
         form == null ? null : api.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form))?.Client?.BehaviorsAsJsonObj
-            ?.FirstOrDefault(b => b["code"].AsString() == "sylvaren.flame")?["lightHsv"].AsArray<byte>();
+            ?.FirstOrDefault(b => b["code"].AsString() == "sylvaren.flame");
 }
 
 public class EntityBehaviorPerch(Entity entity) : EntityBehavior(entity)
@@ -50,16 +54,23 @@ public class EntityBehaviorPerch(Entity entity) : EntityBehavior(entity)
     public override string PropertyName() => "sylvaren.perch";
 }
 
-public sealed class PerchClient
+public sealed class PerchClient : IRenderer
 {
     readonly ICoreClientAPI capi;
+    readonly Dictionary<string, (string Form, Shoulder Drawn)> perched = [];
+
+    // after the bodies are drawn, before the familiar on them
+    public double RenderOrder => 0.99;
+    public int RenderRange => 99;
 
     public PerchClient(ICoreClientAPI capi)
     {
         this.capi = capi;
         capi.Input.InWorldAction += Act;
         capi.Event.PlayerEntitySpawn += player => Watch(player.Entity);
+        capi.Event.PlayerEntityDespawn += player => Drop(player.PlayerUID);
         capi.Event.LevelFinalize += () => Watch(capi.World.Player.Entity);
+        capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-shoulder");
     }
 
     void Act(EnumEntityAction action, bool on, ref EnumHandling handled)
@@ -73,8 +84,31 @@ public sealed class PerchClient
 
     void Watch(EntityPlayer player)
     {
-        void Shine() => player.LightHsv = Perch.Light(capi, Perch.Form(player));
-        player.WatchedAttributes.RegisterModifiedListener(Perch.Key, Shine);
-        Shine();
+        void Show()
+        {
+            var form = Perch.Form(player);
+            player.LightHsv = Perch.Light(capi, form);
+            if (perched.TryGetValue(player.PlayerUID, out var now) && now.Form == form) return;
+            Drop(player.PlayerUID);
+            if (form != null && Shoulder.Of(capi, player, form) is { } drawn) perched[player.PlayerUID] = (form, drawn);
+        }
+        player.WatchedAttributes.RegisterModifiedListener(Perch.Key, Show);
+        Show();
+    }
+
+    void Drop(string uid)
+    {
+        if (!perched.Remove(uid, out var gone)) return;
+        gone.Drawn.Dispose();
+    }
+
+    public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
+    {
+        foreach (var (_, drawn) in perched.Values) drawn.Place(deltaTime);
+    }
+
+    public void Dispose()
+    {
+        foreach (var uid in perched.Keys.ToList()) Drop(uid);
     }
 }

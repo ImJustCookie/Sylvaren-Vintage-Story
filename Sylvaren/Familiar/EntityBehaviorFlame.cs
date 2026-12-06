@@ -18,16 +18,9 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
     static readonly AssetLocation douse = new("game", "sounds/effect/extinguish1");
     static readonly AssetLocation sizzle = new("game", "sounds/sizzle");
     static readonly AssetLocation drop = new("game", "sounds/effect/extinguish2");
-    static readonly AssetLocation burn = new("game", "sounds/held/torch-idle");
+    public static readonly AssetLocation Burn = new("game", "sounds/held/torch-idle");
 
-    // big at the body, shrinking and reddening as they rise
-    readonly SimpleParticleProperties sparks = new(1, 2, 0, new Vec3d(), new Vec3d(), new Vec3f(-0.04f, 0.2f, -0.04f), new Vec3f(0.04f, 0.45f, 0.04f), 0.9f, -0.03f, 0.15f, 0.5f)
-    {
-        VertexFlags = 255,
-        SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -0.45f),
-        GreenEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -110f),
-        OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -120f),
-    };
+    readonly SimpleParticleProperties sparks = Sparks();
 
     readonly SimpleParticleProperties steam = new(2, 4, ColorUtil.ToRgba(150, 225, 225, 225), new Vec3d(), new Vec3d(), new Vec3f(-0.08f, 0.4f, -0.08f), new Vec3f(0.08f, 0.8f, 0.08f), 1.6f, -0.02f, 0.3f, 0.6f)
     {
@@ -60,7 +53,7 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         sparks.Color = ColorUtil.ToRgba(255, rgb[0], rgb[1], rgb[2]);
         if (entity.Api is not ICoreClientAPI capi) return;
         prints = new Footprints(capi, rgb[0], rgb[1], rgb[2]);
-        crackle = capi.World.LoadSound(new SoundParams(burn) { ShouldLoop = true, DisposeOnFinish = false, Position = entity.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
+        crackle = capi.World.LoadSound(new SoundParams(Burn) { ShouldLoop = true, DisposeOnFinish = false, Position = entity.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
         crackle?.Start();
     }
 
@@ -176,6 +169,15 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         crackle?.Stop();
         crackle?.Dispose();
     }
+
+    // big at the body, shrinking and reddening as they rise
+    public static SimpleParticleProperties Sparks() => new(1, 2, 0, new Vec3d(), new Vec3d(), new Vec3f(-0.04f, 0.2f, -0.04f), new Vec3f(0.04f, 0.45f, 0.04f), 0.9f, -0.03f, 0.15f, 0.5f)
+    {
+        VertexFlags = 255,
+        SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -0.45f),
+        GreenEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -110f),
+        OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -120f),
+    };
 
     public override string PropertyName() => "sylvaren.flame";
 }

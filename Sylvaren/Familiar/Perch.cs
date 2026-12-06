@@ -35,6 +35,16 @@ public static class Perch
         Summon.Call((ICoreServerAPI)entity.Api, player, form, entity.Pos.XYZ);
     }
 
+    // despawn and perch update land a moment apart
+    public static void Linger(ICoreClientAPI capi, EntityPlayer player, byte[]? light)
+    {
+        player.LightHsv = light;
+        capi.Event.RegisterCallback(_ =>
+        {
+            if (Form(player) == null) player.LightHsv = null;
+        }, 1000);
+    }
+
     public static byte[]? Light(ICoreAPI api, string? form) => Flame(api, form)?["lightHsv"].AsArray<byte>();
 
     public static JsonObject? Flame(ICoreAPI api, string? form) =>
@@ -87,8 +97,10 @@ public sealed class PerchClient : IRenderer
         void Show()
         {
             var form = Perch.Form(player);
-            player.LightHsv = Perch.Light(capi, form);
-            if (perched.TryGetValue(player.PlayerUID, out var now) && now.Form == form) return;
+            bool had = perched.TryGetValue(player.PlayerUID, out var now);
+            if (had && now.Form == form) return;
+            if (form != null) player.LightHsv = Perch.Light(capi, form);
+            else if (had) Perch.Linger(capi, player, Perch.Light(capi, now.Form));
             Drop(player.PlayerUID);
             if (form != null && Shoulder.Of(capi, player, form) is { } drawn) perched[player.PlayerUID] = (form, drawn);
         }

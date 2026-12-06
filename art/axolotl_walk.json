@@ -896,12 +896,12 @@
 				{
 					"frame": 15,
 					"elements": {
-						"head": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
-						"tail": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
-						"legs": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
-						"torse": {"rotationX": 0, "rotationY": 3, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
-						"mid": {"rotationX": 0, "rotationY": -2, "rotationZ": 0},
-						"end": {"rotationX": 0, "rotationY": -2, "rotationZ": 0}
+						"head": {"rotationX": 0, "rotationY": -7, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": -10, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": 8, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"torse": {"rotationX": 0, "rotationY": 8, "rotationZ": 0, "offsetX": 0, "offsetY": -0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": -4, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": -4, "rotationZ": 0}
 					}
 				},
 				{
@@ -914,12 +914,12 @@
 				{
 					"frame": 45,
 					"elements": {
-						"head": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
-						"tail": {"rotationX": 0, "rotationY": 5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
-						"legs": {"rotationX": 0, "rotationY": -5, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
-						"torse": {"rotationX": 0, "rotationY": -3, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
-						"mid": {"rotationX": 0, "rotationY": 2, "rotationZ": 0},
-						"end": {"rotationX": 0, "rotationY": 2, "rotationZ": 0}
+						"head": {"rotationX": 0, "rotationY": 7, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"tail": {"rotationX": 0, "rotationY": 10, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"legs": {"rotationX": 0, "rotationY": -8, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"torse": {"rotationX": 0, "rotationY": -8, "rotationZ": 0, "offsetX": 0, "offsetY": 0.05, "offsetZ": 0},
+						"mid": {"rotationX": 0, "rotationY": 4, "rotationZ": 0},
+						"end": {"rotationX": 0, "rotationY": 4, "rotationZ": 0}
 					}
 				},
 				{

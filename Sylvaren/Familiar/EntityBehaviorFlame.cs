@@ -13,20 +13,16 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
     const float Every = 0.15f;
     const float StepEvery = 0.15f;
     const float WeatherEvery = 1f;
-    const float HissEvery = 3f;
 
-    static readonly AssetLocation douse = new("game", "sounds/effect/extinguish1");
-    static readonly AssetLocation sizzle = new("game", "sounds/sizzle");
-    static readonly AssetLocation drop = new("game", "sounds/effect/extinguish2");
+    public const float HissEvery = 3f;
+    public static readonly AssetLocation Doused = new("game", "sounds/effect/extinguish1");
+    public static readonly AssetLocation Sizzle = new("game", "sounds/sizzle");
+    public static readonly AssetLocation Drop = new("game", "sounds/effect/extinguish2");
     public static readonly AssetLocation Burn = new("game", "sounds/held/torch-idle");
 
     readonly SimpleParticleProperties sparks = Sparks();
 
-    readonly SimpleParticleProperties steam = new(2, 4, ColorUtil.ToRgba(150, 225, 225, 225), new Vec3d(), new Vec3d(), new Vec3f(-0.08f, 0.4f, -0.08f), new Vec3f(0.08f, 0.8f, 0.08f), 1.6f, -0.02f, 0.3f, 0.6f)
-    {
-        SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, 0.4f),
-        OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -100f),
-    };
+    readonly SimpleParticleProperties steam = Steam();
 
     readonly Vec3d last = new();
     readonly Vec3d spot = new();
@@ -46,7 +42,7 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         if (attributes["lightHsv"].AsArray<int>() is { Length: 3 } hsv)
         {
             light = hsv.Select(v => (byte)v).ToArray();
-            embers = [light[0], light[1], (byte)(light[2] / 3)];
+            embers = Embers(light);
             entity.LightHsv = light;
         }
         var rgb = attributes["sparkColor"].AsArray<int>() is { Length: 3 } c ? c : [255, 170, 40];
@@ -63,10 +59,10 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         if ((weatherWait -= deltaTime) <= 0)
         {
             weatherWait = WeatherEvery;
-            rained = InRain();
+            rained = InRain(entity.World, entity.Pos.AsBlockPos);
             if (rained && !wet && entity.World.Rand.NextDouble() < 0.3)
             {
-                entity.World.PlaySoundAt(drop, entity, null, true, 12, 0.5f);
+                entity.World.PlaySoundAt(Drop, entity, null, true, 12, 0.5f);
                 Puff(6);
             }
         }
@@ -88,7 +84,7 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
 
     void Douse()
     {
-        bool nowWet = entity.FeetInLiquid && entity.World.BlockAccessor.GetBlock(entity.Pos.AsBlockPos, BlockLayersAccess.Fluid).LiquidCode == "water";
+        bool nowWet = entity.FeetInLiquid && IsWater(entity.World, entity.Pos.AsBlockPos);
         bool nowUnder = nowWet && entity is EntityAgent { } agent && agent.IsEyesSubmerged();
         // light only swaps on going under / coming out
         if (nowUnder != under && light != null) entity.LightHsv = nowUnder ? embers : light;
@@ -96,14 +92,14 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         if (nowWet && !wet)
         {
             hissWait = HissEvery;
-            entity.World.PlaySoundAt(douse, entity, null, true, 16, 1f);
+            entity.World.PlaySoundAt(Doused, entity, null, true, 16, 1f);
             crackle?.Stop();
             Puff(14);
         }
         else if (nowWet && hissWait <= 0)
         {
             hissWait = HissEvery;
-            entity.World.PlaySoundAt(sizzle, entity, null, true, 16, 0.7f);
+            entity.World.PlaySoundAt(Sizzle, entity, null, true, 16, 0.7f);
             Puff(8);
         }
         else if (!nowWet && wet) crackle?.Start();
@@ -146,25 +142,39 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
         prints.Add(spot, heading, normal, !leftFoot);
     }
 
-    void Puff(int amount)
+    void Puff(int amount) => Puff(entity.World, steam, entity.Pos.X, entity.Pos.Y + 0.1, entity.Pos.Z, amount);
+
+    public static void Puff(IWorldAccessor world, SimpleParticleProperties steam, double x, double y, double z, int amount)
     {
         steam.MinQuantity = amount;
         steam.AddQuantity = amount / 2f;
-        steam.MinPos.Set(entity.Pos.X - 0.25, entity.Pos.Y + 0.1, entity.Pos.Z - 0.25);
+        steam.MinPos.Set(x - 0.25, y, z - 0.25);
         steam.AddPos.Set(0.5, 0.2, 0.5);
-        entity.World.SpawnParticles(steam);
+        world.SpawnParticles(steam);
     }
 
-    bool InRain()
+    public static bool InRain(IWorldAccessor world, BlockPos pos)
     {
-        var pos = entity.Pos.AsBlockPos;
-        if (entity.World.BlockAccessor.GetRainMapHeightAt(pos.X, pos.Z) > pos.Y) return false;
-        var climate = entity.World.BlockAccessor.GetClimateAt(pos, EnumGetClimateMode.NowValues);
+        if (world.BlockAccessor.GetRainMapHeightAt(pos.X, pos.Z) > pos.Y) return false;
+        var climate = world.BlockAccessor.GetClimateAt(pos, EnumGetClimateMode.NowValues);
         return climate != null && climate.Rainfall > 0.05f && climate.Temperature > 0;
     }
 
+    public static bool IsWater(IWorldAccessor world, BlockPos pos) => world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid).LiquidCode is "water" or "saltwater" or "boilingwater";
+
+    public static byte[] Embers(byte[] light) => [light[0], light[1], (byte)(light[2] / 3)];
+
+    public static SimpleParticleProperties Steam() => new(2, 4, ColorUtil.ToRgba(150, 225, 225, 225), new Vec3d(), new Vec3d(), new Vec3f(-0.08f, 0.4f, -0.08f), new Vec3f(0.08f, 0.8f, 0.08f), 1.6f, -0.02f, 0.3f, 0.6f)
+    {
+        SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, 0.4f),
+        OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -100f),
+    };
+
     public override void OnEntityDespawn(EntityDespawnData despawn)
     {
+        if (despawn?.Reason == EnumDespawnReason.Removed && entity.Api is ICoreClientAPI capi
+            && capi.World.PlayerByUid(entity.WatchedAttributes.GetString("guardedPlayerUid"))?.Entity is { } owner)
+            Perch.Linger(capi, owner, light);
         prints?.Dispose();
         crackle?.Stop();
         crackle?.Dispose();

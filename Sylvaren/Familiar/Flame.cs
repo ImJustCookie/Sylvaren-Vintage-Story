@@ -9,7 +9,6 @@ namespace Sylvaren.Familiar;
 public sealed class Flame
 {
     public byte[]? Light { get; private init; }
-    public byte[]? Embers => Light is { } l ? [l[0], l[1], (byte)(l[2] / 3)] : null;
     public int[] Color { get; private init; } = [255, 200, 40];
     public AssetLocation? Burn { get; private init; }
     public AssetLocation? Doused { get; private init; }

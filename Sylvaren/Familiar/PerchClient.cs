@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -9,12 +8,15 @@ namespace Sylvaren.Familiar;
 public sealed class PerchClient : IRenderer
 {
     const string HotKey = "sylvaren-perch";
-    // vanilla player animations, both loop so they are stopped after one pass
-    const string PickUp = "petsmall", PutDown = "placeblock";
-    const int PickUpMs = 1000, PutDownMs = 600;
+    // vanilla, loops, so it is stopped after one pass
+    const string Gesture = "twohandplaceblock";
+    const int GestureMs = 450;
+    const int SyncMs = 50;
 
     readonly ICoreClientAPI capi;
-    readonly Dictionary<string, (string Form, EntityPlayer Carrier, Shoulder Drawn)> perched = [];
+    readonly long syncer;
+    readonly Dictionary<string, (string? Form, EntityPlayer Carrier, Shoulder? Drawn)> seen = [];
+    readonly List<string> gone = [];
 
     // after the bodies are drawn, before the familiar on them
     public double RenderOrder => 0.99;
@@ -25,13 +27,7 @@ public sealed class PerchClient : IRenderer
         this.capi = capi;
         capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-perch"), GlKeys.K, HotkeyType.CharacterControls);
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
-        capi.Event.PlayerEntitySpawn += player => Watch(player.Entity);
-        // the client can swap a player's entity for a new one, the shoulder goes with the one it sits on
-        capi.Event.PlayerEntityDespawn += player =>
-        {
-            if (perched.TryGetValue(player.PlayerUID, out var now) && now.Carrier == player.Entity) Drop(player.PlayerUID);
-        };
-        capi.Event.LevelFinalize += () => Watch(capi.World.Player.Entity);
+        syncer = capi.Event.RegisterGameTickListener(_ => Sync(), SyncMs);
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-shoulder");
     }
 
@@ -50,42 +46,51 @@ public sealed class PerchClient : IRenderer
         return true;
     }
 
-    void Watch(EntityPlayer player)
+    void Sync()
     {
-        void Show(bool moved)
-        {
-            var form = Perch.Form(player);
-            bool had = perched.TryGetValue(player.PlayerUID, out var now);
-            if (had && now.Form == form && now.Carrier == player) return;
-            if (moved && form != null && now.Form == null) Gesture(player, PickUp, PickUpMs);
-            if (moved && form == null && now.Form != null) Gesture(player, PutDown, PutDownMs);
-            Drop(player.PlayerUID);
-            if (form == null && now.Form != null) Perch.Linger(capi, player, Flame.Of(capi, now.Form)?.Light);
-            if (form != null && Shoulder.Of(capi, player, form) is { } drawn) perched[player.PlayerUID] = (form, player, drawn);
-        }
-        player.WatchedAttributes.RegisterModifiedListener(Perch.Key, () => Show(true));
-        Show(false);
+        foreach (var player in capi.World.AllOnlinePlayers)
+            if (player.Entity is { } entity) Sync(entity);
+        foreach (var (uid, now) in seen)
+            if (capi.World.PlayerByUid(uid)?.Entity != now.Carrier) gone.Add(uid);
+        foreach (var uid in gone) Drop(uid);
+        gone.Clear();
     }
 
-    void Gesture(EntityPlayer player, string code, int ms)
+    // same body with a new form: the key was pressed; a new body: the client reloaded the player
+    void Sync(EntityPlayer player)
     {
-        player.AnimManager.StartAnimation(code);
-        capi.Event.RegisterCallback(_ => player.AnimManager?.StopAnimation(code), ms);
+        var form = Perch.Form(player);
+        seen.TryGetValue(player.PlayerUID, out var now);
+        if (now.Carrier == player && now.Form == form) return;
+        if (now.Carrier == player)
+        {
+            Swing(player);
+            if (form == null && now.Form != null) Perch.Linger(capi, player, Flame.Of(capi, now.Form)?.Light);
+        }
+        now.Drawn?.Dispose();
+        seen[player.PlayerUID] = (form, player, form == null ? null : Shoulder.Of(capi, player, form));
+    }
+
+    void Swing(EntityPlayer player)
+    {
+        player.AnimManager.StartAnimation(Gesture);
+        capi.Event.RegisterCallback(_ => player.AnimManager?.StopAnimation(Gesture), GestureMs);
     }
 
     void Drop(string uid)
     {
-        if (!perched.Remove(uid, out var gone)) return;
-        gone.Drawn.Dispose();
+        if (seen.Remove(uid, out var now)) now.Drawn?.Dispose();
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        foreach (var (_, _, drawn) in perched.Values) drawn.Place(deltaTime);
+        foreach (var (_, _, drawn) in seen.Values) drawn?.Place(deltaTime);
     }
 
     public void Dispose()
     {
-        foreach (var uid in perched.Keys.ToList()) Drop(uid);
+        capi.Event.UnregisterGameTickListener(syncer);
+        foreach (var (_, _, drawn) in seen.Values) drawn?.Dispose();
+        seen.Clear();
     }
 }

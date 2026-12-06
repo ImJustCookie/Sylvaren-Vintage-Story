@@ -19,6 +19,8 @@ public sealed class Fire : IDisposable
     readonly SimpleParticleProperties sparks = Sparks();
     readonly SimpleParticleProperties steam = Steam();
     readonly ILoadedSound? crackle;
+    readonly byte[]? light;
+    readonly byte[]? embers;
     float wait, weatherWait, hissWait;
     bool wet, under, rained;
 
@@ -34,11 +36,14 @@ public sealed class Fire : IDisposable
         if (flame.Burn != null)
             crackle = capi.World.LoadSound(new SoundParams(flame.Burn) { ShouldLoop = true, DisposeOnFinish = false, Position = lit.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
         crackle?.Start();
-        lit.LightHsv = flame.Light;
+        light = flame.Light;
+        if (light != null) embers = [light[0], light[1], (byte)(light[2] / 3)];
     }
 
+    // the light is set every tick so nothing else can leave it wrong
     public void Tick(float dt, Vec3d at, bool inWater, bool deep, bool shown)
     {
+        lit.LightHsv = under ? embers : light;
         crackle?.SetPosition((float)at.X, (float)at.Y, (float)at.Z);
         if ((weatherWait -= dt) <= 0)
         {
@@ -63,7 +68,6 @@ public sealed class Fire : IDisposable
     void Douse(Vec3d at, bool nowWet, bool nowUnder, bool shown)
     {
         int puff = 0;
-        if (nowUnder != under) lit.LightHsv = nowUnder ? flame.Embers : flame.Light;
         if (under && !nowUnder) puff = 16;
         if (nowWet && !wet)
         {

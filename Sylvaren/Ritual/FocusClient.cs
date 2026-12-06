@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
@@ -40,7 +39,7 @@ public sealed class FocusClient
             }
             (toggle.X, toggle.Y, toggle.Z) = (circle.Pos.X, circle.Pos.Y, circle.Pos.Z);
         }
-        capi.Network.GetChannel(DrawChalk.Channel).SendPacket(toggle);
+        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(toggle);
         return true;
     }
 
@@ -62,7 +61,7 @@ public sealed class FocusClient
             var w = entity.WatchedAttributes;
             var at = new BlockPos(w.GetInt(Focus.Target + "x"), w.GetInt(Focus.Target + "y"), w.GetInt(Focus.Target + "z"));
             if (entity == capi.World.Player.Entity && Looked() is { } looked && looked.Pos != at)
-                capi.Network.GetChannel(DrawChalk.Channel).SendPacket(new FocusToggle { On = true, X = looked.Pos.X, Y = looked.Pos.Y, Z = looked.Pos.Z });
+                capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new FocusToggle { On = true, X = looked.Pos.X, Y = looked.Pos.Y, Z = looked.Pos.Z });
             if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at) is { } circle)
                 Energy(circle, entity.WatchedAttributes.GetFloat(Focus.Progress));
         }

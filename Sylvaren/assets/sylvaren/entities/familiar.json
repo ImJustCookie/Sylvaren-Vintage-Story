@@ -22,7 +22,18 @@
 		behaviors: [
 			{ code: "controlledphysics", stepHeight: 1.1 },
 			{ code: "interpolateposition" },
-			{ code: "sylvaren.flame", lightHsv: [4, 6, 12], sparkColor: [255, 170, 40] }
+			{
+				code: "sylvaren.flame",
+				lightHsv: [4, 6, 12],
+				sparkColor: [255, 170, 40],
+				dousedBy: ["water", "saltwater", "boilingwater"],
+				sounds: {
+					burn: "game:sounds/held/torch-idle",
+					doused: "game:sounds/effect/extinguish1",
+					sizzle: "game:sounds/sizzle",
+					drip: "game:sounds/effect/extinguish2"
+				}
+			}
 		],
 		animations: [
 			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },
@@ -47,8 +58,7 @@
 					}
 				]
 			},
-			{ code: "sylvaren.paddle", swimSpeed: 0.35 },
-			{ code: "sylvaren.perch" }
+			{ code: "sylvaren.paddle", swimSpeed: 0.35 }
 		]
 	}
 }

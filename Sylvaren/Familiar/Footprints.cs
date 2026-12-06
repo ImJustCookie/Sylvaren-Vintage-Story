@@ -95,7 +95,6 @@ public sealed class Footprints : IRenderer
                 prog.OverlayOpacity = 0;
                 prog.AlphaTest = 0.01f;
             }
-            // glowing ember cooling to char, stays charred, then fades
             float heat = Math.Max(0, 1 - age / Cooling);
             tint.Set(color.R * heat, color.G * heat, color.B * heat, Opacity * Math.Min(1, (1 - age) / Fading));
             prog.RgbaTint = tint;

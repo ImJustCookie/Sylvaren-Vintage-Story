@@ -74,7 +74,7 @@ public static class Ink
         ctx.Stroke();
     }
 
-    // the wobble follows the angle, so arcs with one seed all lie on the same imperfect circle
+    // same seed, same wobble: arcs line up on one uneven circle
     public static void TraceWobblyArc(Context ctx, double cx, double cy, double radius, double start, double sweep, int seed, bool centred = false)
     {
         var rng = new Random(seed);
@@ -106,56 +106,12 @@ public static class Ink
         ctx.CurveTo(from.X + (control.X - from.X) * 2 / 3, from.Y + (control.Y - from.Y) * 2 / 3,
             to.X + (control.X - to.X) * 2 / 3, to.Y + (control.Y - to.Y) * 2 / 3, to.X, to.Y);
 
-
     static readonly (int X, int Y)[] rubs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)];
-
-    // rubbed chalk: loose grains dragged off the strokes, a different way in each patch of the circle
-    public static int Style;
 
     static void Smudge(byte[] data, int stride, int width, int height, double wear)
     {
-        if (wear <= 0 || Style == 3) return;
+        if (wear <= 0) return;
         var left = (byte[])data.Clone();
-        if (Style == 1)
-        {
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                {
-                    int j = y * stride + x * 4;
-                    if (left[j + 3] == 0 || PixelHash(x + 313, y + 717) >= wear * 0.18) continue;
-                    var (rx, ry) = rubs[(int)(PixelHash(x / 8 + 401, y / 8 + 809) * rubs.Length) % rubs.Length];
-                    int length = 2 + (int)(PixelHash(x + 5, y + 9) * Math.Ceiling(wear * 3));
-                    for (int t = 1; t <= length; t++)
-                    {
-                        int tx = x + rx * t, ty = y + ry * t;
-                        if (tx < 0 || ty < 0 || tx >= width || ty >= height) break;
-                        int i = ty * stride + tx * 4;
-                        if (left[i + 3] != 0) continue;
-                        double strength = 0.45 * (1 - (double)t / (length + 1)) * (1 - wear * 0.3);
-                        for (int c = 0; c < 4; c++) data[i + c] = (byte)Math.Max(data[i + c], left[j + c] * strength);
-                    }
-                }
-            return;
-        }
-        if (Style == 2)
-        {
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                {
-                    int i = y * stride + x * 4;
-                    if (left[i + 3] != 0 || PixelHash(x + 77, y + 199) >= 0.7) continue;
-                    foreach (var (dx, dy) in rubs)
-                    {
-                        int nx = x + dx, ny = y + dy;
-                        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                        int j = ny * stride + nx * 4;
-                        if (left[j + 3] == 0) continue;
-                        for (int c = 0; c < 4; c++) data[i + c] = (byte)(left[j + c] * 0.3 * wear);
-                        break;
-                    }
-                }
-            return;
-        }
         int reach = (int)Math.Ceiling(wear * 4);
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -177,7 +133,6 @@ public static class Ink
             }
     }
 
-    // worn chalk is wiped clean in patches, the same patches growing first, and the rest thins a little
     static void DryBrush(ImageSurface surface, Func<double, double, double>? wearAt)
     {
         int stride = surface.Stride;
@@ -192,7 +147,7 @@ public static class Ink
                 if (data[i + 3] == 0) continue;
                 bool dead = wear > 0 && Patch(x, y) < wear * 0.35;
                 double noise = Noise + wear * 0.3, fade = 1 - wear * 0.4;
-                double keep = dead ? (Style == 3 && roll < 0.6 ? 0.14 : 0) : (roll >= noise ? 1 : roll < noise * 0.5 ? 0 : 0.55) * fade;
+                double keep = dead ? 0 : (roll >= noise ? 1 : roll < noise * 0.5 ? 0 : 0.55) * fade;
                 for (int c = 0; c < 4; c++) data[i + c] = (byte)(data[i + c] * keep);
             }
         Smudge(data, stride, surface.Width, surface.Height, wearAt?.Invoke(0.5, 0.5) ?? 0);
@@ -200,7 +155,6 @@ public static class Ink
         surface.MarkDirty();
     }
 
-    // smooth noise in blobs a few pixels wide
     static double Patch(int x, int y)
     {
         const double Cell = 6;

@@ -36,12 +36,15 @@ public class Aura
         double ours = player.Attributes.GetDouble(Key);
         double here = stability.GetTemporalStability(player.Pos.X, player.Pos.Y, player.Pos.Z) + affected.stabilityOffset;
         double storm = 1.5 * stability.StormStrength;
-        double share = Near(player) ? Calm.Share(here, ours, storm) : 0;
+        double share = Near(player) ? Calm.Share(here, ours, storm, SylvarenConfig.CalmOf(api.World)) : 0;
         affected.stabilityOffset += share - ours;
         player.Attributes.SetDouble(Key, share);
     }
 
-    bool Near(EntityPlayer player) =>
-        api.World.GetEntitiesAround(player.Pos.XYZ, (float)Calm.Range, (float)Calm.Range,
+    bool Near(EntityPlayer player)
+    {
+        float range = (float)SylvarenConfig.CalmRangeOf(api.World);
+        return api.World.GetEntitiesAround(player.Pos.XYZ, range, range,
             e => e is EntityPlayer carrier ? Perch.Form(carrier) != null : e.Alive && e.Code.Domain == "sylvaren" && e.Code.Path.StartsWith("familiar-")).Length > 0;
+    }
 }

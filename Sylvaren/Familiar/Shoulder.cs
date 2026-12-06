@@ -14,8 +14,6 @@ public sealed class Shoulder : IDisposable
     const float BelowEyes = 0.3f;
     // a bit behind the arm so the tail hangs down the back
     const float Back = 2.5f;
-    const float FlameEvery = 0.15f;
-    const float WeatherEvery = 1f;
 
     readonly ICoreClientAPI capi;
     readonly EntityPlayer carrier;
@@ -24,13 +22,9 @@ public sealed class Shoulder : IDisposable
     readonly float[] transform = Mat4f.Create();
     readonly float size;
     readonly float offsetX;
-    readonly SimpleParticleProperties sparks = EntityBehaviorFlame.Sparks();
     readonly Vec3d body = new();
-    readonly SimpleParticleProperties steam = EntityBehaviorFlame.Steam();
-    readonly ILoadedSound? crackle;
-    readonly byte[]? light;
-    float wait, weatherWait, hissWait;
-    bool wet, rained;
+    readonly Flame? flame;
+    readonly Fire? fire;
     Shape? anchorOf;
     Vec3f? anchor;
 
@@ -42,11 +36,8 @@ public sealed class Shoulder : IDisposable
         offsetX = type.Client.Shape.offsetX;
         anim = new AnimationUtil(capi, at);
         anim.InitializeShapeAndAnimator("sylvaren-shoulder-" + form, shape, new Skin(capi, type.Client.Textures), new Vec3f(), out _);
-        var rgb = Perch.Flame(capi, form)?["sparkColor"].AsArray<int>() is { Length: 3 } c ? c : [255, 170, 40];
-        sparks.Color = ColorUtil.ToRgba(255, rgb[0], rgb[1], rgb[2]);
-        crackle = capi.World.LoadSound(new SoundParams(EntityBehaviorFlame.Burn) { ShouldLoop = true, DisposeOnFinish = false, Position = carrier.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
-        crackle?.Start();
-        light = Perch.Light(capi, form);
+        flame = Flame.Of(capi, form);
+        if (flame != null) fire = new Fire(capi, flame, carrier, 0.3f);
         anim.StartAnimation(new AnimationMetaData { Code = form + "_mounted", Animation = form + "_mounted" }.Init());
     }
 
@@ -67,63 +58,14 @@ public sealed class Shoulder : IDisposable
         Mat4f.Identity(transform);
         if (!OnShoulderBone()) BesideEyes();
         body.Set(at.X + transform[12], at.Y + transform[13], at.Z + transform[14]);
-        crackle?.SetPosition((float)body.X, (float)body.Y, (float)body.Z);
-        Burn(dt, shown);
+        if (flame != null && fire != null)
+        {
+            bool wet = flame.Douses(capi.World, body.AsBlockPos);
+            fire.Tick(dt, body, wet, wet, shown);
+        }
         Mat4f.Scale(transform, transform, size, size, size);
         Mat4f.Translate(transform, transform, -0.5f + offsetX, 0, -0.5f);
         renderer.CustomTransform = transform;
-    }
-
-    void Burn(float dt, bool shown)
-    {
-        var world = capi.World;
-        var pos = body.AsBlockPos;
-        if ((weatherWait -= dt) <= 0)
-        {
-            weatherWait = WeatherEvery;
-            rained = EntityBehaviorFlame.InRain(world, pos);
-            if (rained && !wet && world.Rand.NextDouble() < 0.3)
-            {
-                world.PlaySoundAt(EntityBehaviorFlame.Drop, body.X, body.Y, body.Z, null, true, 12, 0.5f);
-                if (shown) EntityBehaviorFlame.Puff(world, steam, body.X, body.Y, body.Z, 6);
-            }
-        }
-        hissWait -= dt;
-        if ((wait -= dt) > 0) return;
-        wait = FlameEvery;
-        Douse(EntityBehaviorFlame.IsWater(world, pos), shown);
-        if (wet || !shown || (rained && world.Rand.NextDouble() < 0.5)) return;
-        sparks.MinPos.Set(body.X - 0.15, body.Y, body.Z - 0.15);
-        sparks.AddPos.Set(0.3, 0.05, 0.3);
-        world.SpawnParticles(sparks);
-    }
-
-    // light and crackle only change going in or coming out
-    void Douse(bool now, bool shown)
-    {
-        int puff = 0;
-        if (now && !wet)
-        {
-            hissWait = EntityBehaviorFlame.HissEvery;
-            capi.World.PlaySoundAt(EntityBehaviorFlame.Doused, body.X, body.Y, body.Z, null, true, 16, 1f);
-            crackle?.Stop();
-            if (light != null) carrier.LightHsv = EntityBehaviorFlame.Embers(light);
-            puff = 14;
-        }
-        else if (now && hissWait <= 0)
-        {
-            hissWait = EntityBehaviorFlame.HissEvery;
-            capi.World.PlaySoundAt(EntityBehaviorFlame.Sizzle, body.X, body.Y, body.Z, null, true, 16, 0.7f);
-            puff = 8;
-        }
-        else if (!now && wet)
-        {
-            crackle?.Start();
-            carrier.LightHsv = light;
-            puff = 16;
-        }
-        wet = now;
-        if (puff > 0 && shown) EntityBehaviorFlame.Puff(capi.World, steam, body.X, body.Y, body.Z, puff);
     }
 
     bool OnShoulderBone()
@@ -163,8 +105,7 @@ public sealed class Shoulder : IDisposable
     public void Dispose()
     {
         anim.Dispose();
-        crackle?.Stop();
-        crackle?.Dispose();
+        fire?.Dispose();
     }
 
     sealed class Skin(ICoreClientAPI capi, IDictionary<string, CompositeTexture> textures) : ITexPositionSource

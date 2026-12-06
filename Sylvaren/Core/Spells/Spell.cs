@@ -14,7 +14,6 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
     // slot -> item code laid on that slot's rune
     public IReadOnlyDictionary<int, string> Offerings { get; init; } = new Dictionary<int, string>();
 
-    // how many times a chalk circle can cast it before it is worn out
     public int Uses { get; init; } = 1;
 
     public static Spell? Of(Circle circle) => All.FirstOrDefault(s => s.Code == circle.Spell);

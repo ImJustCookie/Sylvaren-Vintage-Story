@@ -5,7 +5,6 @@ namespace Sylvaren.Core.Spells;
 
 public sealed record SpellPicks(int Edition, Dictionary<string, int> Patterns)
 {
-    // saved picks stay, spells new to the world get one
     public static SpellPicks For(long seed, IReadOnlyList<Edition> editions, SpellPicks? saved)
     {
         int edition = saved?.Edition ?? Index(seed, "edition", editions.Count);

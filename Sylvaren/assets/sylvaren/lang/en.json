@@ -32,6 +32,7 @@
     "spell-kindledspirit": "Kindled Spirit",
     "item-creature-familiar-salamander": "Salamander",
     "hotkey-focus": "Focus on a circle",
+    "hotkey-perch": "Perch your familiar or put it down",
     "focus-nocircle": "Look at a circle with a chosen spell to focus on it.",
     "focus-broken": "Your focus breaks.",
     "hint-nospell": "The circle holds no spell yet.",

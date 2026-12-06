@@ -31,7 +31,6 @@ public sealed class Circle
 
     public bool IsAnchored(int place) => anchors.Any(a => a.Place == place);
 
-    // nothing written yet but the runes the spell gave
     public bool IsFresh => lines.Count == 0 && Enumerable.Range(0, Layout.Places).All(p => IsAnchored(p) || figures[p].IsEmpty);
 
     public Figure FigureAt(int place) => figures[place];

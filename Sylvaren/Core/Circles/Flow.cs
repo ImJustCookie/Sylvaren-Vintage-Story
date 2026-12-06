@@ -6,7 +6,6 @@ namespace Sylvaren.Core.Circles;
 
 public static class Flow
 {
-    // from the heart outward, or from the first rune when the heart is empty
     public static List<((int A, int B) Line, int Depth)> From(Circle circle)
     {
         var written = Enumerable.Range(0, Layout.Places).Where(p => !circle.FigureAt(p).IsEmpty).ToList();

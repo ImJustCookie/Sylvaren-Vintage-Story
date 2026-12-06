@@ -1,4 +1,5 @@
 using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
 namespace Sylvaren.Familiar;
@@ -7,13 +8,13 @@ public static class Summon
 {
     const string Key = "sylvaren:familiar";
 
-    public static void Call(ICoreServerAPI api, IPlayer caster, string form)
+    public static void Call(ICoreServerAPI api, IPlayer caster, string form, Vec3d at)
     {
         var owner = caster.Entity;
         if (api.World.GetEntityById(owner.Attributes.GetLong(Key)) is { } old) old.Die(EnumDespawnReason.Removed);
         if (api.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form)) is not { } type) return;
         var familiar = api.World.ClassRegistry.CreateEntity(type);
-        familiar.Pos.SetFrom(owner.Pos);
+        familiar.Pos.SetPos(at);
         api.World.SpawnEntity(familiar);
         owner.Attributes.SetLong(Key, familiar.EntityId);
     }

@@ -53,7 +53,7 @@
 		],
 		animations: [
 			{ code: "idle", animation: "salamander_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },
-			{ code: "walk", animation: "salamander_walk", blendMode: "Average" }
+			{ code: "walk", animation: "salamander_walk", animationSpeed: 6, blendMode: "Average" }
 		]
 	},
 	server: {
@@ -69,9 +69,7 @@
 						movespeed: 0.02,
 						maxDistance: 3,
 						allowTeleport: true,
-						teleportAfterRange: 20,
-						animation: "walk",
-						animationSpeed: 6
+						teleportAfterRange: 20
 					}
 				]
 			},

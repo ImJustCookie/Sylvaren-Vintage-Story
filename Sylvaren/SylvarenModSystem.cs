@@ -28,7 +28,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
-        api.RegisterEntityBehaviorClass("sylvaren.flame", typeof(Familiar.EntityBehaviorFlame));
+        api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
         api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>();

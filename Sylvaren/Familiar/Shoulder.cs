@@ -22,8 +22,8 @@ public sealed class Shoulder : IDisposable
     readonly float[] transform = Mat4f.Create();
     readonly float size;
     readonly Vec3d body = new();
-    readonly Flame? flame;
-    readonly Fire? fire;
+    readonly Spirit? spirit;
+    readonly Glow? glow;
     Shape? anchorOf;
     Vec3f? anchor;
 
@@ -34,8 +34,8 @@ public sealed class Shoulder : IDisposable
         size = type.Client.Size;
         anim = new AnimationUtil(capi, at);
         anim.InitializeShapeAndAnimator("sylvaren-shoulder-" + form, shape, new Skin(capi, type.Client.Textures), new Vec3f(), out _);
-        flame = Flame.Of(capi, form);
-        if (flame != null) fire = new Fire(capi, flame, carrier, 0.3f);
+        spirit = Spirit.Of(capi, form);
+        if (spirit != null) glow = new Glow(capi, spirit, carrier, 0.3f);
         anim.StartAnimation(new AnimationMetaData { Code = form + "_mounted", Animation = form + "_mounted" }.Init());
     }
 
@@ -56,10 +56,10 @@ public sealed class Shoulder : IDisposable
         Mat4f.Identity(transform);
         if (!OnShoulderBone()) BesideEyes();
         body.Set(at.X + transform[12], at.Y + transform[13], at.Z + transform[14]);
-        if (flame != null && fire != null)
+        if (spirit != null && glow != null)
         {
-            bool wet = flame.Douses(capi.World, body.AsBlockPos);
-            fire.Tick(dt, body, wet, wet, shown);
+            bool wet = spirit.InWaterAt(capi.World, body.AsBlockPos);
+            glow.Tick(dt, body, wet, wet, shown);
         }
         Mat4f.Scale(transform, transform, size, size, size);
         Mat4f.Translate(transform, transform, -0.5f, 0, -0.5f);
@@ -103,7 +103,7 @@ public sealed class Shoulder : IDisposable
     public void Dispose()
     {
         anim.Dispose();
-        fire?.Dispose();
+        glow?.Dispose();
     }
 
     sealed class Skin(ICoreClientAPI capi, IDictionary<string, CompositeTexture> textures) : ITexPositionSource

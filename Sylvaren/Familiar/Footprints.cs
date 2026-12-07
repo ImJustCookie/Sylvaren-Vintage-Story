@@ -11,7 +11,6 @@ public sealed class Footprints : IRenderer
     const float Cooling = 0.3f;
     const float Fading = 0.25f;
     const float Size = 0.1f;
-    const float Opacity = 0.6f;
 
     readonly ICoreClientAPI capi;
     readonly MeshRef quad;
@@ -23,7 +22,9 @@ public sealed class Footprints : IRenderer
     readonly long[] born = new long[Max];
     readonly bool[] alive = new bool[Max];
     readonly float[] model = new float[16];
-    readonly Vec4f color;
+    readonly Vec4f hot;
+    readonly Vec4f cold;
+    readonly float opacity;
     readonly Vec4f tint = new();
     readonly Vec4f lit = new(1, 1, 1, 1);
     int next;
@@ -31,7 +32,7 @@ public sealed class Footprints : IRenderer
     public double RenderOrder => 0.5;
     public int RenderRange => 32;
 
-    public Footprints(ICoreClientAPI capi, int r, int g, int b)
+    public Footprints(ICoreClientAPI capi, int[] hot, int[] cold, float opacity)
     {
         this.capi = capi;
         // 2x2 with the top right cell left open
@@ -41,7 +42,9 @@ public sealed class Footprints : IRenderer
         quad = capi.Render.UploadMesh(foot);
         white = new LoadedTexture(capi, 0, 1, 1);
         capi.Render.LoadOrUpdateTextureFromRgba([-1], false, 0, ref white);
-        color = new Vec4f(r / 255f, g / 255f, b / 255f, 1);
+        this.hot = new Vec4f(hot[0] / 255f, hot[1] / 255f, hot[2] / 255f, 1);
+        this.cold = new Vec4f(cold[0] / 255f, cold[1] / 255f, cold[2] / 255f, 1);
+        this.opacity = opacity;
         for (int i = 0; i < Max; i++)
         {
             at[i] = new Vec3d();
@@ -96,7 +99,7 @@ public sealed class Footprints : IRenderer
                 prog.AlphaTest = 0.01f;
             }
             float heat = Math.Max(0, 1 - age / Cooling);
-            tint.Set(color.R * heat, color.G * heat, color.B * heat, Opacity * Math.Min(1, (1 - age) / Fading));
+            tint.Set(cold.R + (hot.R - cold.R) * heat, cold.G + (hot.G - cold.G) * heat, cold.B + (hot.B - cold.B) * heat, opacity * Math.Min(1, (1 - age) / Fading));
             prog.RgbaTint = tint;
             prog.ExtraGlow = (int)(255 * heat);
             Place(i, cam);

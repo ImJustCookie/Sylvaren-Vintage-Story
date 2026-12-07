@@ -23,15 +23,30 @@
 			{ code: "controlledphysics", stepHeight: 1.1 },
 			{ code: "interpolateposition" },
 			{
-				code: "sylvaren.flame",
+				code: "sylvaren.spirit",
 				lightHsv: [4, 6, 12],
-				sparkColor: [255, 200, 40],
-				dousedBy: ["water", "saltwater", "boilingwater"],
+				waters: ["water", "saltwater", "boilingwater"],
+				doused: true,
+				motes: {
+					color: [255, 200, 40],
+					fade: [-30, -150, -80],
+					minVelocity: [-0.04, 0.2, -0.04],
+					maxVelocity: [0.04, 0.45, 0.04],
+					life: 0.9,
+					gravity: -0.03,
+					size: [0.15, 0.5],
+					shrink: -0.45,
+					onLand: 1,
+					inRain: 0.5,
+					inWater: 0
+				},
+				prints: { hot: [255, 200, 40], cold: [0, 0, 0], opacity: 0.6 },
 				sounds: {
-					burn: "game:sounds/held/torch-idle",
-					doused: "game:sounds/effect/extinguish1",
-					sizzle: "game:sounds/sizzle",
-					drip: "game:sounds/effect/extinguish2"
+					idle: "game:sounds/held/torch-idle",
+					enter: "game:sounds/effect/extinguish1",
+					wet: "game:sounds/sizzle",
+					rain: "game:sounds/effect/extinguish2",
+					die: "game:sounds/effect/extinguish1"
 				}
 			}
 		],

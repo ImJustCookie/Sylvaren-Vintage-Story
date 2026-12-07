@@ -7,7 +7,7 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Familiar;
 
-public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
+public class EntityBehaviorSpirit(Entity entity) : EntityBehavior(entity)
 {
     const float StepEvery = 0.15f;
 
@@ -17,8 +17,8 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
     readonly Vec3d heading = new();
     readonly Vec3d normal = new();
     readonly Vec3d side = new();
-    Flame? flame;
-    Fire? fire;
+    Spirit? spirit;
+    Glow? glow;
     Footprints? prints;
     float stepWait;
     bool leftFoot;
@@ -27,21 +27,21 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
     {
         base.Initialize(properties, attributes);
         if (entity.Api is not ICoreClientAPI capi) return;
-        flame = Flame.From(attributes);
-        fire = new Fire(capi, flame, entity, 0.4f);
-        prints = new Footprints(capi, flame.Color[0], flame.Color[1], flame.Color[2]);
+        spirit = Spirit.From(attributes);
+        glow = new Glow(capi, spirit, entity, 0.4f);
+        prints = new Footprints(capi, spirit.PrintHot, spirit.PrintCold, spirit.PrintOpacity);
     }
 
     public override void OnGameTick(float deltaTime)
     {
-        if (flame == null || fire == null) return;
-        bool wet = entity.FeetInLiquid && flame.Douses(entity.World, entity.Pos.AsBlockPos);
+        if (spirit == null || glow == null) return;
+        bool wet = entity.FeetInLiquid && spirit.InWaterAt(entity.World, entity.Pos.AsBlockPos);
         bool deep = wet && entity is EntityAgent agent && agent.IsEyesSubmerged();
         at.Set(entity.Pos.X, entity.Pos.Y + 0.1, entity.Pos.Z);
-        fire.Tick(deltaTime, at, wet, deep, true);
+        glow.Tick(deltaTime, at, wet, deep, true);
         if ((stepWait -= deltaTime) > 0) return;
         stepWait = StepEvery;
-        Step(fire.Wet);
+        Step(glow.Wet);
     }
 
     void Step(bool wet)
@@ -83,11 +83,11 @@ public class EntityBehaviorFlame(Entity entity) : EntityBehavior(entity)
     {
         if (despawn?.Reason == EnumDespawnReason.Removed && entity.Api is ICoreClientAPI capi
             && capi.World.PlayerByUid(entity.WatchedAttributes.GetString("guardedPlayerUid"))?.Entity is { } owner)
-            Perch.Linger(capi, owner, flame?.Light);
-        if (despawn?.Reason == EnumDespawnReason.Death) fire?.Snuff(at);
+            Perch.Linger(capi, owner, spirit?.Light);
+        if (despawn?.Reason == EnumDespawnReason.Death) glow?.Fade(at);
         prints?.Dispose();
-        fire?.Dispose();
+        glow?.Dispose();
     }
 
-    public override string PropertyName() => "sylvaren.flame";
+    public override string PropertyName() => "sylvaren.spirit";
 }

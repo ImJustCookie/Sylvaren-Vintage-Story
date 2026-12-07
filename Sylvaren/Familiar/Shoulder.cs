@@ -41,7 +41,7 @@ public sealed class Shoulder : IDisposable
 
     public static Shoulder? Of(ICoreClientAPI capi, EntityPlayer carrier, string form)
     {
-        if (capi.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form)) is not { Client.Shape: { } composite } type) return null;
+        if (Summon.TypeOf(capi.World, form) is not { Client.Shape: { } composite } type) return null;
         var path = composite.Base.CopyWithPath("shapes/" + composite.Base.Path + ".json");
         return Shape.TryGet(capi, path) is { } shape ? new Shoulder(capi, carrier, form, type, shape) : null;
     }

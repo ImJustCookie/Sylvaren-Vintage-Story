@@ -45,7 +45,7 @@ public sealed class Spirit
     };
 
     public static Spirit? Of(ICoreAPI api, string form) =>
-        api.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form))?.Client?.BehaviorsAsJsonObj
+        Summon.TypeOf(api.World, form)?.Client?.BehaviorsAsJsonObj
             ?.FirstOrDefault(b => b["code"].AsString() == "sylvaren.spirit") is { } json ? From(json) : null;
 
     public bool InWaterAt(IWorldAccessor world, BlockPos pos) =>

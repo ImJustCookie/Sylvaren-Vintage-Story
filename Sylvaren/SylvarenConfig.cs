@@ -8,11 +8,12 @@ namespace Sylvaren;
 public class SylvarenConfig
 {
     const string File = "sylvaren.json";
-    const string Calm = "sylvaren:calm", CalmRange = "sylvaren:calmrange", Reach = "sylvaren:perchreach";
+    const string Calm = "sylvaren:calm", Breath = "sylvaren:breath", AuraRange = "sylvaren:aurarange", Reach = "sylvaren:perchreach";
     static readonly SylvarenConfig defaults = new();
 
     public double CalmShare { get; set; } = 0.5;
-    public double CalmRangeBlocks { get; set; } = 8;
+    public double BreathShare { get; set; } = 0.5;
+    public double AuraRangeBlocks { get; set; } = 8;
     public double PerchReachBlocks { get; set; } = 3;
 
     // world config goes to clients on join
@@ -31,13 +32,16 @@ public class SylvarenConfig
         }
         var world = api.World.Config;
         world.SetDouble(Calm, GameMath.Clamp(config.CalmShare, 0, 1));
-        world.SetDouble(CalmRange, GameMath.Clamp(config.CalmRangeBlocks, 0, 32));
+        world.SetDouble(Breath, GameMath.Clamp(config.BreathShare, 0, 1));
+        world.SetDouble(AuraRange, GameMath.Clamp(config.AuraRangeBlocks, 0, 32));
         world.SetDouble(Reach, GameMath.Clamp(config.PerchReachBlocks, 0, 16));
     }
 
     public static double CalmOf(IWorldAccessor world) => world.Config.GetDouble(Calm, defaults.CalmShare);
 
-    public static double CalmRangeOf(IWorldAccessor world) => world.Config.GetDouble(CalmRange, defaults.CalmRangeBlocks);
+    public static double BreathOf(IWorldAccessor world) => world.Config.GetDouble(Breath, defaults.BreathShare);
+
+    public static double AuraRangeOf(IWorldAccessor world) => world.Config.GetDouble(AuraRange, defaults.AuraRangeBlocks);
 
     public static double ReachOf(IWorldAccessor world) => world.Config.GetDouble(Reach, defaults.PerchReachBlocks);
 }

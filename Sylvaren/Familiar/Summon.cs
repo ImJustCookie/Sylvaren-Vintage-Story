@@ -25,13 +25,15 @@ public static class Summon
 
     public static bool IsFamiliar(Entity entity) => entity.Code?.Domain == "sylvaren" && entity.Code.Path.StartsWith("familiar-");
 
+    public static EntityProperties? TypeOf(IWorldAccessor world, string form) => world.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form));
+
     public static Entity? Of(ICoreServerAPI api, Entity owner) => api.World.GetEntityById(owner.Attributes.GetLong(Key));
 
     public static void Call(ICoreServerAPI api, IPlayer caster, string form, Vec3d at)
     {
         var owner = caster.Entity;
         if (Of(api, owner) is { } old) old.Die(EnumDespawnReason.Removed);
-        if (api.World.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form)) is not { } type) return;
+        if (TypeOf(api.World, form) is not { } type) return;
         var familiar = api.World.ClassRegistry.CreateEntity(type);
         familiar.Pos.SetPos(at);
         familiar.WatchedAttributes.SetString(Guarded, caster.PlayerUID);

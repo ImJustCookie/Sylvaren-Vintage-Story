@@ -1,0 +1,72 @@
+{
+	code: "familiar-axolotl",
+	class: "EntityAgent",
+	hitboxSize: { x: 0.35, y: 0.25 },
+	selectionBoxSize: { x: 0.6, y: 0.3 },
+	eyeHeight: 0.2,
+	attributes: { aura: "breath" },
+	client: {
+		renderer: "sylvaren.familiar",
+		size: 0.6,
+		shape: { base: "entity/familiar/axolotl" },
+		textures: {
+			"axolotl.png": { base: "entity/familiar/axolotl" },
+			"glow": { base: "entity/familiar/axolotl-glow" }
+		},
+		behaviors: [
+			{ code: "controlledphysics", stepHeight: 1.1 },
+			{ code: "interpolateposition" },
+			{
+				code: "sylvaren.spirit",
+				lightHsv: [38, 4, 10],
+				waters: ["water", "saltwater"],
+				motes: {
+					color: [90, 230, 255],
+					fade: [-70, -130, -20],
+					minVelocity: [-0.06, 0.01, -0.06],
+					maxVelocity: [0.06, 0.08, 0.06],
+					life: 1.8,
+					gravity: -0.005,
+					size: [0.1, 0.25],
+					shrink: -0.12,
+					onLand: 0.3,
+					inRain: 0.6,
+					inWater: 1
+				},
+				prints: { hot: [90, 230, 255], cold: [30, 45, 60], opacity: 0.4 },
+				sounds: {
+					enter: "game:sounds/environment/smallsplash",
+					wet: "game:sounds/environment/drip2",
+					rain: "game:sounds/environment/drip1",
+					die: "game:sounds/environment/mediumsplash"
+				}
+			}
+		],
+		animations: [
+			{ code: "idle", animation: "axolotl_idle", blendMode: "Average", triggeredBy: { defaultAnim: true } },
+			{ code: "walk", animation: "axolotl_walk", animationSpeed: 6, blendMode: "Average" },
+			{ code: "swim", animation: "axolotl_swim", blendMode: "Average" },
+			{ code: "idle_swim", animation: "axolotl_idle_swim", blendMode: "Average" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "controlledphysics", stepHeight: 1.1 },
+			{ code: "health", currenthealth: 5, maxhealth: 5 },
+			{
+				code: "taskai",
+				aitasks: [
+					{
+						code: "stayclosetoguardedentity",
+						priority: 2,
+						movespeed: 0.015,
+						maxDistance: 3,
+						allowTeleport: true,
+						teleportAfterRange: 20
+					}
+				]
+			},
+			{ code: "sylvaren.paddle", swimSpeed: 3.5 }
+		]
+	}
+}

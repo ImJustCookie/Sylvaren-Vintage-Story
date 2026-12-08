@@ -21,7 +21,7 @@ public sealed class FocusClient
     public FocusClient(ICoreClientAPI capi)
     {
         this.capi = capi;
-        capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-focus"), GlKeys.G, HotkeyType.CharacterControls);
+        capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-focus"), GlKeys.R, HotkeyType.CharacterControls);
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
         capi.Event.RegisterGameTickListener(_ => Show(), 100);
     }

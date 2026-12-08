@@ -14,6 +14,7 @@ public sealed class Spirit
     public float OnLand { get; private init; } = 1;
     public float InRain { get; private init; } = 1;
     public float InWater { get; private init; } = 1;
+    public float Spread { get; private init; } = 1;
     public int[] PrintHot { get; private init; } = [255, 255, 255];
     public int[] PrintCold { get; private init; } = [0, 0, 0];
     public float PrintOpacity { get; private init; } = 0.6f;
@@ -32,6 +33,7 @@ public sealed class Spirit
         OnLand = json["motes"]["onLand"].AsFloat(1),
         InRain = json["motes"]["inRain"].AsFloat(1),
         InWater = json["motes"]["inWater"].AsFloat(1),
+        Spread = json["motes"]["spread"].AsFloat(1),
         PrintHot = Rgb(json["prints"]["hot"], [255, 255, 255]),
         PrintCold = Rgb(json["prints"]["cold"], [0, 0, 0]),
         PrintOpacity = json["prints"]["opacity"].AsFloat(0.6f),
@@ -53,13 +55,14 @@ public sealed class Spirit
 
     public SimpleParticleProperties Motes()
     {
+        // the renderer adds the evolved value on top of the colour, so it starts from half
         var c = Rgb(motes["color"], [255, 255, 255]);
         var fade = motes["fade"].AsArray<float>() is { Length: 3 } f ? f : [0, 0, 0];
         var size = motes["size"].AsArray<float>() is { Length: 2 } s ? s : [0.15f, 0.5f];
-        return new(1, 2, ColorUtil.ToRgba(255, c[0], c[1], c[2]), new Vec3d(), new Vec3d(),
+        return new(1, 2, ColorUtil.ToRgba(motes["opacity"].AsInt(255), c[0] / 2, c[1] / 2, c[2] / 2), new Vec3d(), new Vec3d(),
             Vec(motes["minVelocity"]), Vec(motes["maxVelocity"]), motes["life"].AsFloat(1), motes["gravity"].AsFloat(0), size[0], size[1])
         {
-            VertexFlags = 255,
+            VertexFlags = motes["glow"].AsInt(255),
             SizeEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, motes["shrink"].AsFloat(0)),
             RedEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, fade[0]),
             GreenEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, fade[1]),

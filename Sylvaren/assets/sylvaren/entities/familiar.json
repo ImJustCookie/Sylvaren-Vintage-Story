@@ -29,8 +29,8 @@
 				waters: ["water", "saltwater", "boilingwater"],
 				doused: true,
 				motes: {
-					color: [255, 200, 40],
-					fade: [-30, -150, -80],
+					color: [255, 150, 60],
+					fade: [-30, -120, -60],
 					minVelocity: [-0.04, 0.2, -0.04],
 					maxVelocity: [0.04, 0.45, 0.04],
 					life: 0.9,

@@ -27,6 +27,8 @@ public static class Summon
 
     public static EntityProperties? TypeOf(IWorldAccessor world, string form) => world.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form));
 
+    public static EntityPlayer? OwnerOf(Entity familiar) => familiar.World.PlayerByUid(familiar.WatchedAttributes.GetString(Guarded))?.Entity;
+
     public static Entity? Of(ICoreServerAPI api, Entity owner) => api.World.GetEntityById(owner.Attributes.GetLong(Key));
 
     public static void Call(ICoreServerAPI api, IPlayer caster, string form, Vec3d at)

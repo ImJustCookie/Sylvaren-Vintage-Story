@@ -82,7 +82,7 @@ public class EntityBehaviorSpirit(Entity entity) : EntityBehavior(entity)
     public override void OnEntityDespawn(EntityDespawnData despawn)
     {
         if (despawn?.Reason == EnumDespawnReason.Removed && entity.Api is ICoreClientAPI capi
-            && capi.World.PlayerByUid(entity.WatchedAttributes.GetString("guardedPlayerUid"))?.Entity is { } owner)
+            && Summon.OwnerOf(entity) is { } owner)
             Perch.Linger(capi, owner, spirit?.Light);
         if (despawn?.Reason == EnumDespawnReason.Death) glow?.Fade(at);
         prints?.Dispose();

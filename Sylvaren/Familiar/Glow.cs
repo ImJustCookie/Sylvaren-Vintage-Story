@@ -32,7 +32,7 @@ public sealed class Glow : IDisposable
         world = capi.World;
         this.spirit = spirit;
         this.lit = lit;
-        this.spread = spread;
+        this.spread = spread * spirit.Spread;
         motes = spirit.Motes();
         if (spirit.Idle != null)
             idle = capi.World.LoadSound(new SoundParams(spirit.Idle) { ShouldLoop = true, DisposeOnFinish = false, Position = lit.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
@@ -99,7 +99,7 @@ public sealed class Glow : IDisposable
     {
         motes.MinQuantity = amount;
         motes.MinPos.Set(at.X - spread / 2, at.Y, at.Z - spread / 2);
-        motes.AddPos.Set(spread, 0.1, spread);
+        motes.AddPos.Set(spread, 0.1 * spirit.Spread, spread);
         world.SpawnParticles(motes);
     }
 

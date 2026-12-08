@@ -12,6 +12,7 @@ namespace Sylvaren;
 
 public class SylvarenModSystem : ModSystem
 {
+    public const string Channel = "sylvaren";
     const string PicksKey = "sylvaren:spellpicks";
 
     public WorldScript? Script { get; private set; }
@@ -27,21 +28,31 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
-        api.Network.RegisterChannel(DrawChalk.Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>();
+        api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
+        api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
+        _ = new Familiar.Aura(api);
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         _ = new FocusClient(api);
-        api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
+        _ = new Familiar.PerchClient(api);
+        api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
+        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
     }
 
     public override void StartServerSide(ICoreServerAPI api)
     {
-        api.Event.SaveGameLoaded += () => LoadSpells(api);
+        api.Event.SaveGameLoaded += () =>
+        {
+            SylvarenConfig.Load(api);
+            LoadSpells(api);
+        };
         var focus = new Focus(api, this);
-        var channel = api.Network.GetChannel(DrawChalk.Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle);
+        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle);
         SylvarenCommands.Register(api, this, channel);
+        Familiar.Summon.Register(api);
         ChalkCommands.Register(api);
     }
 

@@ -24,10 +24,10 @@ public class SpellPicksTests
     [Fact]
     public void ASavedWorldKeepsItsPicks()
     {
-        var saved = new SpellPicks(3, new() { ["lightwisp"] = 2 });
+        var saved = new SpellPicks(3, new() { ["kindledspirit"] = 2 });
         var picks = SpellPicks.For(99, editions, saved);
         Assert.Equal(3, picks.Edition);
-        Assert.Equal(2, picks.Patterns["lightwisp"]);
+        Assert.Equal(2, picks.Patterns["kindledspirit"]);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class SpellPicksTests
     {
         var fresh = SpellPicks.For(5, editions, null);
         var older = SpellPicks.For(5, editions, new SpellPicks(fresh.Edition, []));
-        Assert.Equal(fresh.Patterns["lightwisp"], older.Patterns["lightwisp"]);
+        Assert.Equal(fresh.Patterns["kindledspirit"], older.Patterns["kindledspirit"]);
     }
 
     [Fact]

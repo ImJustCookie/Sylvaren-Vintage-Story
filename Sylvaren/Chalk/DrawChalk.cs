@@ -7,7 +7,6 @@ namespace Sylvaren.Chalk;
 
 public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(collectible)
 {
-    public const string Channel = "sylvaren";
     const int SendEveryMs = 50;
     const string DrawingKey = "sylvaren:drawing";
 
@@ -125,7 +124,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     static void Send(ICoreClientAPI capi)
     {
         if (stroke == null || !moved) return;
-        capi.Network.GetChannel(Channel).SendPacket(stroke);
+        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(stroke);
         sentAt = capi.ElapsedMilliseconds;
         moved = false;
         stroke = new ChalkStroke { Face = stroke.Face, Depth = stroke.Depth, RubOut = stroke.RubOut, Points = [stroke.Points[^2], stroke.Points[^1]] };

@@ -7,26 +7,26 @@ namespace Sylvaren.Tests.Core.Spells;
 public class CastingTests
 {
     static readonly Edition edition = Edition.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "assets", "sylvaren", "config", "editions.json")))[0];
-    static readonly Spell wisp = Spell.All.Single(s => s.Code == "lightwisp");
-    static readonly SpellPattern pattern = edition.Patterns["lightwisp"][0];
+    static readonly Spell spirit = Spell.All.Single(s => s.Code == "kindledspirit");
+    static readonly SpellPattern pattern = edition.Patterns["kindledspirit"][0];
     static readonly WorldScript script = new(3, edition.Exits);
 
     static int LightPlace => pattern.Places[1];
 
-    static Circle Laid(string light = "lumin")
+    static Circle Laid(string light = "fael")
     {
         var circle = new Circle();
         var board = Enumerable.Repeat(-1, Layout.Places).ToArray();
-        for (int slot = 0; slot < wisp.Slots.Count; slot++)
+        for (int slot = 0; slot < spirit.Slots.Count; slot++)
         {
-            string code = slot == 1 ? light : wisp.Slots[slot][0];
+            string code = slot == 1 ? light : spirit.Slots[slot][0];
             circle.SetFigure(pattern.Places[slot], script.FigureOf(code).Turned(pattern.Turns[slot]));
             board[pattern.Places[slot]] = slot;
         }
         var sizes = Puzzle.SmallestSizes(board, pattern.Lines)!;
         foreach (int place in pattern.Places) circle.SetSize(place, sizes[place]);
         foreach (var (a, b) in pattern.Lines) circle.AddLine(a, b);
-        circle.Choose("lightwisp", pattern.Given());
+        circle.Choose("kindledspirit", pattern.Given());
         return circle;
     }
 
@@ -39,14 +39,14 @@ public class CastingTests
     {
         var casting = Casting.Read(Laid(), script, Candle);
         Assert.Null(casting.Failure);
-        Assert.Equal(wisp, casting.Spell);
-        Assert.Equal(["eli", "lumin", "orin", "niraen"], casting.Variant);
+        Assert.Equal(spirit, casting.Spell);
+        Assert.Equal(["eli", "fael", "orin", "niraen"], casting.Variant);
         Assert.Equal([LightPlace], casting.Burnt);
     }
 
     [Fact]
     public void AnotherLightGivesAnotherVariant() =>
-        Assert.Equal(["eli", "fael", "orin", "niraen"], Casting.Read(Laid("fael"), script, Candle).Variant);
+        Assert.Equal(["eli", "luna", "orin", "niraen"], Casting.Read(Laid("luna"), script, Candle).Variant);
 
     [Fact]
     public void ACircleWithoutASpellCastsNothing()

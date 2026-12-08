@@ -106,9 +106,9 @@ public class CircleTests
     public void AChosenSpellSurvivesBeingSaved()
     {
         var circle = Written();
-        circle.Choose("lightwisp", [new Anchor(Layout.Heart, 0, 2), new Anchor(5, 3, 0)]);
+        circle.Choose("kindledspirit", [new Anchor(Layout.Heart, 0, 2), new Anchor(5, 3, 0)]);
         var loaded = Circle.FromBytes(circle.ToBytes());
-        Assert.Equal("lightwisp", loaded.Spell);
+        Assert.Equal("kindledspirit", loaded.Spell);
         Assert.Equal(circle.Anchors, loaded.Anchors);
         Assert.Equal(circle.Lines, loaded.Lines);
     }
@@ -128,7 +128,7 @@ public class CircleTests
     public void ClearingTheSpellDropsItsAnchors()
     {
         var circle = new Circle();
-        circle.Choose("lightwisp", [new Anchor(1, 0, 0)]);
+        circle.Choose("kindledspirit", [new Anchor(1, 0, 0)]);
         circle.Choose(null, [new Anchor(1, 0, 0)]);
         Assert.Null(circle.Spell);
         Assert.Empty(circle.Anchors);
@@ -138,7 +138,7 @@ public class CircleTests
     public void ABrokenAnchorGivesABlankCircle()
     {
         var circle = Written();
-        circle.Choose("lightwisp", [new Anchor(1, 0, 9)]);
+        circle.Choose("kindledspirit", [new Anchor(1, 0, 9)]);
         Assert.Null(Circle.FromBytes(circle.ToBytes()).Spell);
     }
 
@@ -146,7 +146,7 @@ public class CircleTests
     public void AFreshCircleHoldsOnlyWhatTheSpellGave()
     {
         var circle = new Circle();
-        circle.Choose("lightwisp", [new Anchor(3, 0, 1)]);
+        circle.Choose("kindledspirit", [new Anchor(3, 0, 1)]);
         circle.SetFigure(3, default(Figure).With(0, 1));
         Assert.True(circle.IsFresh);
         Assert.True(circle.IsAnchored(3));
@@ -158,7 +158,7 @@ public class CircleTests
     public void CastsAndArmingSurviveBeingSaved()
     {
         var circle = Written();
-        circle.Choose("lightwisp", []);
+        circle.Choose("kindledspirit", []);
         circle.Spend();
         circle.Arm();
         var loaded = Circle.FromBytes(circle.ToBytes());
@@ -170,9 +170,9 @@ public class CircleTests
     public void CirclesSavedBeforeCastsStillLoad()
     {
         var circle = Written();
-        circle.Choose("lightwisp", [new Anchor(3, 0, 1)]);
+        circle.Choose("kindledspirit", [new Anchor(3, 0, 1)]);
         var loaded = Circle.FromBytes(circle.ToBytes()[..^2]);
-        Assert.Equal("lightwisp", loaded.Spell);
+        Assert.Equal("kindledspirit", loaded.Spell);
         Assert.Equal(0, loaded.Casts);
         Assert.False(loaded.Armed);
     }
@@ -181,12 +181,12 @@ public class CircleTests
     public void SpendingDisarmsAndChoosingStartsOver()
     {
         var circle = new Circle();
-        circle.Choose("lightwisp", []);
+        circle.Choose("kindledspirit", []);
         circle.Arm();
         circle.Spend();
         Assert.False(circle.Armed);
         Assert.Equal(1, circle.Casts);
-        circle.Choose("lightwisp", []);
+        circle.Choose("kindledspirit", []);
         Assert.Equal(0, circle.Casts);
     }
 }

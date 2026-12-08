@@ -91,9 +91,9 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
             bool on = ox == 0 && oz == 0;
             if (Circle.Trigger == Trigger.Step ? on : !on && Math.Sqrt(ox * ox + oz * oz) <= Approach) now.Add(player.PlayerUID);
         }
-        bool arrived = now.Except(present).Any();
+        var arrived = now.Except(present).FirstOrDefault();
         present = now;
-        if (Circle.Armed && arrived && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this);
+        if (Circle.Armed && arrived != null && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this, Api.World.PlayerByUid(arrived));
     }
 
     void Shimmer()

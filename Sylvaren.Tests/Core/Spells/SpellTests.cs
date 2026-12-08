@@ -6,7 +6,7 @@ namespace Sylvaren.Tests.Core.Spells;
 
 public class SpellTests
 {
-    static Spell Wisp => Spell.All.Single(s => s.Code == "lightwisp");
+    static Spell Spirit => Spell.All.Single(s => s.Code == "kindledspirit");
 
     [Fact]
     public void EverySpellHasItsOwnCode() => Assert.Equal(Spell.All.Count, Spell.All.Select(s => s.Code).Distinct().Count());
@@ -24,32 +24,33 @@ public class SpellTests
         });
 
     [Fact]
-    public void TheLightWispComesInThreeLights() =>
-        Assert.Equal(["lumin", "fael", "luna"], Wisp.Variants().Select(v => v[1]));
+    public void TheKindledSpiritComesInTwoLights() =>
+        Assert.Equal(["fael", "luna"], Spirit.Variants().Select(v => v[1]));
 
     [Fact]
     public void AWritingIsReadInAnyOrder() =>
-        Assert.Equal(["eli", "fael", "orin", "niraen"], Wisp.VariantOf(["niraen", "orin", "eli", "fael"]));
+        Assert.Equal(["eli", "fael", "orin", "niraen"], Spirit.VariantOf(["niraen", "orin", "eli", "fael"]));
 
     [Theory]
-    [InlineData("eli", "lumin")]
-    [InlineData("eli", "lumin", "orin", "niraen", "niraen")]
-    [InlineData("eli", "lumin", "niraen")]
-    [InlineData("eli", "vasha", "lumin")]
-    public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Wisp.VariantOf(written));
+    [InlineData("eli", "fael")]
+    [InlineData("eli", "fael", "orin", "niraen", "niraen")]
+    [InlineData("eli", "fael", "niraen")]
+    [InlineData("eli", "vasha", "fael")]
+    [InlineData("eli", "lumin", "orin", "niraen")]
+    public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Spirit.VariantOf(written));
 
     [Fact]
     public void EverySpellCastsAtLeastOnce() => Assert.All(Spell.All, s => Assert.InRange(s.Uses, 1, 255));
 
     [Fact]
-    public void TheLightWispLastsThreeCasts() => Assert.Equal(3, Wisp.Uses);
+    public void TheKindledSpiritLastsThreeCasts() => Assert.Equal(3, Spirit.Uses);
 
     [Fact]
     public void ACircleWearsOutAfterItsSpellsUses()
     {
         var circle = new Circle();
-        circle.Choose("lightwisp", []);
-        for (int cast = 0; cast < Wisp.Uses; cast++)
+        circle.Choose("kindledspirit", []);
+        for (int cast = 0; cast < Spirit.Uses; cast++)
         {
             Assert.False(Spell.WornOut(circle));
             circle.Spend();

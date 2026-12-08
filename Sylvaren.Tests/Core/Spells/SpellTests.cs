@@ -24,18 +24,19 @@ public class SpellTests
         });
 
     [Fact]
-    public void TheKindledSpiritComesInThreeLights() =>
-        Assert.Equal(["lumin", "fael", "luna"], Spirit.Variants().Select(v => v[1]));
+    public void TheKindledSpiritComesInTwoLights() =>
+        Assert.Equal(["fael", "luna"], Spirit.Variants().Select(v => v[1]));
 
     [Fact]
     public void AWritingIsReadInAnyOrder() =>
         Assert.Equal(["eli", "fael", "orin", "niraen"], Spirit.VariantOf(["niraen", "orin", "eli", "fael"]));
 
     [Theory]
-    [InlineData("eli", "lumin")]
-    [InlineData("eli", "lumin", "orin", "niraen", "niraen")]
-    [InlineData("eli", "lumin", "niraen")]
-    [InlineData("eli", "vasha", "lumin")]
+    [InlineData("eli", "fael")]
+    [InlineData("eli", "fael", "orin", "niraen", "niraen")]
+    [InlineData("eli", "fael", "niraen")]
+    [InlineData("eli", "vasha", "fael")]
+    [InlineData("eli", "lumin", "orin", "niraen")]
     public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Spirit.VariantOf(written));
 
     [Fact]

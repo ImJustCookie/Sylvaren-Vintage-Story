@@ -13,7 +13,7 @@ public class CastingTests
 
     static int LightPlace => pattern.Places[1];
 
-    static Circle Laid(string light = "lumin")
+    static Circle Laid(string light = "fael")
     {
         var circle = new Circle();
         var board = Enumerable.Repeat(-1, Layout.Places).ToArray();
@@ -40,13 +40,13 @@ public class CastingTests
         var casting = Casting.Read(Laid(), script, Candle);
         Assert.Null(casting.Failure);
         Assert.Equal(spirit, casting.Spell);
-        Assert.Equal(["eli", "lumin", "orin", "niraen"], casting.Variant);
+        Assert.Equal(["eli", "fael", "orin", "niraen"], casting.Variant);
         Assert.Equal([LightPlace], casting.Burnt);
     }
 
     [Fact]
     public void AnotherLightGivesAnotherVariant() =>
-        Assert.Equal(["eli", "fael", "orin", "niraen"], Casting.Read(Laid("fael"), script, Candle).Variant);
+        Assert.Equal(["eli", "luna", "orin", "niraen"], Casting.Read(Laid("luna"), script, Candle).Variant);
 
     [Fact]
     public void ACircleWithoutASpellCastsNothing()

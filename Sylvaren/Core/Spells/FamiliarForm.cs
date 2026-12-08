@@ -8,7 +8,6 @@ public static class FamiliarForm
     static readonly IReadOnlyDictionary<string, string> formByLight = new Dictionary<string, string>
     {
         ["fael"] = "salamander",
-        ["lumin"] = "drake",
         ["luna"] = "axolotl",
     };
 

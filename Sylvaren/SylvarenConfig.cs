@@ -12,7 +12,7 @@ public class SylvarenConfig
     static readonly SylvarenConfig defaults = new();
 
     public double CalmShare { get; set; } = 0.5;
-    public double BreathShare { get; set; } = 0.5;
+    public double BreathShare { get; set; } = 0.3;
     public double AuraRangeBlocks { get; set; } = 8;
     public double PerchReachBlocks { get; set; } = 3;
 

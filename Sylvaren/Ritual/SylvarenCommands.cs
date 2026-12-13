@@ -69,7 +69,7 @@ public static class SylvarenCommands
         for (int place = 0; place < Layout.Places; place++) circle.SetFigure(place, default);
         for (int slot = 0; slot < spell.Slots.Count; slot++)
         {
-            circle.SetFigure(pattern.Places[slot], script.FigureOf(chosen != null && spell.Slots[slot].Contains(chosen) ? chosen : spell.Slots[slot][0]).Turned(pattern.Turns[slot]));
+            circle.SetFigure(pattern.Places[slot], script.FigureOf(chosen != null && spell.Slots[slot].Contains(chosen) ? chosen : spell.Slots[slot][0]).Turned(pattern.Turns[slot]), pattern.Turns[slot]);
             board[pattern.Places[slot]] = slot;
         }
         var sizes = Puzzle.SmallestSizes(board, pattern.Lines)!;

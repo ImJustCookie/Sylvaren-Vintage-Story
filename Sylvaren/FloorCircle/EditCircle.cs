@@ -43,16 +43,18 @@ public static class EditCircle
 
     static int? Rune(Circle circle, RuneEdit edit)
     {
-        if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize) return null;
-        var figure = new Figure(edit.Strokes, edit.Marks);
-        if (!figure.IsEmpty && (!figure.IsValid || circle.Spell == null)) return null;
-        var before = circle.FigureAt(edit.Place);
-        if (circle.IsAnchored(edit.Place) && figure != before) return null;
+        if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize || edit.Turn is < 0 or >= Figure.RingDots) return null;
+        var written = new Figure(edit.Strokes, edit.Marks);
+        if (!written.IsEmpty && (!written.IsValid || circle.Spell == null)) return null;
+        var laid = written.Turned(edit.Turn);
+        bool turned = edit.Turn != circle.TurnAt(edit.Place);
+        if (circle.IsAnchored(edit.Place) && (laid != circle.FigureAt(edit.Place) || turned)) return null;
         bool resized = circle.SetSize(edit.Place, edit.Size);
-        if (before == figure && !resized) return null;
-        circle.SetFigure(edit.Place, figure);
+        if (laid == circle.FigureAt(edit.Place) && !turned && !resized) return null;
+        int chalk = Figure.ChalkFor(circle.WrittenAt(edit.Place), written);
+        circle.SetFigure(edit.Place, laid, edit.Turn);
         Bridges.Prune(circle);
-        return Figure.ChalkFor(before, figure);
+        return chalk;
     }
 
     static int? Line(Circle circle, LineEdit edit)
@@ -77,7 +79,7 @@ public static class EditCircle
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
         if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
         circle.Choose(choice.Code, patterns[pick].Given());
-        foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]).Turned(anchor.Turn));
+        foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]).Turned(anchor.Turn), anchor.Turn);
         return 0;
     }
 

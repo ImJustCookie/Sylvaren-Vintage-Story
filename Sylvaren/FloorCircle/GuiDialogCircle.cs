@@ -135,7 +135,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
             {
                 if (removing) { }
-                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 1);
+                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 0, 1);
                 else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
                 args.Handled = true;
                 return;
@@ -180,13 +180,13 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         }
         else if (drag != null)
         {
-            var figure = Circle.FigureAt(selected);
+            var figure = Circle.WrittenAt(selected);
             if (drag.Dots.Count >= 2)
                 foreach (var (a, b) in drag.Strokes()) figure = removing ? figure.Without(a, b) : figure.With(a, b);
             else if (pressedDot is int dot) figure = removing ? figure.WithMark(dot, Mark.None) : figure.WithNextMark(dot);
             drag = null;
             pressedDot = null;
-            SendRune(selected, figure, Circle.SizeAt(selected));
+            SendRune(selected, figure, Circle.TurnAt(selected), Circle.SizeAt(selected));
         }
         else { base.OnMouseUp(args); return; }
         Refresh();
@@ -199,14 +199,17 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             : circleBounds.PointInside(mouse.X, mouse.Y) ? PlaceUnder(Local(circleBounds, mouse.X, mouse.Y))
             : runeBounds.PointInside(mouse.X, mouse.Y) ? selected : null;
         if (place is not int at || Circle.FigureAt(at).IsEmpty) { base.OnMouseWheel(args); return; }
-        SendRune(at, Circle.FigureAt(at), Math.Clamp(Circle.SizeAt(at) + Math.Sign(args.delta), 1, Layout.MaxSize));
+        int step = Math.Sign(args.delta), turn = Circle.TurnAt(at), size = Circle.SizeAt(at);
+        if (capi.Input.KeyboardKeyStateRaw[(int)GlKeys.ShiftLeft]) size = Math.Clamp(size + step, 1, Layout.MaxSize);
+        else if (!Circle.IsAnchored(at)) turn = (turn + step + Figure.RingDots) % Figure.RingDots;
+        SendRune(at, Circle.WrittenAt(at), turn, size);
         args.SetHandled(true);
     }
 
-    void SendRune(int place, Figure figure, int size)
+    void SendRune(int place, Figure written, int turn, int size)
     {
-        if (figure != Circle.FigureAt(place) || size != Circle.SizeAt(place))
-            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = figure.Strokes, Marks = figure.Marks, Size = size });
+        if (written != Circle.WrittenAt(place) || turn != Circle.TurnAt(place) || size != Circle.SizeAt(place))
+            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = written.Strokes, Marks = written.Marks, Turn = turn, Size = size });
     }
 
     void Send(int packet, object edit)
@@ -223,5 +226,5 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.FigureAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected));
+        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected));
 }

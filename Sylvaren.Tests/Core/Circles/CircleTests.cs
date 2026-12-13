@@ -117,7 +117,7 @@ public class CircleTests
     public void CirclesSavedBeforeSpellsStillLoad()
     {
         var circle = Written();
-        var older = circle.ToBytes()[..^4];
+        var older = circle.ToBytes()[..^13];
         var loaded = Circle.FromBytes(older);
         Assert.Null(loaded.Spell);
         Assert.Equal(circle.Lines, loaded.Lines);
@@ -167,11 +167,50 @@ public class CircleTests
     }
 
     [Fact]
+    public void ARuneIsWrittenUprightAndLaidTurned()
+    {
+        var written = default(Figure).With(0, 1).WithMark(2, Mark.Ring);
+        var circle = new Circle();
+        circle.SetFigure(3, written.Turned(2), 2);
+        Assert.Equal(written.Turned(2), circle.FigureAt(3));
+        Assert.Equal(written, circle.WrittenAt(3));
+    }
+
+    [Fact]
+    public void TurnsSurviveBeingSaved()
+    {
+        var written = default(Figure).With(0, 1);
+        var circle = new Circle();
+        circle.SetFigure(3, written.Turned(-1), -1);
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(5, loaded.TurnAt(3));
+        Assert.Equal(written, loaded.WrittenAt(3));
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeTurnsStillLoad()
+    {
+        var circle = Written();
+        circle.Spend();
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^9]);
+        Assert.Equal(1, loaded.Casts);
+        Assert.Equal(circle.FigureAt(3), loaded.WrittenAt(3));
+    }
+
+    [Fact]
+    public void ABrokenTurnGivesABlankCircle()
+    {
+        var bytes = Written().ToBytes();
+        bytes[^1] = Figure.RingDots;
+        Assert.True(Circle.FromBytes(bytes).IsBlank);
+    }
+
+    [Fact]
     public void CirclesSavedBeforeCastsStillLoad()
     {
         var circle = Written();
         circle.Choose("kindledspirit", [new Anchor(3, 0, 1)]);
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^2]);
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^11]);
         Assert.Equal("kindledspirit", loaded.Spell);
         Assert.Equal(0, loaded.Casts);
         Assert.False(loaded.Armed);

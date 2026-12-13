@@ -9,6 +9,7 @@ public class RuneEdit
     public int Place;
     public ushort Strokes;
     public uint Marks;
+    public int Turn;
     public int Size = 1;
 }
 

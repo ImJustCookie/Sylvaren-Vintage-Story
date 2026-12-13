@@ -12,6 +12,7 @@ public sealed class Circle
 {
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
+    readonly byte[] turns = new byte[Layout.Places];
     readonly SortedSet<(int A, int B)> lines = [];
     readonly List<Anchor> anchors = [];
 
@@ -35,7 +36,15 @@ public sealed class Circle
 
     public Figure FigureAt(int place) => figures[place];
 
-    public void SetFigure(int place, Figure figure) => figures[place] = figure;
+    public Figure WrittenAt(int place) => figures[place].Turned(-turns[place]);
+
+    public int TurnAt(int place) => turns[place];
+
+    public void SetFigure(int place, Figure figure, int turn = 0)
+    {
+        figures[place] = figure;
+        turns[place] = (byte)((turn % Figure.RingDots + Figure.RingDots) % Figure.RingDots);
+    }
 
     public int SizeAt(int place) => sizes[place];
 
@@ -104,6 +113,7 @@ public sealed class Circle
         }
         writer.Write((byte)Math.Min(Casts, byte.MaxValue));
         writer.Write(Armed);
+        writer.Write(turns);
         return stream.ToArray();
     }
 
@@ -138,6 +148,12 @@ public sealed class Circle
             if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
             circle.Casts = reader.ReadByte();
             circle.Armed = reader.ReadBoolean();
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
+            for (int place = 0; place < Layout.Places; place++)
+            {
+                circle.turns[place] = reader.ReadByte();
+                if (circle.turns[place] >= Figure.RingDots) return new Circle();
+            }
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {

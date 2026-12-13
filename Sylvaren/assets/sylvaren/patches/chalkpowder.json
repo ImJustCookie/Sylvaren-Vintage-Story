@@ -1,0 +1,8 @@
+[
+    {
+        op: "replace",
+        path: "/grindingPropsByType/*-chalk/groundStack/code",
+        value: "sylvaren:chalkpowder",
+        file: "game:itemtypes/resource/stone.json"
+    }
+]

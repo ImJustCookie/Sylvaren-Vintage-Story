@@ -90,6 +90,7 @@ public sealed class Focus
             return;
         }
         circle.Burn(casting.Burnt);
+        Book.SpellBook.Solve(player, casting.Spell!, casting.Variant!, script);
         if (circle.Circle.Trigger == Trigger.Now)
         {
             Release.Cast(api, circle, player);

@@ -33,13 +33,14 @@ public class SylvarenModSystem : ModSystem
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>();
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         _ = new FocusClient(api);
         _ = new Familiar.PerchClient(api);
+        _ = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
         api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
     }
@@ -52,7 +53,7 @@ public class SylvarenModSystem : ModSystem
             LoadSpells(api);
         };
         var focus = new Focus(api, this);
-        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle);
+        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
         ChalkCommands.Register(api);

@@ -1,0 +1,68 @@
+{
+    code: "chalkmold",
+    class: "sylvaren.ChalkMold",
+    entityClassByType: { "*-empty": "sylvaren.ChalkMold", "*-wet": "Transient" },
+    variantgroups: [
+        { code: "color", states: ["blue", "fire", "black", "brown", "cream", "earthyorange", "gray", "orange", "red", "tan"] },
+        { code: "type", states: ["empty", "wet", "dry"] }
+    ],
+    shapeByType: {
+        "*-empty": { base: "sylvaren:block/chalkmold", ignoreElements: ["Fill"] },
+        "*": { base: "sylvaren:block/chalkmold" }
+    },
+    texturesByType: {
+        "*-dry": {
+            other: { base: "game:block/clay/hardened/{color}" },
+            floor: { base: "game:block/clay/hardened/{color}" },
+            fill: { base: "sylvaren:item/chalkstick" }
+        },
+        "*": {
+            other: { base: "game:block/clay/hardened/{color}" },
+            floor: { base: "game:block/clay/hardened/{color}" },
+            fill: { base: "sylvaren:block/liquid/chalkpaste" }
+        }
+    },
+    attributes: {
+        handbook: { groupBy: ["chalkmold-*-empty"] },
+        transientPropsByType: {
+            "*-wet": {
+                convertFrom: "chalkmold-{color}-wet",
+                convertTo: "chalkmold-{color}-dry",
+                inGameHours: 2
+            }
+        }
+    },
+    dropsByType: {
+        "*-dry": [
+            { type: "block", code: "sylvaren:chalkmold-{color}-empty" },
+            { type: "item", code: "sylvaren:chalkstick", quantity: { avg: 8 } }
+        ],
+        "*": [{ type: "block", code: "sylvaren:chalkmold-{color}-empty" }]
+    },
+    blockmaterial: "Ceramic",
+    creativeinventory: { "general": ["*-empty"], "construction": ["*-empty"] },
+    replaceable: 700,
+    resistance: 2,
+    maxStackSize: 8,
+    lightAbsorption: 0,
+    sounds: { walk: "game:walk/stone" },
+    collisionbox: { x1: 0.1875, y1: 0, z1: 0.0625, x2: 0.75, y2: 0.125, z2: 0.875 },
+    selectionbox: { x1: 0.1875, y1: 0, z1: 0.0625, x2: 0.75, y2: 0.125, z2: 0.875 },
+    sideopaque: { all: false },
+    sidesolid: { all: false },
+    guiTransform: {
+        rotation: { x: -22.5937, y: -45.2968, z: 0 },
+        origin: { x: 0.47, y: 0.06, z: 0.47 },
+        scale: 1.6
+    },
+    tpHandTransform: {
+        translation: { x: -0.75, y: -0.6, z: -1.05 },
+        rotation: { x: -64, y: -81, z: -1 },
+        scale: 0.75
+    },
+    groundTransform: {
+        rotation: { x: 0, y: -45, z: 0 },
+        origin: { x: 0.47, y: 0, z: 0.47 },
+        scale: 2.2
+    }
+}

@@ -5,8 +5,7 @@
     behaviors: [
         { name: "GroundStorable", properties: { layout: "Messy12", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } }
     ],
-    shape: { base: "game:item/resource/crushed/normal" },
-    texture: { base: "sylvaren:item/chalkpowder" },
+    shape: { base: "sylvaren:item/chalkpowder" },
     attributes: {
         displaycaseable: true,
         shelvable: true,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cairo;
+using Sylvaren.Core.Book;
 using Sylvaren.Core.Runes;
 using Sylvaren.FloorCircle;
 
@@ -8,7 +9,9 @@ namespace Sylvaren.Book;
 
 public sealed record ContentsLine(string Name, string Folio, bool Selected);
 
-public sealed record SpellPage(string Name, string Riddle, IReadOnlyList<(string Code, Figure Figure)> Runes, bool Solved, string Note, int? Caret);
+public sealed record BookText(string Spells, string Runes, string Notes, string NoNotes);
+
+public sealed record SpellPage(string Name, Riddle Riddle, IReadOnlyList<(string Code, Figure Figure)> Runes, bool Solved, string Note, int? Caret);
 
 public readonly record struct Area(double X, double Y, double W, double H)
 {
@@ -21,9 +24,10 @@ public static class BookPainter
     public const double Width = 888, Top = 58, Height = Top + 632;
     public const int Rows = 10;
     const double Grain = 2, LeftX = 70, LeftW = 304, RightX = 490, RightW = 334, ListY = Top + 120, Row = 44;
-    const double RuneSize = 52, RuneRow = RuneSize + 36, NotesY = Top + 452, NoteLine = 22;
-    const string Title = "Almendra", Body = "Lora";
+    const double RuneSize = 52, RuneRow = RuneSize + 36, NotesY = Top + 452, NoteLine = 22, RiddleLine = 28;
 
+    public static readonly Area RunesRibbon = new(Width - 400, 0, 112, 72), SpellsRibbon = new(Width - 276, 0, 112, 72),
+        Move = new(Width - 132, 14, 44, 44), Close = new(Width - 84, 14, 44, 44);
     public static readonly Area Back = new(50, Top + 570, 52, 30), Next = new(Width - 102, Top + 570, 52, 30), Notes = new(RightX - 10, NotesY - 6, RightW + 20, 122);
 
     static readonly Ink.Colour inkColour = new(0x2a / 255.0, 0x1e / 255.0, 0x28 / 255.0), accent = new(0x7a / 255.0, 0x3e / 255.0, 0x6e / 255.0),
@@ -32,39 +36,51 @@ public static class BookPainter
 
     public static Area RowArea(int row) => new(LeftX - 10, ListY + row * Row, LeftW + 20, Row);
 
-    public static void Draw(Context ctx, BookArt art, string spells, string notes, string noNotes, IReadOnlyList<ContentsLine> contents, SpellPage page, bool back, bool next)
+    // page null: the runes tab
+    public static void Draw(Context ctx, BookArt art, BookText text, IReadOnlyList<ContentsLine> contents, SpellPage? page, bool back, bool next)
     {
-        Blit(ctx, art.Ribbon, Width - 200, 0);
-        Text(ctx, spells, Width - 200 + art.Ribbon.Width, 27, Body, 16, label, 1, align: 0.5);
+        Ribbon(ctx, art, art.RunesRibbon, RunesRibbon, text.Runes, page == null);
+        Ribbon(ctx, art, art.Ribbon, SpellsRibbon, text.Spells, page != null);
+        Mark(ctx, art.SmallRibbon, art.Move, Move);
+        Mark(ctx, art.SmallRibbon, art.Close, Close);
         Blit(ctx, art.Book, 0, Top);
-
-        Heading(ctx, spells, LeftX, Top + 50, 30);
+        Heading(ctx, art.TitleFont, page == null ? text.Runes : text.Spells, LeftX, Top + 50);
         Blit(ctx, art.Vine, LeftX, Top + 94);
-        for (int i = 0; i < contents.Count; i++) ContentsRow(ctx, contents[i], RowArea(i));
+        if (page == null) return;
+        for (int i = 0; i < contents.Count; i++) ContentsRow(ctx, art.BodyFont, contents[i], RowArea(i));
 
-        Heading(ctx, page.Name, RightX, Top + 50, 30);
+        Heading(ctx, art.TitleFont, page.Name, RightX, Top + 50);
         Blit(ctx, art.Vine, RightX, Top + 94);
         Blit(ctx, page.Solved ? art.Seal : art.Imprint, RightX + RightW - 40, Top + 44);
-        double riddleEnd = Riddle(ctx, page.Riddle, Top + 130);
-        if (page.Solved) Runes(ctx, page.Runes, riddleEnd + 40);
+        double riddleEnd = Riddle(ctx, art, page.Riddle, Top + 130);
+        if (page.Solved) Runes(ctx, art.BodyFont, page.Runes, riddleEnd + 40);
 
-        Heading(ctx, notes, RightX, NotesY, 20);
-        if (page.Note.Length == 0 && page.Caret == null) Text(ctx, noNotes, RightX, NotesY + 28, Body, 16, inkColour, 0.35, italic: true);
-        else Note(ctx, page.Note, page.Caret);
+        Heading(ctx, art.BodyFont, text.Notes, RightX, NotesY);
+        if (page.Note.Length == 0 && page.Caret == null) Text(ctx, art.BodyFont, text.NoNotes, RightX, NotesY + 28, inkColour, 0.35);
+        else Note(ctx, art.BodyFont, page.Note, page.Caret);
 
         if (back) Blit(ctx, art.Back, Back.X + 10, Back.Y + 10);
         if (next) Blit(ctx, art.Next, Next.X + 10, Next.Y + 10);
     }
 
-    public static int NoteLines(string text)
+    public static int NoteLines(PixelFont font, string text) => Lines(font, text, _ => RightW).Count;
+
+    // the open tab stands taller, the other sinks behind the book
+    static void Ribbon(Context ctx, BookArt art, ImageSurface image, Area at, string text, bool open)
     {
-        using var surface = new ImageSurface(Format.Argb32, 1, 1);
-        using var ctx = new Context(surface);
-        Font(ctx, Body, 16, italic: true);
-        return Lines(ctx, text, _ => RightW).Count;
+        double sunk = open ? 0 : 12;
+        Blit(ctx, image, at.X, at.Y + sunk);
+        Text(ctx, art.BodyFont, text, at.X + at.W / 2, 22 + sunk, label, open ? 1 : 0.7, align: 0.5);
     }
 
-    static void ContentsRow(Context ctx, ContentsLine line, Area row)
+    static void Mark(Context ctx, ImageSurface ribbon, ImageSurface mark, Area at)
+    {
+        Blit(ctx, ribbon, at.X, at.Y);
+        double x = at.X + (at.W - mark.Width * Grain) / 2, y = at.Y + 26 - mark.Height * Grain / 2;
+        Blit(ctx, mark, Math.Round(x / Grain) * Grain, Math.Round(y / Grain) * Grain);
+    }
+
+    static void ContentsRow(Context ctx, PixelFont font, ContentsLine line, Area row)
     {
         if (line.Selected)
         {
@@ -73,44 +89,69 @@ public static class BookPainter
             ctx.Fill();
         }
         double y = row.Y + 10;
-        double name = line.Selected
-            ? Initial(ctx, line.Name, LeftX, y, Body, 20)
-            : Text(ctx, line.Name, LeftX, y, Body, 20, inkColour, Muted);
-        double folio = Text(ctx, line.Folio, LeftX + LeftW, y, Body, 18, inkColour, line.Selected ? 1 : Muted, italic: true, align: 1);
+        double name = line.Selected ? Initial(ctx, font, line.Name, LeftX, y) : Text(ctx, font, line.Name, LeftX, y, inkColour, Muted);
+        double folio = Text(ctx, font, line.Folio, LeftX + LeftW, y, inkColour, line.Selected ? 1 : Muted, align: 1);
         Ink.Use(ctx, inkColour, 0.3);
         for (double x = LeftX + name + 10; x < LeftX + LeftW - folio - 8; x += 8) ctx.Rectangle(x, row.Y + 28, Grain, Grain);
         ctx.Fill();
     }
 
-    static void Heading(Context ctx, string text, double x, double y, double size)
-    {
-        if (text.Length == 0) return;
-        double initial = Text(ctx, text[..1], x, y, Title, size, accent, 1, bold: true);
-        Text(ctx, text[1..], x + initial, y, Title, size, inkColour, 1);
-    }
+    static void Heading(Context ctx, PixelFont font, string text, double x, double y) => Initial(ctx, font, text, x, y);
 
-    static double Initial(Context ctx, string text, double x, double y, string face, double size)
+    static double Initial(Context ctx, PixelFont font, string text, double x, double y)
     {
         if (text.Length == 0) return 0;
-        double initial = Text(ctx, text[..1], x, y, face, size, accent, 1, bold: true);
-        return initial + Text(ctx, text[1..], x + initial, y, face, size, inkColour, 1);
+        double initial = Text(ctx, font, text[..1], x, y, accent, 1);
+        return initial + Text(ctx, font, text[1..], x + initial, y, inkColour, 1);
     }
 
-    // the big initial sits beside the first two lines; returns where the riddle ends
-    static double Riddle(Context ctx, string riddle, double y)
+    // the big initial sits beside the first two lines, the words to translate are washed; returns where the riddle ends
+    static double Riddle(Context ctx, BookArt art, Riddle riddle, double y)
     {
-        if (riddle.Length == 0) return y;
-        double cap = Text(ctx, riddle[..1], RightX, y - 10, Title, 56, accent, 1, bold: true) + 8;
-        Font(ctx, Body, 20, italic: true);
-        string rest = riddle[1..];
-        var lines = Lines(ctx, rest, i => RightW - (i < 2 ? cap : 0));
+        var font = art.BodyFont;
+        string text = riddle.Text;
+        if (text.Length == 0) return y;
+        double cap = Text(ctx, art.TitleFont, text[..1], RightX, y - 6, accent, 1, scale: 2) + 8;
+        var lines = Lines(font, text, i => RightW - (i < 2 ? cap : 0), 1);
         for (int i = 0; i < lines.Count; i++)
-            Text(ctx, rest[lines[i].Start..lines[i].End], RightX + (i < 2 ? cap : 0), y + i * 28, Body, 20, inkColour, 0.9, italic: true);
-        return y + Math.Max(2, lines.Count) * 28;
+        {
+            double x = RightX + (i < 2 ? cap : 0), top = y + i * RiddleLine;
+            int at = lines[i].Start;
+            while (at < lines[i].End)
+            {
+                var word = Word(riddle, at);
+                int end = Math.Min(lines[i].End, word?.End ?? NextWord(riddle, at));
+                string piece = text[at..end];
+                if (word != null)
+                {
+                    ctx.Rectangle(x - 2, top - 1, font.Width(piece) + 4, 26);
+                    Ink.Use(ctx, accent, 0.18);
+                    ctx.Fill();
+                }
+                x += Text(ctx, font, piece, x, top, word != null ? accent : inkColour, word != null ? 1 : 0.9);
+                at = end;
+            }
+        }
+        return y + Math.Max(2, lines.Count) * RiddleLine;
+    }
+
+    static (int Start, int End)? Word(Riddle riddle, int at)
+    {
+        foreach (var word in riddle.Words)
+            if (at >= word.Start && at < word.End) return word;
+        return null;
+    }
+
+    static int NextWord(Riddle riddle, int at)
+    {
+        int next = riddle.Text.Length;
+        foreach (var word in riddle.Words)
+            if (word.Start > at) next = Math.Min(next, word.Start);
+        return next;
     }
 
     // rows of four, centred
-    static void Runes(Context ctx, IReadOnlyList<(string Code, Figure Figure)> runes, double y)
+    static void Runes(Context ctx, PixelFont font, IReadOnlyList<(string Code, Figure Figure)> runes, double y)
     {
         double cell = RightW / 4;
         for (int i = 0; i < runes.Count; i++)
@@ -130,32 +171,29 @@ public static class BookPainter
                 c.Mask(drawn);
             });
             ctx.Restore();
-            Text(ctx, runes[i].Code, cx, top + RuneSize + 6, Body, 16, accent, 1, italic: true, align: 0.5);
+            Text(ctx, font, runes[i].Code, cx, top + RuneSize + 4, accent, 1, align: 0.5);
         }
     }
 
-    static void Note(Context ctx, string text, int? caret)
+    static void Note(Context ctx, PixelFont font, string text, int? caret)
     {
-        Font(ctx, Body, 16, italic: true);
-        var lines = Lines(ctx, text, _ => RightW);
+        var lines = Lines(font, text, _ => RightW);
         double top = NotesY + 28;
         for (int i = 0; i < lines.Count; i++)
-            Text(ctx, text[lines[i].Start..lines[i].End], RightX, top + i * NoteLine, Body, 16, inkColour, 0.8, italic: true);
+            Text(ctx, font, text[lines[i].Start..lines[i].End], RightX, top + i * NoteLine, inkColour, 0.8);
         if (caret is not int at) return;
         int line = lines.FindIndex(l => at >= l.Start && at <= l.End);
         if (line < 0) line = lines.Count - 1;
-        Font(ctx, Body, 16, italic: true);
-        double x = RightX + ctx.TextExtents(text[lines[line].Start..at]).XAdvance;
-        ctx.Rectangle(Math.Round(x), top + line * NoteLine + 2, Grain, 18);
+        double x = RightX + font.Width(text[lines[line].Start..at]);
+        ctx.Rectangle(Math.Round(x / Grain) * Grain, top + line * NoteLine, Grain, 20);
         Ink.Use(ctx, inkColour, 0.8);
         ctx.Fill();
     }
 
     // where each line starts and ends in the text, broken at spaces and newlines to fit
-    static List<(int Start, int End)> Lines(Context ctx, string text, Func<int, double> width)
+    static List<(int Start, int End)> Lines(PixelFont font, string text, Func<int, double> width, int start = 0)
     {
         var lines = new List<(int Start, int End)>();
-        int start = 0;
         while (true)
         {
             int end = start;
@@ -163,7 +201,7 @@ public static class BookPainter
             {
                 int next = text.IndexOfAny([' ', '\n'], end + 1);
                 if (next < 0) next = text.Length;
-                if (end > start && ctx.TextExtents(text[start..next]).XAdvance > width(lines.Count)) break;
+                if (end > start && font.Width(text[start..next]) > width(lines.Count)) break;
                 end = next;
             }
             lines.Add((start, end));
@@ -172,21 +210,12 @@ public static class BookPainter
         }
     }
 
-    static void Font(Context ctx, string face, double size, bool italic = false, bool bold = false)
-    {
-        ctx.SelectFontFace(face, italic ? FontSlant.Italic : FontSlant.Normal, bold ? FontWeight.Bold : FontWeight.Normal);
-        ctx.SetFontSize(size);
-    }
-
     // y is the top of the line; align 0 left, 0.5 centre, 1 right; returns the width
-    static double Text(Context ctx, string text, double x, double y, string face, double size, Ink.Colour colour, double alpha,
-        bool italic = false, bool bold = false, double align = 0)
+    static double Text(Context ctx, PixelFont font, string text, double x, double y, Ink.Colour colour, double alpha, double align = 0, double scale = 1)
     {
-        Font(ctx, face, size, italic, bold);
-        double width = ctx.TextExtents(text).XAdvance;
-        ctx.MoveTo(x - width * align, y + ctx.FontExtents.Ascent);
+        double width = font.Width(text, scale);
         Ink.Use(ctx, colour, alpha);
-        ctx.ShowText(text);
+        font.Draw(ctx, text, Math.Round((x - width * align) / Grain) * Grain, y, scale);
         return width;
     }
 

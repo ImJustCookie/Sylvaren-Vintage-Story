@@ -16,7 +16,11 @@ public sealed class GuiDialogSpellBook : GuiDialog
     readonly ElementBounds bookBounds;
     readonly Dictionary<string, string> sent = [];
     int selected;
-    bool writing;
+    bool writing, runesOpen;
+    (int X, int Y)? dragFrom;
+
+    // the last three are placeholders until those spells exist
+    static readonly string[] pages = [.. Spell.All.Select(spell => spell.Code), "stillwater", "whisperofstone", "moonward"];
 
     public override string? ToggleKeyCombinationCode => null;
 
@@ -29,13 +33,13 @@ public sealed class GuiDialogSpellBook : GuiDialog
         bookBounds = ElementBounds.Fixed(0, 0, BookPainter.Width, BookPainter.Height);
         dialog.WithChild(bookBounds);
         SingleComposer = capi.Gui.CreateCompo("sylvaren-spellbook", dialog).AddDynamicCustomDraw(bookBounds, Draw, "book").Compose();
-        note.Set(Stored(Spell));
+        note.Set(Stored(Code));
     }
 
-    Spell Spell => Spell.All[selected];
+    string Code => pages[selected];
 
     // the server's copy may not be back yet
-    string Stored(Spell spell) => sent.TryGetValue(spell.Code, out var text) ? text : SpellBook.NoteOf(SpellBook.Of(capi.World.Player.Entity), spell.Code);
+    string Stored(string code) => sent.TryGetValue(code, out var text) ? text : SpellBook.NoteOf(SpellBook.Of(capi.World.Player.Entity), code);
 
     void Draw(Context ctx, ImageSurface surface, ElementBounds bounds)
     {
@@ -43,15 +47,15 @@ public sealed class GuiDialogSpellBook : GuiDialog
         ctx.Scale(scale, scale);
         var book = SpellBook.Of(capi.World.Player.Entity);
         int first = selected / BookPainter.Rows * BookPainter.Rows;
-        var contents = Spell.All.Skip(first).Take(BookPainter.Rows)
-            .Select((spell, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + spell.Code), Folio.Of(first + i), first + i == selected)).ToList();
-        var runes = SpellBook.Solved(book, Spell.Code)
+        var contents = pages.Skip(first).Take(BookPainter.Rows)
+            .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.Of(first + i), first + i == selected)).ToList();
+        var runes = SpellBook.Solved(book, Code)
             .Select(code => (code, figure: SpellBook.FigureOf(book, code)))
             .Where(r => r.figure != null).Select(r => (r.code, r.figure!.Value)).ToList();
-        var page = new SpellPage(Lang.Get("sylvaren:spell-" + Spell.Code), Lang.Get("sylvaren:riddle-" + Spell.Code), runes, runes.Count > 0,
+        var page = new SpellPage(Lang.Get("sylvaren:spell-" + Code), Riddle.Parse(Lang.Get("sylvaren:riddle-" + Code)), runes, runes.Count > 0,
             note.Text, writing ? note.Caret : null);
-        BookPainter.Draw(ctx, art, Lang.Get("sylvaren:book-spells"), Lang.Get("sylvaren:book-notes"), Lang.Get("sylvaren:book-notes-empty"),
-            contents, page, selected > 0, selected < Spell.All.Count - 1);
+        var text = new BookText(Lang.Get("sylvaren:book-spells"), Lang.Get("sylvaren:book-runes"), Lang.Get("sylvaren:book-notes"), Lang.Get("sylvaren:book-notes-empty"));
+        BookPainter.Draw(ctx, art, text, contents, runesOpen ? null : page, selected > 0, selected < pages.Length - 1);
     }
 
     void Redraw() => SingleComposer.GetCustomDraw("book").Redraw();
@@ -60,14 +64,14 @@ public sealed class GuiDialogSpellBook : GuiDialog
     {
         Save();
         selected = spell;
-        note.Set(Stored(Spell));
+        note.Set(Stored(Code));
     }
 
     void Save()
     {
-        if (note.Text == Stored(Spell)) return;
-        sent[Spell.Code] = note.Text;
-        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new BookNote { Spell = Spell.Code, Text = note.Text });
+        if (note.Text == Stored(Code)) return;
+        sent[Code] = note.Text;
+        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new BookNote { Spell = Code, Text = note.Text });
     }
 
     public override void OnMouseDown(MouseEvent args)
@@ -79,13 +83,52 @@ public sealed class GuiDialogSpellBook : GuiDialog
         }
         args.Handled = true;
         double scale = bookBounds.InnerWidth / BookPainter.Width, x = (args.X - bookBounds.absX) / scale, y = (args.Y - bookBounds.absY) / scale;
-        writing = BookPainter.Notes.Contains(x, y);
+        writing = !runesOpen && BookPainter.Notes.Contains(x, y);
+        if (BookPainter.Close.Contains(x, y))
+        {
+            TryClose();
+            return;
+        }
+        if (BookPainter.Move.Contains(x, y)) dragFrom = (args.X, args.Y);
+        else if (BookPainter.SpellsRibbon.Contains(x, y)) runesOpen = false;
+        else if (BookPainter.RunesRibbon.Contains(x, y)) runesOpen = true;
+        else if (!runesOpen) Turn(x, y);
+        Redraw();
+    }
+
+    void Turn(double x, double y)
+    {
         int first = selected / BookPainter.Rows * BookPainter.Rows;
         int row = Enumerable.Range(0, BookPainter.Rows).FirstOrDefault(r => BookPainter.RowArea(r).Contains(x, y), -1);
-        if (row >= 0 && first + row < Spell.All.Count) Select(first + row);
+        if (row >= 0 && first + row < pages.Length) Select(first + row);
         else if (BookPainter.Back.Contains(x, y) && selected > 0) Select(selected - 1);
-        else if (BookPainter.Next.Contains(x, y) && selected < Spell.All.Count - 1) Select(selected + 1);
-        Redraw();
+        else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) Select(selected + 1);
+    }
+
+    public override void OnMouseMove(MouseEvent args)
+    {
+        if (dragFrom is not var (fromX, fromY))
+        {
+            base.OnMouseMove(args);
+            return;
+        }
+        var bounds = SingleComposer.Bounds;
+        bounds.fixedOffsetX += (args.X - fromX) / RuntimeEnv.GUIScale;
+        bounds.fixedOffsetY += (args.Y - fromY) / RuntimeEnv.GUIScale;
+        bounds.CalcWorldBounds();
+        dragFrom = (args.X, args.Y);
+        args.Handled = true;
+    }
+
+    public override void OnMouseUp(MouseEvent args)
+    {
+        if (dragFrom == null)
+        {
+            base.OnMouseUp(args);
+            return;
+        }
+        dragFrom = null;
+        args.Handled = true;
     }
 
     public override void OnKeyDown(KeyEvent args)
@@ -115,7 +158,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
     {
         var (text, caret) = (note.Text, note.Caret);
         edit();
-        if (BookPainter.NoteLines(note.Text) > Note.MaxLines) note.Set(text, caret);
+        if (BookPainter.NoteLines(art.BodyFont, note.Text) > Note.MaxLines) note.Set(text, caret);
         Redraw();
     }
 

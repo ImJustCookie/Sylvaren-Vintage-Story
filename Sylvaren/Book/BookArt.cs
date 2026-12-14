@@ -8,12 +8,17 @@ namespace Sylvaren.Book;
 
 public sealed class BookArt : IDisposable
 {
-    public readonly ImageSurface Book, Ribbon, Vine, Seal, Imprint, Back, Next;
+    public readonly ImageSurface Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close, Vine, Seal, Imprint, Back, Next;
+    public readonly PixelFont TitleFont, BodyFont;
 
     public BookArt(ICoreClientAPI capi)
     {
-        ImageSurface Load(string name) => Premultiplied(GuiElement.getImageSurfaceFromAsset(capi, new AssetLocation("sylvaren", "textures/gui/book/" + name + ".png")));
-        (Book, Ribbon, Vine, Seal, Imprint, Back, Next) = (Load("book"), Load("ribbon"), Load("vine"), Load("seal"), Load("seal-imprint"), Load("arrow-back"), Load("arrow-next"));
+        static AssetLocation At(string file) => new("sylvaren", "textures/gui/book/" + file);
+        ImageSurface Load(string name) => Premultiplied(GuiElement.getImageSurfaceFromAsset(capi, At(name + ".png")));
+        PixelFont Font(string name) => new(Load(name), capi.Assets.Get(At(name + ".json")).ToText());
+        (Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close) = (Load("book"), Load("ribbon"), Load("ribbon-runes"), Load("ribbon-small"), Load("icon-move"), Load("icon-close"));
+        (Vine, Seal, Imprint, Back, Next) = (Load("vine"), Load("seal"), Load("seal-imprint"), Load("arrow-back"), Load("arrow-next"));
+        (TitleFont, BodyFont) = (Font("font-title"), Font("font-body"));
     }
 
     // the game hands pngs over with straight alpha, cairo blends premultiplied; a channel above its alpha can only be straight
@@ -35,6 +40,8 @@ public sealed class BookArt : IDisposable
 
     public void Dispose()
     {
-        foreach (var image in new[] { Book, Ribbon, Vine, Seal, Imprint, Back, Next }) image.Dispose();
+        foreach (var image in new[] { Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close, Vine, Seal, Imprint, Back, Next }) image.Dispose();
+        TitleFont.Dispose();
+        BodyFont.Dispose();
     }
 }

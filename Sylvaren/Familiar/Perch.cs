@@ -27,12 +27,12 @@ public static class Perch
         var api = (ICoreServerAPI)entity.Api;
         if (Form(entity) is { } form)
         {
-            Summon.Call(api, player, form, Spot(api, entity, toggle) ?? entity.Pos.XYZ);
+            Summon.Recall(api, player, form, Spot(api, entity, toggle) ?? entity.Pos.XYZ);
             return;
         }
         if (Summon.Of(api, entity) is not { Alive: true } familiar || familiar.EntityId != toggle.Familiar || entity.Pos.DistanceTo(familiar.Pos) > SylvarenConfig.ReachOf(api.World)) return;
         entity.WatchedAttributes.SetString(Key, familiar.Code.EndVariant());
-        familiar.Die(EnumDespawnReason.Removed);
+        Summon.Dismiss(familiar, entity);
     }
 
     static Vec3d? Spot(ICoreServerAPI api, EntityPlayer player, PerchToggle toggle)

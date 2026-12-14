@@ -28,6 +28,9 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
         return variants;
     }
 
+    // the runes of this spell among those, in the spell's own order
+    public IReadOnlyList<string> InOrder(IEnumerable<string> runes) => Slots.SelectMany(slot => slot).Where(runes.Contains).Distinct().ToList();
+
     public IReadOnlyList<string>? VariantOf(IEnumerable<string> written)
     {
         var sorted = written.Order().ToList();

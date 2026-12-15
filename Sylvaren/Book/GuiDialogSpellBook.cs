@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Sylvaren.Core.Book;
+using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
 using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
 
 namespace Sylvaren.Book;
 
@@ -14,9 +16,10 @@ public sealed class GuiDialogSpellBook : GuiDialog
     readonly BookArt art;
     readonly PageText note = new();
     readonly ElementBounds bookBounds;
-    readonly Dictionary<string, string> sent = [];
-    int selected;
-    bool writing, runesOpen;
+    readonly Dictionary<(string Rune, string Spell), string> sent = [];
+    int selected, spread;
+    string? rune;
+    bool writing, runesOpen, fromSpell;
     (int X, int Y)? dragFrom;
 
     // the last three are placeholders until those spells exist
@@ -33,45 +36,75 @@ public sealed class GuiDialogSpellBook : GuiDialog
         bookBounds = ElementBounds.Fixed(0, 0, BookPainter.Width, BookPainter.Height);
         dialog.WithChild(bookBounds);
         SingleComposer = capi.Gui.CreateCompo("sylvaren-spellbook", dialog).AddDynamicCustomDraw(bookBounds, Draw, "book").Compose();
-        note.Set(Stored(Code));
+        note.Set(Stored(("", Code)));
     }
 
     string Code => pages[selected];
 
+    ITreeAttribute? Book => SpellBook.Of(capi.World.Player.Entity);
+
+    // whose notes are open: a rune's or a spell's, none on the list of runes
+    (string Rune, string Spell)? Target => runesOpen ? (rune == null ? null : (rune, "")) : ("", Code);
+
     // the server's copy may not be back yet
-    string Stored(string code) => sent.TryGetValue(code, out var text) ? text : SpellBook.NoteOf(SpellBook.Of(capi.World.Player.Entity), code);
+    string Stored((string Rune, string Spell) at) => sent.TryGetValue(at, out var text) ? text
+        : at.Rune.Length > 0 ? SpellBook.RuneNoteOf(Book, at.Rune) : SpellBook.NoteOf(Book, at.Spell);
+
+    List<(string Code, Figure Figure)> Figures(IEnumerable<string> codes) =>
+        [.. codes.Select(code => (code, figure: SpellBook.FigureOf(Book, code))).Where(r => r.figure != null).Select(r => (r.code, r.figure!.Value))];
+
+    List<(string Code, Figure Figure)> SpellRunes() => Figures(SpellBook.Solved(Book, Code));
+
+    Riddle SpellRiddle() => Riddle.Parse(Lang.Get("sylvaren:riddle-" + Code));
+
+    List<string> SpellsWith(string code) => [.. Spell.All.Where(spell => SpellBook.Solved(Book, spell.Code).Contains(code)).Select(spell => spell.Code)];
 
     void Draw(Context ctx, ImageSurface surface, ElementBounds bounds)
     {
         double scale = bounds.InnerWidth / BookPainter.Width;
         ctx.Scale(scale, scale);
-        var book = SpellBook.Of(capi.World.Player.Entity);
-        int first = selected / BookPainter.Rows * BookPainter.Rows;
-        var contents = pages.Skip(first).Take(BookPainter.Rows)
-            .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.Of(first + i), first + i == selected)).ToList();
-        var runes = SpellBook.Solved(book, Code)
-            .Select(code => (code, figure: SpellBook.FigureOf(book, code)))
-            .Where(r => r.figure != null).Select(r => (r.code, r.figure!.Value)).ToList();
-        var page = new SpellPage(Lang.Get("sylvaren:spell-" + Code), Riddle.Parse(Lang.Get("sylvaren:riddle-" + Code)), runes, runes.Count > 0,
-            note.Text, writing ? note.Caret : null);
-        var text = new BookText(Lang.Get("sylvaren:book-spells"), Lang.Get("sylvaren:book-runes"), Lang.Get("sylvaren:book-notes"), Lang.Get("sylvaren:book-notes-empty"));
-        BookPainter.Draw(ctx, art, text, contents, runesOpen ? null : page, selected > 0, selected < pages.Length - 1);
+        var text = new BookText(Lang.Get("sylvaren:book-spells"), Lang.Get("sylvaren:book-runes"), Lang.Get("sylvaren:book-notes"),
+            Lang.Get("sylvaren:book-notes-empty"), Lang.Get("sylvaren:book-runes-empty"), Lang.Get("sylvaren:book-present-in"));
+        int? caret = writing ? note.Caret : null;
+        if (!runesOpen)
+        {
+            int first = selected / BookPainter.Rows * BookPainter.Rows;
+            var contents = pages.Skip(first).Take(BookPainter.Rows)
+                .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.Of(first + i), first + i == selected)).ToList();
+            var runes = SpellRunes();
+            BookPainter.Frame(ctx, art, text, false, selected > 0, selected < pages.Length - 1);
+            BookPainter.Spells(ctx, art, text, contents, new SpellPage(Lang.Get("sylvaren:spell-" + Code), SpellRiddle(), runes, runes.Count > 0, note.Text, caret));
+        }
+        else if (rune != null && SpellBook.FigureOf(Book, rune) is { } figure)
+        {
+            BookPainter.Frame(ctx, art, text, true, true, false);
+            var spells = SpellsWith(rune).Select(code => Lang.Get("sylvaren:spell-" + code)).ToList();
+            BookPainter.Rune(ctx, art, text, new RunePage(rune, figure, spells, note.Text, caret));
+        }
+        else
+        {
+            var known = Figures(SpellBook.Known(Book));
+            BookPainter.Frame(ctx, art, text, true, spread > 0, (spread + 1) * BookPainter.PerSpread < known.Count);
+            BookPainter.RuneList(ctx, art, text, [.. known.Skip(spread * BookPainter.PerSpread).Take(BookPainter.PerSpread)]);
+        }
     }
 
     void Redraw() => SingleComposer.GetCustomDraw("book").Redraw();
 
-    void Select(int spell)
+    // every move between pages keeps the note being written
+    void Go(Action move)
     {
         Save();
-        selected = spell;
-        note.Set(Stored(Code));
+        move();
+        writing = false;
+        note.Set(Target is { } at ? Stored(at) : "");
     }
 
     void Save()
     {
-        if (note.Text == Stored(Code)) return;
-        sent[Code] = note.Text;
-        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new BookNote { Spell = Code, Text = note.Text });
+        if (Target is not { } at || note.Text == Stored(at)) return;
+        sent[at] = note.Text;
+        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new BookNote { Rune = at.Rune, Spell = at.Spell, Text = note.Text });
     }
 
     public override void OnMouseDown(MouseEvent args)
@@ -83,26 +116,48 @@ public sealed class GuiDialogSpellBook : GuiDialog
         }
         args.Handled = true;
         double scale = bookBounds.InnerWidth / BookPainter.Width, x = (args.X - bookBounds.absX) / scale, y = (args.Y - bookBounds.absY) / scale;
-        writing = !runesOpen && BookPainter.Notes.Contains(x, y);
+        writing = Target != null && BookPainter.Notes.Contains(x, y);
         if (BookPainter.Close.Contains(x, y))
         {
             TryClose();
             return;
         }
         if (BookPainter.Move.Contains(x, y)) dragFrom = (args.X, args.Y);
-        else if (BookPainter.SpellsRibbon.Contains(x, y)) runesOpen = false;
-        else if (BookPainter.RunesRibbon.Contains(x, y)) runesOpen = true;
-        else if (!runesOpen) Turn(x, y);
+        else if (BookPainter.SpellsRibbon.Contains(x, y)) Go(() => runesOpen = false);
+        else if (BookPainter.RunesRibbon.Contains(x, y)) Go(() => runesOpen = true);
+        else if (!runesOpen) OnSpell(x, y);
+        else if (rune != null) OnRune(x, y);
+        else OnList(x, y);
         Redraw();
     }
 
-    void Turn(double x, double y)
+    void OnSpell(double x, double y)
     {
         int first = selected / BookPainter.Rows * BookPainter.Rows;
         int row = Enumerable.Range(0, BookPainter.Rows).FirstOrDefault(r => BookPainter.RowArea(r).Contains(x, y), -1);
-        if (row >= 0 && first + row < pages.Length) Select(first + row);
-        else if (BookPainter.Back.Contains(x, y) && selected > 0) Select(selected - 1);
-        else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) Select(selected + 1);
+        var runes = SpellRunes();
+        int hit = Enumerable.Range(0, runes.Count).FirstOrDefault(i => BookPainter.RuneArea(art, SpellRiddle(), i, runes.Count).Contains(x, y), -1);
+        if (row >= 0 && first + row < pages.Length) Go(() => selected = first + row);
+        else if (hit >= 0) Go(() => (runesOpen, rune, fromSpell) = (true, runes[hit].Code, true));
+        else if (BookPainter.Back.Contains(x, y) && selected > 0) Go(() => selected--);
+        else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) Go(() => selected++);
+    }
+
+    void OnRune(double x, double y)
+    {
+        var spells = SpellsWith(rune!);
+        int hit = Enumerable.Range(0, spells.Count).FirstOrDefault(i => BookPainter.SpellArea(i).Contains(x, y), -1);
+        if (hit >= 0) Go(() => (runesOpen, selected) = (false, Array.IndexOf(pages, spells[hit])));
+        else if (BookPainter.Back.Contains(x, y)) Go(() => (runesOpen, rune) = (!fromSpell, null));
+    }
+
+    void OnList(double x, double y)
+    {
+        var known = SpellBook.Known(Book).Skip(spread * BookPainter.PerSpread).Take(BookPainter.PerSpread).ToList();
+        int hit = Enumerable.Range(0, known.Count).FirstOrDefault(i => BookPainter.CellArea(i).Contains(x, y), -1);
+        if (hit >= 0) Go(() => (rune, fromSpell) = (known[hit], false));
+        else if (BookPainter.Back.Contains(x, y) && spread > 0) spread--;
+        else if (BookPainter.Next.Contains(x, y) && (spread + 1) * BookPainter.PerSpread < SpellBook.Known(Book).Count()) spread++;
     }
 
     public override void OnMouseMove(MouseEvent args)
@@ -165,6 +220,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
     public override void OnGuiClosed()
     {
         Save();
+        writing = false;
         base.OnGuiClosed();
     }
 

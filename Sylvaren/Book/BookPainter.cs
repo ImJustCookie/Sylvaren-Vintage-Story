@@ -9,9 +9,11 @@ namespace Sylvaren.Book;
 
 public sealed record ContentsLine(string Name, string Folio, bool Selected);
 
-public sealed record BookText(string Spells, string Runes, string Notes, string NoNotes);
+public sealed record BookText(string Spells, string Runes, string Notes, string NoNotes, string NoRunes, string PresentIn);
 
 public sealed record SpellPage(string Name, Riddle Riddle, IReadOnlyList<(string Code, Figure Figure)> Runes, bool Solved, string Note, int? Caret);
+
+public sealed record RunePage(string Name, Figure Figure, IReadOnlyList<string> Spells, string Note, int? Caret);
 
 public readonly record struct Area(double X, double Y, double W, double H)
 {
@@ -25,6 +27,8 @@ public static class BookPainter
     public const int Rows = 10;
     const double Grain = 2, LeftX = 70, LeftW = 304, RightX = 490, RightW = 334, ListY = Top + 120, Row = 44;
     const double RuneSize = 52, RuneRow = RuneSize + 36, NotesY = Top + 452, NoteLine = 22, RiddleLine = 28;
+    const double CellRune = 64, CellH = 140, BigRune = 240, SpellLine = 34;
+    public const int PerSpread = 18;
 
     public static readonly Area RunesRibbon = new(Width - 400, 0, 112, 72), SpellsRibbon = new(Width - 276, 0, 112, 72),
         Move = new(Width - 132, 14, 44, 44), Close = new(Width - 84, 14, 44, 44);
@@ -36,31 +40,75 @@ public static class BookPainter
 
     public static Area RowArea(int row) => new(LeftX - 10, ListY + row * Row, LeftW + 20, Row);
 
-    // page null: the runes tab
-    public static void Draw(Context ctx, BookArt art, BookText text, IReadOnlyList<ContentsLine> contents, SpellPage? page, bool back, bool next)
+    // nine to a page, three to a row
+    public static Area CellArea(int slot)
     {
-        Ribbon(ctx, art, art.RunesRibbon, RunesRibbon, text.Runes, page == null);
-        Ribbon(ctx, art, art.Ribbon, SpellsRibbon, text.Spells, page != null);
+        bool right = slot >= PerSpread / 2;
+        double x = right ? RightX : LeftX, w = (right ? RightW : LeftW) / 3;
+        int at = slot % (PerSpread / 2);
+        return new(x + at % 3 * w, ListY + at / 3 * CellH, w, CellH);
+    }
+
+    public static Area SpellArea(int i) => new(RightX - 10, Top + 164 + i * SpellLine, RightW + 20, SpellLine);
+
+    public static Area RuneArea(BookArt art, Riddle riddle, int i, int count)
+    {
+        double cell = RightW / 4, top = RiddleEnd(art, riddle, Top + 130) + 40 + i / 4 * RuneRow;
+        int inRow = Math.Min(4, count - i / 4 * 4);
+        double cx = RightX + (RightW - inRow * cell) / 2 + (i % 4 + 0.5) * cell;
+        return new(cx - cell / 2, top, cell, RuneRow);
+    }
+
+    public static void Frame(Context ctx, BookArt art, BookText text, bool runesOpen, bool back, bool next)
+    {
+        Ribbon(ctx, art, art.RunesRibbon, RunesRibbon, text.Runes, runesOpen);
+        Ribbon(ctx, art, art.Ribbon, SpellsRibbon, text.Spells, !runesOpen);
         Mark(ctx, art.SmallRibbon, art.Move, Move);
         Mark(ctx, art.SmallRibbon, art.Close, Close);
         Blit(ctx, art.Book, 0, Top);
-        Heading(ctx, art.TitleFont, page == null ? text.Runes : text.Spells, LeftX, Top + 50);
-        Blit(ctx, art.Vine, LeftX, Top + 94);
-        if (page == null) return;
-        for (int i = 0; i < contents.Count; i++) ContentsRow(ctx, art.BodyFont, contents[i], RowArea(i));
-
-        Heading(ctx, art.TitleFont, page.Name, RightX, Top + 50);
-        Blit(ctx, art.Vine, RightX, Top + 94);
-        Blit(ctx, page.Solved ? art.Seal : art.Imprint, RightX + RightW - 40, Top + 44);
-        double riddleEnd = Riddle(ctx, art, page.Riddle, Top + 130);
-        if (page.Solved) Runes(ctx, art.BodyFont, page.Runes, riddleEnd + 40);
-
-        Heading(ctx, art.BodyFont, text.Notes, RightX, NotesY);
-        if (page.Note.Length == 0 && page.Caret == null) Text(ctx, art.BodyFont, text.NoNotes, RightX, NotesY + 28, inkColour, 0.35);
-        else Note(ctx, art.BodyFont, page.Note, page.Caret);
-
         if (back) Blit(ctx, art.Back, Back.X + 10, Back.Y + 10);
         if (next) Blit(ctx, art.Next, Next.X + 10, Next.Y + 10);
+    }
+
+    public static void Spells(Context ctx, BookArt art, BookText text, IReadOnlyList<ContentsLine> contents, SpellPage page)
+    {
+        Title(ctx, art, text.Spells, LeftX);
+        for (int i = 0; i < contents.Count; i++) ContentsRow(ctx, art.BodyFont, contents[i], RowArea(i));
+
+        Title(ctx, art, page.Name, RightX);
+        Blit(ctx, page.Solved ? art.Seal : art.Imprint, RightX + RightW - 40, Top + 44);
+        Riddle(ctx, art, page.Riddle, Top + 130);
+        if (page.Solved)
+            for (int i = 0; i < page.Runes.Count; i++)
+            {
+                var at = RuneArea(art, page.Riddle, i, page.Runes.Count);
+                Glyph(ctx, page.Runes[i].Figure, at.X + at.W / 2, at.Y, RuneSize, Grain, 3, LetterCircle.Bold);
+                Text(ctx, art.BodyFont, page.Runes[i].Code, at.X + at.W / 2, at.Y + RuneSize + 4, accent, 1, align: 0.5);
+            }
+        NotesPart(ctx, art, text, page.Note, page.Caret);
+    }
+
+    // one spread of the runes the player knows
+    public static void RuneList(Context ctx, BookArt art, BookText text, IReadOnlyList<(string Code, Figure Figure)> runes)
+    {
+        Title(ctx, art, text.Runes, LeftX);
+        if (runes.Count == 0) Text(ctx, art.BodyFont, text.NoRunes, LeftX, ListY + 10, inkColour, 0.35);
+        for (int i = 0; i < runes.Count; i++)
+        {
+            var at = CellArea(i);
+            Glyph(ctx, runes[i].Figure, at.X + at.W / 2, at.Y + 14, CellRune, Grain, 3, LetterCircle.Bold);
+            Text(ctx, art.BodyFont, runes[i].Code, at.X + at.W / 2, at.Y + CellRune + 22, accent, 1, align: 0.5);
+        }
+    }
+
+    public static void Rune(Context ctx, BookArt art, BookText text, RunePage page)
+    {
+        // all seven dots and the ring faint, so it can be copied stroke by stroke
+        Glyph(ctx, page.Figure, LeftX + LeftW / 2, Top + 150, BigRune, Grain, 6, LetterCircle.Guides);
+        Title(ctx, art, page.Name, RightX);
+        Initial(ctx, art.BodyFont, text.PresentIn, RightX, Top + 130);
+        for (int i = 0; i < page.Spells.Count; i++) Text(ctx, art.BodyFont, page.Spells[i], RightX + 16, SpellArea(i).Y + 6, accent, 1);
+        NotesPart(ctx, art, text, page.Note, page.Caret);
     }
 
     public static int NoteLines(PixelFont font, string text) => Lines(font, text, _ => RightW).Count;
@@ -96,7 +144,18 @@ public static class BookPainter
         ctx.Fill();
     }
 
-    static void Heading(Context ctx, PixelFont font, string text, double x, double y) => Initial(ctx, font, text, x, y);
+    static void Title(Context ctx, BookArt art, string text, double x)
+    {
+        Initial(ctx, art.TitleFont, text, x, Top + 50);
+        Blit(ctx, art.Vine, x, Top + 94);
+    }
+
+    static void NotesPart(Context ctx, BookArt art, BookText text, string note, int? caret)
+    {
+        Initial(ctx, art.BodyFont, text.Notes, RightX, NotesY);
+        if (note.Length == 0 && caret == null) Text(ctx, art.BodyFont, text.NoNotes, RightX, NotesY + 28, inkColour, 0.35);
+        else Note(ctx, art.BodyFont, note, caret);
+    }
 
     static double Initial(Context ctx, PixelFont font, string text, double x, double y)
     {
@@ -105,14 +164,23 @@ public static class BookPainter
         return initial + Text(ctx, font, text[1..], x + initial, y, inkColour, 1);
     }
 
-    // the big initial sits beside the first two lines, the words to translate are washed; returns where the riddle ends
-    static double Riddle(Context ctx, BookArt art, Riddle riddle, double y)
+    static double RiddleEnd(BookArt art, Riddle riddle, double y) =>
+        riddle.Text.Length == 0 ? y : y + Math.Max(2, RiddleLines(art, riddle).Count) * RiddleLine;
+
+    static List<(int Start, int End)> RiddleLines(BookArt art, Riddle riddle)
+    {
+        double cap = art.TitleFont.Width(riddle.Text[..1], 2) + 8;
+        return Lines(art.BodyFont, riddle.Text, i => RightW - (i < 2 ? cap : 0), 1);
+    }
+
+    // the big initial sits beside the first two lines, the words to translate are washed
+    static void Riddle(Context ctx, BookArt art, Riddle riddle, double y)
     {
         var font = art.BodyFont;
         string text = riddle.Text;
-        if (text.Length == 0) return y;
+        if (text.Length == 0) return;
         double cap = Text(ctx, art.TitleFont, text[..1], RightX, y - 6, accent, 1, scale: 2) + 8;
-        var lines = Lines(font, text, i => RightW - (i < 2 ? cap : 0), 1);
+        var lines = RiddleLines(art, riddle);
         for (int i = 0; i < lines.Count; i++)
         {
             double x = RightX + (i < 2 ? cap : 0), top = y + i * RiddleLine;
@@ -132,7 +200,6 @@ public static class BookPainter
                 at = end;
             }
         }
-        return y + Math.Max(2, lines.Count) * RiddleLine;
     }
 
     static (int Start, int End)? Word(Riddle riddle, int at)
@@ -150,29 +217,20 @@ public static class BookPainter
         return next;
     }
 
-    // rows of four, centred
-    static void Runes(Context ctx, PixelFont font, IReadOnlyList<(string Code, Figure Figure)> runes, double y)
+    // cx is the middle, y the top
+    static void Glyph(Context ctx, Figure figure, double cx, double y, double size, double pixel, double width, LetterCircle letter)
     {
-        double cell = RightW / 4;
-        for (int i = 0; i < runes.Count; i++)
+        ctx.Save();
+        ctx.Translate(Math.Round((cx - size / 2) / Grain) * Grain, Math.Round(y));
+        Ink.Pixelated(ctx, size, pixel, c =>
         {
-            int row = i / 4, inRow = Math.Min(4, runes.Count - row * 4);
-            double cx = RightX + (RightW - inRow * cell) / 2 + (i % 4 + 0.5) * cell, top = y + row * RuneRow;
-            var figure = runes[i].Figure;
-            int seed = RunePainter.PlaceSeed(i);
-            ctx.Save();
-            ctx.Translate(Math.Round(cx - RuneSize / 2), Math.Round(top));
-            Ink.Pixelated(ctx, RuneSize, Grain, c =>
-            {
-                c.PushGroup();
-                RunePainter.DrawRune(c, RuneSize / 2, RuneSize / 2, RuneSize * 0.4, 0, figure, 3, seed, LetterCircle.Bold);
-                using var drawn = c.PopGroup();
-                Ink.Use(c, inkColour, 1);
-                c.Mask(drawn);
-            });
-            ctx.Restore();
-            Text(ctx, font, runes[i].Code, cx, top + RuneSize + 4, accent, 1, align: 0.5);
-        }
+            c.PushGroup();
+            RunePainter.DrawRune(c, size / 2, size / 2, size * 0.4, 0, figure, width, RunePainter.PlaceSeed(0), letter);
+            using var drawn = c.PopGroup();
+            Ink.Use(c, inkColour, 1);
+            c.Mask(drawn);
+        });
+        ctx.Restore();
     }
 
     static void Note(Context ctx, PixelFont font, string text, int? caret)

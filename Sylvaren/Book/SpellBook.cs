@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
@@ -13,11 +14,12 @@ namespace Sylvaren.Book;
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class BookNote
 {
+    public string Rune = "";
     public string Spell = "";
     public string Text = "";
 }
 
-// kept on the player: solved spells and their runes, the runes' figures, notes per spell
+// kept on the player: solved spells and their runes, the runes' figures, notes per spell and per rune
 public static class SpellBook
 {
     public const string Key = "sylvaren:book";
@@ -30,7 +32,12 @@ public static class SpellBook
     public static Figure? FigureOf(ITreeAttribute? book, string rune) =>
         book?.GetTreeAttribute("runes")?.GetTreeAttribute(rune) is { } figure ? new Figure((ushort)figure.GetInt("strokes"), (uint)figure.GetInt("marks")) : null;
 
+    public static IEnumerable<string> Known(ITreeAttribute? book) =>
+        book?.GetTreeAttribute("runes") is { } runes ? runes.Select(rune => rune.Key).Order(StringComparer.Ordinal) : [];
+
     public static string NoteOf(ITreeAttribute? book, string spell) => book?.GetTreeAttribute("notes")?.GetString(spell) ?? "";
+
+    public static string RuneNoteOf(ITreeAttribute? book, string rune) => book?.GetTreeAttribute("runenotes")?.GetString(rune) ?? "";
 
     public static void Solve(IServerPlayer player, Spell spell, IReadOnlyList<string> variant, WorldScript script)
     {
@@ -50,8 +57,18 @@ public static class SpellBook
 
     public static void Write(IServerPlayer player, BookNote note)
     {
-        if (note.Spell is null || note.Text is null || !Spell.All.Any(s => s.Code == note.Spell) || !Note.Fits(note.Text)) return;
-        Book(player.Entity).GetOrAddTreeAttribute("notes").SetString(note.Spell, note.Text);
+        if (note.Rune is null || note.Spell is null || note.Text is null || !Note.Fits(note.Text)) return;
+        var book = Book(player.Entity);
+        if (note.Rune.Length > 0)
+        {
+            if (FigureOf(book, note.Rune) == null) return;
+            book.GetOrAddTreeAttribute("runenotes").SetString(note.Rune, note.Text);
+        }
+        else
+        {
+            if (!Spell.All.Any(s => s.Code == note.Spell)) return;
+            book.GetOrAddTreeAttribute("notes").SetString(note.Spell, note.Text);
+        }
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 

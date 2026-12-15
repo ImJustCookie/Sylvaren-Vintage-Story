@@ -1,0 +1,154 @@
+[
+  {
+    "op": "add",
+    "path": "/animations/-",
+    "file": "game:shapes/entity/humanoid/seraph-faceless.json",
+    "value": {
+      "name": "sylvaren-meditate",
+      "code": "sylvaren-meditate",
+      "quantityframes": 90,
+      "onActivityStopped": "EaseOut",
+      "onAnimationEnd": "Repeat",
+      "keyframes": [
+        {
+          "frame": 0,
+          "elements": {
+            "LowerTorso": {
+              "offsetX": 5.0,
+              "offsetY": -5,
+              "offsetZ": 0.0,
+              "rotationX": 0.0,
+              "rotationY": 0.0,
+              "rotationZ": 0
+            },
+            "UpperFootR": {
+              "offsetX": -2.0,
+              "offsetY": 0.0,
+              "offsetZ": -1.0,
+              "rotationX": -44.0,
+              "rotationY": -30.0,
+              "rotationZ": -119.0
+            },
+            "LowerFootR": {
+              "rotationX": -6.0,
+              "rotationY": -55.0,
+              "rotationZ": 111.0
+            },
+            "UpperTorso": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": 3
+            },
+            "UpperArmR": {
+              "rotationX": 25.0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "LowerArmR": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "UpperArmL": {
+              "rotationX": -25.0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "LowerArmL": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "Head": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -3
+            },
+            "UpperFootL": {
+              "offsetX": -2.0,
+              "offsetY": 0.0,
+              "offsetZ": 1.0,
+              "rotationX": 44.0,
+              "rotationY": 30.0,
+              "rotationZ": -113.0
+            },
+            "LowerFootL": {
+              "rotationX": 6.0,
+              "rotationY": 47.0,
+              "rotationZ": 119.0
+            }
+          }
+        },
+        {
+          "frame": 45,
+          "elements": {
+            "LowerTorso": {
+              "offsetX": 5.0,
+              "offsetY": -3,
+              "offsetZ": 0.0,
+              "rotationX": 0.0,
+              "rotationY": 0.0,
+              "rotationZ": 0
+            },
+            "UpperFootR": {
+              "offsetX": -2.0,
+              "offsetY": 0.0,
+              "offsetZ": -1.0,
+              "rotationX": -44.0,
+              "rotationY": -30.0,
+              "rotationZ": -119.0
+            },
+            "LowerFootR": {
+              "rotationX": -6.0,
+              "rotationY": -55.0,
+              "rotationZ": 111.0
+            },
+            "UpperTorso": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": 2
+            },
+            "UpperArmR": {
+              "rotationX": 25.0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "LowerArmR": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "UpperArmL": {
+              "rotationX": -25.0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "LowerArmL": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -30.0
+            },
+            "Head": {
+              "rotationX": 0,
+              "rotationY": 0,
+              "rotationZ": -3
+            },
+            "UpperFootL": {
+              "offsetX": -2.0,
+              "offsetY": 0.0,
+              "offsetZ": 1.0,
+              "rotationX": 44.0,
+              "rotationY": 30.0,
+              "rotationZ": -113.0
+            },
+            "LowerFootL": {
+              "rotationX": 6.0,
+              "rotationY": 47.0,
+              "rotationZ": 119.0
+            }
+          }
+        }
+      ]
+    }
+  }
+]

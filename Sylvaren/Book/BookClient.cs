@@ -8,7 +8,7 @@ public sealed class BookClient
     const string HotKey = "sylvaren-book";
 
     readonly ICoreClientAPI capi;
-    GuiDialogSpellBook? open;
+    GuiDialogSpellBook? book;
 
     public BookClient(ICoreClientAPI capi)
     {
@@ -19,8 +19,7 @@ public sealed class BookClient
 
     bool Toggle()
     {
-        if (open?.IsOpened() == true) return open.TryClose();
-        open = new GuiDialogSpellBook(capi);
-        return open.TryOpen();
+        book ??= new GuiDialogSpellBook(capi);
+        return book.IsOpened() ? book.TryClose() : book.TryOpen();
     }
 }

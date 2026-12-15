@@ -165,7 +165,13 @@ public sealed class GuiDialogSpellBook : GuiDialog
     public override void OnGuiClosed()
     {
         Save();
-        art.Dispose();
         base.OnGuiClosed();
+    }
+
+    // closed dialogs still get recomposed
+    public override void Dispose()
+    {
+        base.Dispose();
+        art.Dispose();
     }
 }

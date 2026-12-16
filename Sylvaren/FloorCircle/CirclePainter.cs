@@ -8,7 +8,9 @@ using Sylvaren.Core.Spells;
 
 namespace Sylvaren.FloorCircle;
 
-public readonly record struct CircleView(int? Selected, int? LinkingFrom, int LinkingMark, bool Removing, (double X, double Y) Cursor, bool Guides);
+// Traced: how much of the gap the closing stroke covers; Closed: kindling, the gap is not drawn
+public readonly record struct CircleView(int? Selected, int? LinkingFrom, int LinkingMark, bool Removing, (double X, double Y) Cursor, bool Guides,
+    (double From, double To)? Traced = null, bool Closed = false);
 
 public static class CirclePainter
 {
@@ -33,7 +35,8 @@ public static class CirclePainter
         {
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
-            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList());
+            int? gap = circle.Spell != null && !circle.Armed && !view.Closed ? circle.Gap : null;
+            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), gap, view.Traced);
             BorderPainter.Words(ctx, size, u, W, words);
 
             ctx.LineWidth = W(2.8 * u);

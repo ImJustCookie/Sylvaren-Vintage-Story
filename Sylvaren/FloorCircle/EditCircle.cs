@@ -26,7 +26,7 @@ public static class EditCircle
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data)),
                 TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
-                SpellChoice.Packet => Choose(circle, SerializerUtil.Deserialize<SpellChoice>(data)),
+                SpellChoice.Packet => Choose(circle, player, SerializerUtil.Deserialize<SpellChoice>(data)),
                 _ => null,
             };
             if (chalk is not int used) return;
@@ -64,7 +64,7 @@ public static class EditCircle
         return Bridges.CanDraw(circle, edit.A, edit.B) && circle.AddLine(edit.A, edit.B) ? 1 : null;
     }
 
-    static int? Choose(BlockEntityCircle entity, SpellChoice choice)
+    static int? Choose(BlockEntityCircle entity, IServerPlayer player, SpellChoice choice)
     {
         var circle = entity.Circle;
         if (choice.Code == null)
@@ -78,7 +78,8 @@ public static class EditCircle
         if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
         if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
-        circle.Choose(choice.Code, patterns[pick].Given());
+        var at = player.Entity.Pos;
+        circle.Choose(choice.Code, patterns[pick].Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
         foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]).Turned(anchor.Turn), anchor.Turn);
         return 0;
     }

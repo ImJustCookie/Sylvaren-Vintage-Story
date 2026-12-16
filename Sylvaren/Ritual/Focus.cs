@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
-using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
-using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -26,13 +24,11 @@ public sealed class Focus
     const float Seconds = 6;
 
     readonly ICoreServerAPI api;
-    readonly SylvarenModSystem mod;
     readonly Dictionary<string, (BlockPos Circle, Vec3d Start, float Health, float Done)> focusing = [];
 
-    public Focus(ICoreServerAPI api, SylvarenModSystem mod)
+    public Focus(ICoreServerAPI api)
     {
         this.api = api;
-        this.mod = mod;
         api.Event.RegisterGameTickListener(_ => Step(), (int)(Tick * 1000));
         api.Event.PlayerDisconnect += player => Stop(player, null);
     }
@@ -47,7 +43,7 @@ public sealed class Focus
         }
         var pos = new BlockPos(toggle.X, toggle.Y, toggle.Z);
         if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
-        if (player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0, 0.5)) > EditCircle.Reach) return;
+        if (!target.Under(player.Entity)) return;
         bool already = focusing.TryGetValue(player.PlayerUID, out var state);
         if (already && state.Circle == pos) return;
         focusing[player.PlayerUID] = already ? state with { Circle = pos, Done = 0 } : (pos, player.Entity.Pos.XYZ, Health(player), 0);
@@ -71,7 +67,7 @@ public sealed class Focus
                 Stop(player, "sylvaren:focus-broken");
                 continue;
             }
-            if (!Looks(player, state.Circle)) continue;
+            if (!circle.Under(player.Entity)) continue;
             float done = state.Done + (float)Tick / Seconds;
             focusing[uid] = state with { Done = done };
             player.Entity.WatchedAttributes.SetFloat(Progress, done);
@@ -82,32 +78,7 @@ public sealed class Focus
     void Complete(IServerPlayer player, BlockEntityCircle circle)
     {
         Stop(player, null);
-        if (mod.Script is not { } script) return;
-        var casting = Casting.Read(circle.Circle, script, circle.Offered);
-        if (casting.Failure is { } hint)
-        {
-            player.SendMessage(GlobalConstants.CurrentChatGroup, Lang.GetL(player.LanguageCode, "sylvaren:hint-" + hint.ToString().ToLowerInvariant()), EnumChatType.Notification);
-            return;
-        }
-        circle.Burn(casting.Burnt);
-        Book.SpellBook.Solve(player, casting.Spell!, casting.Variant!, script);
-        if (circle.Circle.Trigger == Trigger.Now)
-        {
-            Release.Cast(api, circle, player);
-            return;
-        }
-        circle.Circle.Arm();
-        circle.MarkDirty(true);
-    }
-
-    static bool Looks(IServerPlayer player, BlockPos circle)
-    {
-        var entity = player.Entity;
-        var eye = entity.Pos.XYZ.Add(0, entity.LocalEyePos.Y, 0);
-        var to = circle.ToVec3d().Add(0.5, 0, 0.5).Sub(eye).Normalize();
-        var view = entity.Pos.GetViewVector();
-        double dot = to.X * view.X + to.Y * view.Y + to.Z * view.Z;
-        return Math.Acos(Math.Clamp(dot, -1, 1)) < Sight;
+        Kindle.Cast(player, circle);
     }
 
     void Stop(IServerPlayer player, string? why)

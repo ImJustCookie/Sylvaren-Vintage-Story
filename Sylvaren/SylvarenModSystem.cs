@@ -52,7 +52,7 @@ public class SylvarenModSystem : ModSystem
             SylvarenConfig.Load(api);
             LoadSpells(api);
         };
-        var focus = new Focus(api, this);
+        var focus = new Focus(api);
         var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);

@@ -50,7 +50,7 @@ public sealed class FocusClient
         var toggle = new FocusToggle { On = !me.Entity.WatchedAttributes.GetBool(Focus.Attribute) };
         if (toggle.On)
         {
-            if (Looked() is not { } circle)
+            if (Underfoot() is not { } circle)
             {
                 capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nocircle"));
                 return true;
@@ -61,8 +61,8 @@ public sealed class FocusClient
         return true;
     }
 
-    BlockEntityCircle? Looked() =>
-        capi.World.Player.CurrentBlockSelection is { } looked && BlockEntityCircle.At(capi.World, looked.Position) is { Circle.Spell: not null } circle && !Spell.WornOut(circle.Circle) ? circle : null;
+    BlockEntityCircle? Underfoot() =>
+        BlockEntityCircle.At(capi.World, capi.World.Player.Entity.Pos.AsBlockPos) is { Circle.Spell: not null } circle && !Spell.WornOut(circle.Circle) ? circle : null;
 
     void Show()
     {
@@ -91,8 +91,6 @@ public sealed class FocusClient
             capi.World.SpawnParticles(motes);
             var w = entity.WatchedAttributes;
             var at = new BlockPos(w.GetInt(Focus.Target + "x"), w.GetInt(Focus.Target + "y"), w.GetInt(Focus.Target + "z"));
-            if (entity == capi.World.Player.Entity && Looked() is { } looked && looked.Pos != at)
-                capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new FocusToggle { On = true, X = looked.Pos.X, Y = looked.Pos.Y, Z = looked.Pos.Z });
             if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at) is { } circle)
                 Energy(circle, entity.WatchedAttributes.GetFloat(Focus.Progress));
         }

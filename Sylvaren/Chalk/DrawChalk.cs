@@ -1,4 +1,7 @@
+using Sylvaren.Core.Circles;
+using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
+using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -13,6 +16,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     SkillItem[]? modes;
 
     static ChalkStroke? stroke;
+    static (BlockEntityCircle Circle, GapTrace Trace)? closing;
     static bool moved;
     static long sentAt;
 
@@ -28,25 +32,72 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         handHandling = EnumHandHandling.PreventDefaultAction;
         handling = EnumHandling.PreventSubsequent;
         if (!firstEvent || byEntity.World.Api is not ICoreClientAPI capi) return;
+        var (x, z) = circle.GridAt(blockSel);
+        if (circle.Circle is { Spell: not null, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && GapTrace.StartsAt(open.Gap, x, z))
+        {
+            closing = (circle, new GapTrace(open.Gap));
+            Trace(blockSel);
+            return;
+        }
         if (circle.Circle.Casts > 0) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
         else new GuiDialogCircle(capi, circle.Pos).TryOpen();
     }
 
-    public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>
-        Step(byEntity, blockSel, false, ref handling);
+    public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
+    {
+        if (closing == null || byEntity.World.Side != EnumAppSide.Client) return Step(byEntity, blockSel, false, ref handling);
+        handling = EnumHandling.PreventSubsequent;
+        Trace(blockSel);
+        return true;
+    }
 
-    public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>
+    public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
+    {
+        Close(byEntity);
         End(byEntity, ref handling);
+    }
 
     public override bool OnHeldInteractCancel(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
         EnumItemUseCancelReason cancelReason, ref EnumHandling handling)
     {
+        Close(byEntity);
         End(byEntity, ref handling);
         return true;
     }
 
+    // the closing stroke, client side only; the server checks the rest
+    static void Trace(BlockSelection? blockSel)
+    {
+        if (closing is not var (circle, trace)) return;
+        var (x, z) = blockSel != null && BlockEntityCircle.At(circle.Api.World, blockSel.Position) == circle ? circle.GridAt(blockSel) : (-Layout.Size, -Layout.Size);
+        trace.Add(x, z);
+        circle.Preview(trace.Broken ? null : (trace.From, trace.To));
+    }
+
+    static void Close(EntityAgent byEntity)
+    {
+        if (closing is not var (circle, trace) || byEntity.World.Api is not ICoreClientAPI capi) return;
+        closing = null;
+        circle.Preview(null);
+        if (trace.Closed) capi.Network.SendBlockEntityPacket(circle.Pos, Kindle.Close);
+    }
+
     public override void OnHeldAttackStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
-        ref EnumHandHandling handHandling, ref EnumHandling handling) => Begin(byEntity, blockSel, true, ref handHandling, ref handling);
+        ref EnumHandHandling handHandling, ref EnumHandling handling)
+    {
+        if (blockSel == null || BlockEntityCircle.At(byEntity.World, blockSel.Position) is not { Circle.Armed: true } armed
+            || !CirclePainter.IsOnBorder(armed.GridAt(blockSel).X, armed.GridAt(blockSel).Z, Layout.Size))
+        {
+            Begin(byEntity, blockSel, true, ref handHandling, ref handling);
+            return;
+        }
+        handHandling = EnumHandHandling.PreventDefaultAction;
+        handling = EnumHandling.PreventSubsequent;
+        if (byEntity.World.Api is not ICoreClientAPI capi) return;
+        if (armed.Circle.Author.Length > 0 && armed.Circle.Author != capi.World.Player.PlayerUID)
+            capi.TriggerIngameError(this, "circlenotyours", Lang.Get("sylvaren:circle-notyours"));
+        else capi.Network.SendBlockEntityPacket(armed.Pos, Kindle.Open);
+    }
 
     public override bool OnHeldAttackStep(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel, ref EnumHandling handling) =>
         Step(byEntity, blockSelection, true, ref handling);

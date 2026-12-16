@@ -11,7 +11,8 @@ public static class BorderPainter
 {
     public const double Outer = Layout.OuterRing / Layout.Size, Inner = Layout.InnerRing / Layout.Size;
 
-    public static void Border(Context ctx, Trigger trigger, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites)
+    public static void Border(Context ctx, Trigger trigger, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites,
+        int? gap = null, (double From, double To)? traced = null)
     {
         (double X, double Y) c = (size / 2, size / 2);
         double outer = size * Outer;
@@ -27,7 +28,25 @@ public static class BorderPainter
 
         ctx.Operator = Operator.Clear;
         foreach (var (bx, by, br) in bites) Ink.FillCircle(ctx, bx, by, br);
+        if (gap is int side)
+        {
+            double start = Gap.Centre(side) - Gap.Half;
+            ctx.NewPath();
+            ctx.Arc(c.X, c.Y, outer + 16 * u, start, start + 2 * Gap.Half);
+            ctx.ArcNegative(c.X, c.Y, size * Inner - 4 * u, start + 2 * Gap.Half, start);
+            ctx.ClosePath();
+            ctx.Fill();
+        }
         ctx.Operator = Operator.Over;
+        if (gap is int open && traced is var (from, to) && to > from)
+        {
+            double start = Gap.Centre(open) - Gap.Half;
+            Ink.Use(ctx, Ink.Highlight, 0.95);
+            ctx.LineWidth = W(5 * u);
+            ctx.NewPath();
+            ctx.Arc(c.X, c.Y, size * Gap.Radius / Layout.Size, start + from * 2 * Gap.Half, start + to * 2 * Gap.Half);
+            ctx.Stroke();
+        }
         ctx.PopGroupToSource();
         ctx.Paint();
     }

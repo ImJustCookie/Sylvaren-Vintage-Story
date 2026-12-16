@@ -29,10 +29,10 @@ public sealed class CircleRenderer : IRenderer, IDisposable
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-circle");
     }
 
-    public void Update(Circle circle)
+    public void Update(Circle circle, CircleView view = default)
     {
         using var surface = new ImageSurface(Format.Argb32, TexturePixels, TexturePixels);
-        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, default);
+        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, view);
         capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);
     }
 

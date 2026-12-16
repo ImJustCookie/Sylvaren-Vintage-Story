@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
@@ -20,7 +19,7 @@ public class FocusToggle
 public sealed class Focus
 {
     public const string Attribute = "sylvaren:focus", Progress = "sylvaren:focusprogress", Target = "sylvaren:focuscircle";
-    const double Drift = 0.15, Sight = 35 * Math.PI / 180, Tick = 0.1;
+    const double Drift = 0.15, Tick = 0.1;
     const float Seconds = 6;
 
     readonly ICoreServerAPI api;
@@ -33,7 +32,6 @@ public sealed class Focus
         api.Event.PlayerDisconnect += player => Stop(player, null);
     }
 
-    // On while focusing: another circle was looked at, it starts over
     public void Toggle(IServerPlayer player, FocusToggle toggle)
     {
         if (!toggle.On)
@@ -44,9 +42,8 @@ public sealed class Focus
         var pos = new BlockPos(toggle.X, toggle.Y, toggle.Z);
         if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
         if (!target.Under(player.Entity)) return;
-        bool already = focusing.TryGetValue(player.PlayerUID, out var state);
-        if (already && state.Circle == pos) return;
-        focusing[player.PlayerUID] = already ? state with { Circle = pos, Done = 0 } : (pos, player.Entity.Pos.XYZ, Health(player), 0);
+        if (focusing.ContainsKey(player.PlayerUID)) return;
+        focusing[player.PlayerUID] = (pos, player.Entity.Pos.XYZ, Health(player), 0);
         var watched = player.Entity.WatchedAttributes;
         watched.SetInt(Target + "x", pos.X);
         watched.SetInt(Target + "y", pos.Y);

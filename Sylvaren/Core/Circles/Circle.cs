@@ -26,6 +26,11 @@ public sealed class Circle
 
     public bool Armed { get; private set; }
 
+    public int Gap { get; private set; }
+
+    // who chose the spell; empty for circles from before
+    public string Author { get; private set; } = "";
+
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
     public bool IsBlank => lines.Count == 0 && figures.All(f => f.IsEmpty);
@@ -61,9 +66,11 @@ public sealed class Circle
         Trigger = (Trigger)(((int)Trigger + (backwards ? count - 1 : 1)) % count);
     }
 
-    public void Choose(string? spell, IEnumerable<Anchor> given)
+    public void Choose(string? spell, IEnumerable<Anchor> given, int gap = 0, string author = "")
     {
         Spell = spell;
+        Gap = ((gap % Circles.Gap.Sides) + Circles.Gap.Sides) % Circles.Gap.Sides;
+        Author = spell == null ? "" : author;
         Casts = 0;
         Armed = false;
         anchors.Clear();
@@ -114,6 +121,8 @@ public sealed class Circle
         writer.Write((byte)Math.Min(Casts, byte.MaxValue));
         writer.Write(Armed);
         writer.Write(turns);
+        writer.Write((byte)Gap);
+        writer.Write(Author);
         return stream.ToArray();
     }
 
@@ -154,6 +163,10 @@ public sealed class Circle
                 circle.turns[place] = reader.ReadByte();
                 if (circle.turns[place] >= Figure.RingDots) return new Circle();
             }
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
+            circle.Gap = reader.ReadByte();
+            if (circle.Gap >= Circles.Gap.Sides) return new Circle();
+            circle.Author = reader.ReadString();
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {

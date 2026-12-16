@@ -117,7 +117,7 @@ public class CircleTests
     public void CirclesSavedBeforeSpellsStillLoad()
     {
         var circle = Written();
-        var older = circle.ToBytes()[..^13];
+        var older = circle.ToBytes()[..^15];
         var loaded = Circle.FromBytes(older);
         Assert.Null(loaded.Spell);
         Assert.Equal(circle.Lines, loaded.Lines);
@@ -167,6 +167,35 @@ public class CircleTests
     }
 
     [Fact]
+    public void TheGapAndTheAuthorSurviveBeingSaved()
+    {
+        var circle = Written();
+        circle.Choose("kindledspirit", [], 5, "witch");
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(5, loaded.Gap);
+        Assert.Equal("witch", loaded.Author);
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeGapsStillLoad()
+    {
+        var circle = Written();
+        circle.Choose("kindledspirit", [], 5, "witch");
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^7]);
+        Assert.Equal("kindledspirit", loaded.Spell);
+        Assert.Equal(0, loaded.Gap);
+        Assert.Equal("", loaded.Author);
+    }
+
+    [Fact]
+    public void ACircleWithoutASpellHasNoAuthor()
+    {
+        var circle = new Circle();
+        circle.Choose(null, [], 3, "witch");
+        Assert.Equal("", circle.Author);
+    }
+
+    [Fact]
     public void ARuneIsWrittenUprightAndLaidTurned()
     {
         var written = default(Figure).With(0, 1).WithMark(2, Mark.Ring);
@@ -192,7 +221,7 @@ public class CircleTests
     {
         var circle = Written();
         circle.Spend();
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^9]);
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^11]);
         Assert.Equal(1, loaded.Casts);
         Assert.Equal(circle.FigureAt(3), loaded.WrittenAt(3));
     }

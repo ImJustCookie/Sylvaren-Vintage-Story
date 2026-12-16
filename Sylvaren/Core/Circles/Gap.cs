@@ -6,13 +6,13 @@ namespace Sylvaren.Core.Circles;
 public static class Gap
 {
     public const int Sides = 8;
-    public const double Half = Math.PI / Sides;
+    public const double Step = 2 * Math.PI / Sides, Half = Step / 2 * 0.875;
     // the border runs between the two rings
     public const double Radius = (Layout.OuterRing + Layout.InnerRing) / 2;
 
-    public static int Facing(double dx, double dz) => ((int)Math.Round(Math.Atan2(dz, dx) / (2 * Half)) % Sides + Sides) % Sides;
+    public static int Facing(double dx, double dz) => ((int)Math.Round(Math.Atan2(dz, dx) / Step) % Sides + Sides) % Sides;
 
-    public static double Centre(int side) => side * 2 * Half;
+    public static double Centre(int side) => side * Step;
 
     // 0 at one end of the gap, 1 at the other; null off the border near the gap
     public static double? Along(int side, double x, double z, double slack)

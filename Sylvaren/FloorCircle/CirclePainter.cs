@@ -36,7 +36,7 @@ public static class CirclePainter
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
             int? gap = circle.Spell != null && !circle.Armed && !view.Closed ? circle.Gap : null;
-            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), gap, view.Traced);
+            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), gap, view.Traced, circle.Casts > 0);
             BorderPainter.Words(ctx, size, u, W, words);
 
             ctx.LineWidth = W(2.8 * u);

@@ -12,7 +12,7 @@ public static class BorderPainter
     public const double Outer = Layout.OuterRing / Layout.Size, Inner = Layout.InnerRing / Layout.Size;
 
     public static void Border(Context ctx, Trigger trigger, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites,
-        int? gap = null, (double From, double To)? traced = null)
+        int? gap = null, (double From, double To)? traced = null, bool seam = false)
     {
         (double X, double Y) c = (size / 2, size / 2);
         double outer = size * Outer;
@@ -38,6 +38,19 @@ public static class BorderPainter
             ctx.Fill();
         }
         ctx.Operator = Operator.Over;
+        if (gap is int closedBefore && seam)
+        {
+            double start = Gap.Centre(closedBefore) - Gap.Half;
+            Ink.Use(ctx, Ink.Stroke(3), 0.3);
+            ctx.LineWidth = W(5 * u);
+            ctx.NewPath();
+            ctx.Arc(c.X, c.Y, outer, start, start + 2 * Gap.Half);
+            ctx.Stroke();
+            ctx.LineWidth = W(2.5 * u);
+            ctx.NewPath();
+            ctx.Arc(c.X, c.Y, size * Inner, start, start + 2 * Gap.Half);
+            ctx.Stroke();
+        }
         if (gap is int open && traced is var (from, to) && to > from)
         {
             double start = Gap.Centre(open) - Gap.Half;

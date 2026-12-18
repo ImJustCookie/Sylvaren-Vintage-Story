@@ -1,8 +1,194 @@
-{
-    code: "chalkpaste",
-    ingredients: [
-        { type: "item", code: "game:waterportion", litres: 1 },
-        { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
-    ],
-    output: { type: "item", code: "sylvaren:chalkpasteportion", litres: 1 }
-}
+[
+    {
+        code: "plain-white",
+        ingredients: [
+            { type: "item", code: "game:waterportion", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-white", litres: 1 }
+    },
+    {
+        code: "plain-white-saltwater",
+        ingredients: [
+            { type: "item", code: "game:saltwaterportion", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-white", litres: 1 }
+    },
+    {
+        code: "plain-white-boilingwater",
+        ingredients: [
+            { type: "item", code: "game:boilingwaterportion", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-white", litres: 1 }
+    },
+    {
+        code: "plain-blue",
+        ingredients: [
+            { type: "item", code: "game:dye-blue", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-blue", litres: 1 }
+    },
+    {
+        code: "plain-red",
+        ingredients: [
+            { type: "item", code: "game:dye-red", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-red", litres: 1 }
+    },
+    {
+        code: "plain-yellow",
+        ingredients: [
+            { type: "item", code: "game:dye-yellow", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-yellow", litres: 1 }
+    },
+    {
+        code: "plain-purple",
+        ingredients: [
+            { type: "item", code: "game:dye-purple", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-purple", litres: 1 }
+    },
+    {
+        code: "plain-woad",
+        ingredients: [
+            { type: "item", code: "game:dye-woad", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-woad", litres: 1 }
+    },
+    {
+        code: "plain-green",
+        ingredients: [
+            { type: "item", code: "game:dye-green", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-green", litres: 1 }
+    },
+    {
+        code: "plain-orange",
+        ingredients: [
+            { type: "item", code: "game:dye-orange", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-orange", litres: 1 }
+    },
+    {
+        code: "plain-black",
+        ingredients: [
+            { type: "item", code: "game:dye-black", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-black", litres: 1 }
+    },
+    {
+        code: "plain-gray",
+        ingredients: [
+            { type: "item", code: "game:dye-gray", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-gray", litres: 1 }
+    },
+    {
+        code: "plain-pink",
+        ingredients: [
+            { type: "item", code: "game:dye-pink", litres: 1 },
+            { type: "item", code: "sylvaren:chalkpowder", quantity: 4 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-plain-pink", litres: 1 }
+    },
+    {
+        code: "magic-white",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-white", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-white", litres: 1 }
+    },
+    {
+        code: "magic-blue",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-blue", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-blue", litres: 1 }
+    },
+    {
+        code: "magic-red",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-red", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-red", litres: 1 }
+    },
+    {
+        code: "magic-yellow",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-yellow", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-yellow", litres: 1 }
+    },
+    {
+        code: "magic-purple",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-purple", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-purple", litres: 1 }
+    },
+    {
+        code: "magic-woad",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-woad", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-woad", litres: 1 }
+    },
+    {
+        code: "magic-green",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-green", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-green", litres: 1 }
+    },
+    {
+        code: "magic-orange",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-orange", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-orange", litres: 1 }
+    },
+    {
+        code: "magic-black",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-black", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-black", litres: 1 }
+    },
+    {
+        code: "magic-gray",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-gray", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-gray", litres: 1 }
+    },
+    {
+        code: "magic-pink",
+        ingredients: [
+            { type: "item", code: "sylvaren:chalkpasteportion-plain-pink", litres: 1 },
+            { type: "item", code: "sylvaren:temporaldust", quantity: 2 }
+        ],
+        output: { type: "item", code: "sylvaren:chalkpasteportion-magic-pink", litres: 1 }
+    }
+]

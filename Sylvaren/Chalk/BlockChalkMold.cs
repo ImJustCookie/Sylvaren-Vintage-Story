@@ -49,7 +49,7 @@ public class BlockChalkMold : Block
     static ItemStack? Paste(ItemSlot slot) =>
         slot.Itemstack?.Collectible is BlockLiquidContainerBase bucket
         && bucket.GetContent(slot.Itemstack) is { } paste
-        && paste.Collectible.Code == new AssetLocation("sylvaren", "chalkpasteportion")
+        && paste.Collectible.Code == new AssetLocation("sylvaren", "chalkpasteportion-plain-white")
         && paste.StackSize >= ItemsPerSlot(paste) ? paste : null;
 
     static int ItemsPerSlot(ItemStack paste) => (int)(SlotLitres * BlockLiquidContainerBase.GetContainableProps(paste)!.ItemsPerLitre);
@@ -57,7 +57,7 @@ public class BlockChalkMold : Block
     bool TakeSticks(IWorldAccessor world, IPlayer byPlayer, BlockPos pos)
     {
         if (world.Side != EnumAppSide.Server) return true;
-        var sticks = new ItemStack(world.GetItem(new AssetLocation("sylvaren", "chalkstick")), Slots);
+        var sticks = new ItemStack(world.GetItem(new AssetLocation("sylvaren", "chalkstick-plain-white")), Slots);
         byPlayer.InventoryManager.TryGiveItemstack(sticks, true);
         if (sticks.StackSize > 0) world.SpawnItemEntity(sticks, pos.ToVec3d().Add(0.5, 0.2, 0.5));
         Become(world, pos, "empty");

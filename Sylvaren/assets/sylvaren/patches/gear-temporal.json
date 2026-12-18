@@ -1,0 +1,8 @@
+[
+    {
+        op: "add",
+        path: "/grindingPropsByType",
+        value: { "*-temporal": { groundStack: { type: "item", code: "sylvaren:temporaldust" } } },
+        file: "game:itemtypes/resource/gear.json"
+    }
+]

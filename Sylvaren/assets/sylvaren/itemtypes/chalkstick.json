@@ -1,9 +1,42 @@
 {
     code: "chalkstick",
-    shape: { base: "sylvaren:item/chalkstick" },
-    behaviors: [{ name: "sylvaren.DrawChalk" }],
+    variantgroups: [
+        { code: "kind", states: ["plain", "magic"] },
+        { code: "color", states: ["white", "blue", "red", "yellow", "purple", "woad", "green", "orange", "black", "gray", "pink"] }
+    ],
+    shapeByType: {
+        "*-magic-*": { base: "sylvaren:item/chalkstick-magic" },
+        "*": { base: "sylvaren:item/chalkstick" }
+    },
+    texturesByType: {
+        "*-white": { chalkstick: { base: "sylvaren:item/chalkstick" } },
+        "*": { chalkstick: { base: "sylvaren:item/chalkstick", blendedOverlays: [{ base: "game:block/liquid/dye/{color}", blendMode: "Multiply" }] } }
+    },
     durability: 300,
     maxstacksize: 1,
+    lightHsvByType: {
+        "*-magic-white": [32, 5, 2],
+        "*-magic-blue": [43, 7, 2],
+        "*-magic-red": [0, 7, 2],
+        "*-magic-yellow": [11, 7, 2],
+        "*-magic-purple": [50, 7, 2],
+        "*-magic-woad": [36, 6, 2],
+        "*-magic-green": [21, 7, 2],
+        "*-magic-orange": [5, 7, 2],
+        "*-magic-black": [48, 3, 2],
+        "*-magic-gray": [32, 1, 2],
+        "*-magic-pink": [59, 6, 2]
+    },
+    behaviors: [
+        { name: "sylvaren.DrawChalk" },
+        { name: "GroundStorable", properties: { layout: "Messy12", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.0625, z2: 1 } } }
+    ],
+    attributes: {
+        handbook: { groupBy: ["chalkstick-{kind}-*"] },
+        displaycaseable: true,
+        shelvable: true,
+        onDisplayTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 0.75 }
+    },
     creativeinventory: { "general": ["*"], "items": ["*"] },
     guiTransform: {
         translation: { x: 0, y: 0, z: 0 },

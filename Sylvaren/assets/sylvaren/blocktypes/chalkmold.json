@@ -35,7 +35,7 @@
     dropsByType: {
         "*-dry": [
             { type: "block", code: "sylvaren:chalkmold-{color}-empty" },
-            { type: "item", code: "sylvaren:chalkstick", quantity: { avg: 8 } }
+            { type: "item", code: "sylvaren:chalkstick-plain-white", quantity: { avg: 8 } }
         ],
         "*": [{ type: "block", code: "sylvaren:chalkmold-{color}-empty" }]
     },

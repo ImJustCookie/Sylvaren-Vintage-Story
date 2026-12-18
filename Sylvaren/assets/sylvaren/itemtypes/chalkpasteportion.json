@@ -1,25 +1,50 @@
 {
     code: "chalkpasteportion",
     class: "ItemLiquidPortion",
+    variantgroups: [
+        { code: "kind", states: ["plain", "magic"] },
+        { code: "color", states: ["white", "blue", "red", "yellow", "purple", "woad", "green", "orange", "black", "gray", "pink"] }
+    ],
     matterState: "liquid",
     attributes: {
         handbook: {
-            ignoreCreativeInvStacks: true
+            ignoreCreativeInvStacks: true,
+            groupBy: ["chalkpasteportion-{kind}-*"]
         },
         waterTightContainerProps: {
             containable: true,
             itemsPerLitre: 100,
-            texture: { base: "sylvaren:block/liquid/chalkpaste" },
+            glowLevelByType: { "*-magic-*": 160, "*": 0 },
+            textureByType: {
+                "*-white": { base: "sylvaren:block/liquid/chalkpaste" },
+                "*": { base: "game:block/liquid/dye/{color}" }
+            },
             allowSpill: true,
             whenSpilled: {
                 action: "DropContents",
-                stack: { type: "item", code: "sylvaren:chalkpasteportion" }
+                stack: { type: "item", code: "sylvaren:chalkpasteportion-{kind}-{color}" }
             }
         }
     },
+    lightHsvByType: {
+        "*-magic-white": [32, 5, 2],
+        "*-magic-blue": [43, 7, 2],
+        "*-magic-red": [0, 7, 2],
+        "*-magic-yellow": [11, 7, 2],
+        "*-magic-purple": [50, 7, 2],
+        "*-magic-woad": [36, 6, 2],
+        "*-magic-green": [21, 7, 2],
+        "*-magic-orange": [5, 7, 2],
+        "*-magic-black": [48, 3, 2],
+        "*-magic-gray": [32, 1, 2],
+        "*-magic-pink": [59, 6, 2]
+    },
     shape: { base: "game:item/liquid" },
-    texture: { base: "sylvaren:block/liquid/chalkpaste" },
-    creativeinventoryStacks: [{ tabs: ["general", "liquids"], stacks: [{ type: "block", code: "game:woodbucket", attributes: { ucontents: [{ type: "item", code: "sylvaren:chalkpasteportion", makefull: true }] } }] }],
+    textureByType: {
+        "*-white": { base: "sylvaren:block/liquid/chalkpaste" },
+        "*": { base: "game:block/liquid/dye/{color}" }
+    },
+    creativeinventoryStacks: [{ tabs: ["general", "liquids"], stacks: [{ type: "block", code: "game:woodbucket", attributes: { ucontents: [{ type: "item", code: "sylvaren:chalkpasteportion-{kind}-{color}", makefull: true }] } }] }],
     maxstacksize: 5000,
     materialDensity: 200,
     guiTransform: {

@@ -38,10 +38,9 @@ public sealed class CircleRenderer : IRenderer, IDisposable
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        var camera = capi.World.Player.Entity.CameraPos;
-        if (camera.SquareDistanceTo(pos.X + 0.5, pos.Y, pos.Z + 0.5) > RenderRange * RenderRange) return;
         if (!capi.Render.DefaultFrustumCuller.SphereInFrustum(pos.X + 0.5, pos.Y, pos.Z + 0.5, 2.2)) return;
         var render = capi.Render;
+        var camera = capi.World.Player.Entity.CameraPos;
         render.GlDisableCullFace();
         render.GlToggleBlend(true, EnumBlendMode.PremultipliedAlpha);
         var shader = render.PreparedStandardShader(pos.X, pos.Y, pos.Z);

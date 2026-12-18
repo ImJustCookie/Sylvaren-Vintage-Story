@@ -10,7 +10,7 @@ namespace Sylvaren.Chalk;
 
 public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(collectible)
 {
-    const int SendEveryMs = 50;
+    const int SendEveryMs = 100;
     const string DrawingKey = "sylvaren:drawing";
 
     SkillItem[]? modes;

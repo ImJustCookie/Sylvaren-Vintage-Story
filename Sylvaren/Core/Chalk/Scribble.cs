@@ -17,6 +17,14 @@ public sealed class Scribble
 
     public static bool Touches(int fromU, int fromV, int toU, int toV) => Line(fromU, fromV, toU, toV).Any(p => InFace(p.U, p.V));
 
+    public bool SameAs(Scribble other)
+    {
+        if (!rows.AsSpan().SequenceEqual(other.rows)) return false;
+        foreach (var (u, v) in Marks())
+            if (inks[v * Size + u] != other.inks[v * Size + u]) return false;
+        return true;
+    }
+
     public ChalkInk InkAt(int u, int v) => ChalkInk.FromByte(inks[v * Size + u]) ?? default;
 
     public IEnumerable<(int U, int V)> Marks()

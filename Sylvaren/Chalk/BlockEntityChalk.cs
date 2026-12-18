@@ -50,11 +50,14 @@ public class BlockEntityChalk : BlockEntity
     public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldForResolving)
     {
         base.FromTreeAttributes(tree, worldForResolving);
+        var was = (Scribble?[])faces.Clone();
         foreach (var face in BlockFacing.ALLFACES)
             faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
         if (Api is not ICoreClientAPI capi) return;
         DrawChalk.Replay(this);
-        capi.World.BlockAccessor.MarkBlockDirty(Pos);
+        // the one drawing already sees it
+        bool same = faces.Zip(was).All(f => f.First == null ? f.Second == null : f.Second != null && f.First.SameAs(f.Second));
+        if (!same) capi.World.BlockAccessor.MarkBlockDirty(Pos);
     }
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)

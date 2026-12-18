@@ -144,4 +144,23 @@ public class ScribbleTests
         Assert.True(Scribble.Touches(-5, 3, 2, 3));
         Assert.False(Scribble.Touches(-5, 3, -1, 3));
     }
+
+    [Fact]
+    public void ASavedScribbleIsTheSameAsItself()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        scribble.RubOut(3, 3, 5, 5);
+        Assert.True(Scribble.FromBytes(scribble.ToBytes()).SameAs(scribble));
+    }
+
+    [Fact]
+    public void AnotherInkIsNotTheSame()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        var other = Scribble.FromBytes(scribble.ToBytes());
+        other.Draw(4, 4, 4, 4);
+        Assert.False(other.SameAs(scribble));
+    }
 }

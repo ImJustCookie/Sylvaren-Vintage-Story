@@ -24,7 +24,8 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         new Vec3f(0.02f, 0.08f, 0.02f), 0.6f, 0, 0.15f, 0.3f);
     static readonly SimpleParticleProperties smoke = new(6, 10, ColorUtil.ToRgba(120, 90, 90, 90), new Vec3d(), new Vec3d(), new Vec3f(-0.05f, 0.05f, -0.05f),
         new Vec3f(0.05f, 0.2f, 0.05f), 1.5f, -0.01f, 0.3f, 0.6f);
-    HashSet<string> present = [];
+    HashSet<string>? present;
+    long? glowing, shimmering;
     readonly ItemStack?[] offerings = new ItemStack?[Layout.Places];
     readonly MeshData?[] offeringMeshes = new MeshData?[Layout.Places];
     Item? tesselating;
@@ -90,8 +91,7 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
             RegisterGameTickListener(_ => Watch(), 250);
         }
         if (api is not ICoreClientAPI capi) return;
-        RegisterGameTickListener(_ => Shimmer(), 400);
-        RegisterGameTickListener(_ => Glow(capi), 50);
+        Listen(capi);
         renderer = new CircleRenderer(capi, Pos);
         Redraw();
         UpdateMeshes(capi);
@@ -105,6 +105,19 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         Redraw();
     }
 
+    void Listen(ICoreClientAPI capi)
+    {
+        glowing = Toggle(glowing, Kindling, () => RegisterGameTickListener(_ => Glow(capi), 50));
+        shimmering = Toggle(shimmering, Circle.Armed, () => RegisterGameTickListener(_ => Shimmer(), 400));
+    }
+
+    long? Toggle(long? listener, bool on, Func<long> start)
+    {
+        if (on) return listener ?? start();
+        if (listener is long id) UnregisterGameTickListener(id);
+        return null;
+    }
+
     void Redraw() => renderer?.Update(Circle, new CircleView(null, null, 0, false, default, false, traced, Kindling));
 
     (double X, double Z) GridToWorld(double x, double z) => (Pos.X - 1 + x / 16, Pos.Z - 1 + z / 16);
@@ -112,7 +125,6 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
     // round the border from the gap, then in along the lines
     void Glow(ICoreClientAPI capi)
     {
-        if (!Kindling) return;
         double t = (capi.ElapsedMilliseconds - kindledAt) / (double)Ritual.Kindle.Millis;
         if (t < 0.5)
         {
@@ -164,6 +176,11 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
     // fires on whoever comes in, never on someone already there when it was armed
     void Watch()
     {
+        if (!Circle.Armed)
+        {
+            present = null;
+            return;
+        }
         var now = new HashSet<string>();
         foreach (var player in Api.World.AllOnlinePlayers)
         {
@@ -171,14 +188,14 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
             bool on = ox == 0 && oz == 0;
             if (Circle.Trigger == Trigger.Step ? on : !on && Math.Sqrt(ox * ox + oz * oz) <= Approach) now.Add(player.PlayerUID);
         }
-        var arrived = now.Except(present).FirstOrDefault();
+        // whoever stands there when it is armed is already present
+        var arrived = present == null ? null : now.Except(present).FirstOrDefault();
         present = now;
-        if (Circle.Armed && arrived != null && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this, Api.World.PlayerByUid(arrived));
+        if (arrived != null && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this, Api.World.PlayerByUid(arrived));
     }
 
     void Shimmer()
     {
-        if (!Circle.Armed) return;
         var motes = new SimpleParticleProperties(2, 4, ColorUtil.ToRgba(255, 0, 255, 255), Pos.ToVec3d().Add(-1, 0.05, -1), Pos.ToVec3d().Add(2, 0.1, 2),
             new Vec3f(0, 0.05f, 0), new Vec3f(0, 0.25f, 0), 1.5f, -0.02f, 0.15f, 0.3f);
         Api.World.SpawnParticles(motes);
@@ -216,6 +233,7 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         {
             if (!Kindling && !Circle.Armed && Circle.Casts == castsBefore) Fizzle(capi);
         }, 300);
+        if (renderer != null) Listen(capi);
         Redraw();
         UpdateMeshes(capi);
         capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();

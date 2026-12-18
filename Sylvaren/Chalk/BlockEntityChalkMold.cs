@@ -4,6 +4,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace Sylvaren.Chalk;
@@ -14,6 +15,8 @@ public class BlockEntityChalkMold : BlockEntity
     // as bright as temporal paste in a bucket
     const int Glow = 160;
     const double Wet = 0.5;
+    const int ShadeSteps = 8;
+    int shaded = -1;
 
     double wetSince;
     TextureAtlasPosition? fillTexture;
@@ -32,7 +35,7 @@ public class BlockEntityChalkMold : BlockEntity
         if (api.Side == EnumAppSide.Server) RegisterGameTickListener(_ => Dry(), 3000);
         else RegisterGameTickListener(_ =>
         {
-            if (State == "wet") ((ICoreClientAPI)api).World.BlockAccessor.MarkBlockDirty(Pos);
+            if (State == "wet" && Shade != shaded) ((ICoreClientAPI)api).World.BlockAccessor.MarkBlockDirty(Pos);
         }, 5000);
     }
 
@@ -88,19 +91,22 @@ public class BlockEntityChalkMold : BlockEntity
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
         if (Filled == 0 || Api is not ICoreClientAPI capi) return false;
-        var shape = Shape.TryGet(Api, "sylvaren:shapes/block/chalkmold.json")!;
+        var shape = ObjectCacheUtil.GetOrCreate(capi, "sylvaren-chalkmold", () => Shape.TryGet(capi, "sylvaren:shapes/block/chalkmold.json")!).Clone();
         var fill = shape.Elements.First(e => e.Name == "Fill");
         fill.Children = fill.Children!.Take(Filled).ToArray();
         shape.Elements = [fill];
         fillTexture ??= Atlas(capi, FillTexture());
         tesselator.TesselateShape("chalkmold", shape, out var mesh, new FillSource(tesselator.GetTextureSource(Block), fillTexture), null, Ink.Magic ? Glow : 0);
         // wet chalk is dark and lightens as it sets
-        if (State == "wet") Shade(mesh, (float)(Wet + (1 - Wet) * Dried));
+        shaded = Shade;
+        if (State == "wet") Darken(mesh, (float)(Wet + (1 - Wet) * shaded / ShadeSteps));
         mesher.AddMeshData(mesh);
         return false;
     }
 
-    static void Shade(MeshData mesh, float by)
+    int Shade => (int)(Dried * ShadeSteps);
+
+    static void Darken(MeshData mesh, float by)
     {
         for (int i = 0; i < mesh.VerticesCount * 4; i++)
         {

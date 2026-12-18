@@ -1,0 +1,39 @@
+using Sylvaren.Core.Chalk;
+
+namespace Sylvaren.Tests.Core.Chalk;
+
+public class ChalkInkTests
+{
+    static IEnumerable<ChalkInk> All() => ChalkInk.Colours.SelectMany(c => new[] { new ChalkInk(false, c), new ChalkInk(true, c) });
+
+    [Fact]
+    public void EveryInkSurvivesBeingSaved()
+    {
+        foreach (var ink in All()) Assert.Equal(ink, ChalkInk.FromByte(ink.ToByte()));
+    }
+
+    [Fact]
+    public void EveryInkIsFoundFromItsCodes()
+    {
+        foreach (var ink in All()) Assert.Equal(ink, ChalkInk.FromCodes(ink.Kind, ink.ColourCode));
+    }
+
+    [Theory]
+    [InlineData("plain", "teal")]
+    [InlineData("glowing", "red")]
+    [InlineData("magic", "")]
+    public void UnknownCodesGiveNoInk(string kind, string colour) => Assert.Null(ChalkInk.FromCodes(kind, colour));
+
+    [Fact]
+    public void AnUnknownColourGivesNoInk() => Assert.Null(ChalkInk.FromByte(0x80 | 40));
+
+    [Fact]
+    public void ElevenColoursEachHaveTheirOwnLook()
+    {
+        Assert.Equal(11, ChalkInk.Colours.Length);
+        Assert.Equal(22, All().Select(i => i.Rgb).Distinct().Count());
+    }
+
+    [Fact]
+    public void OldDrawingsAreMagicWhite() => Assert.Equal(new ChalkInk(true, ChalkColour.White), ChalkInk.Old);
+}

@@ -27,17 +27,17 @@
         }
     },
     lightHsvByType: {
-        "*-magic-white": [32, 5, 2],
-        "*-magic-blue": [43, 7, 2],
-        "*-magic-red": [0, 7, 2],
-        "*-magic-yellow": [11, 7, 2],
-        "*-magic-purple": [50, 7, 2],
-        "*-magic-woad": [36, 6, 2],
-        "*-magic-green": [21, 7, 2],
-        "*-magic-orange": [5, 7, 2],
-        "*-magic-black": [48, 3, 2],
-        "*-magic-gray": [32, 1, 2],
-        "*-magic-pink": [59, 6, 2]
+        "*-magic-white": [32, 5, 6],
+        "*-magic-blue": [43, 7, 6],
+        "*-magic-red": [0, 7, 6],
+        "*-magic-yellow": [11, 7, 6],
+        "*-magic-purple": [50, 7, 6],
+        "*-magic-woad": [36, 6, 6],
+        "*-magic-green": [21, 7, 6],
+        "*-magic-orange": [5, 7, 6],
+        "*-magic-black": [48, 3, 6],
+        "*-magic-gray": [32, 1, 6],
+        "*-magic-pink": [59, 6, 6]
     },
     shape: { base: "game:item/liquid" },
     textureByType: {

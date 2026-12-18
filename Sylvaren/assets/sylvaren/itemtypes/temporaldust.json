@@ -22,7 +22,7 @@
         },
         inContainerTexture: { base: "game:item/resource/crushed/lime", blendedOverlays: [{ base: "game:item/resource/temporalgear", blendMode: "Multiply" }] }
     },
-    lightHsv: [32, 5, 2],
+    lightHsv: [32, 5, 3],
     creativeinventory: { "general": ["*"], "items": ["*"] },
     maxstacksize: 64,
     materialDensity: 500,

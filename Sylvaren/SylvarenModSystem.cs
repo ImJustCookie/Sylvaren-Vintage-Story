@@ -21,8 +21,16 @@ public class SylvarenModSystem : ModSystem
 
     public SpellPicks? Picks { get; private set; }
 
+    HarmonyLib.Harmony? harmony;
+
     public override void Start(ICoreAPI api)
     {
+        // singleplayer starts both sides in one process
+        if (!HarmonyLib.Harmony.HasAnyPatches(Mod.Info.ModID))
+        {
+            harmony = new HarmonyLib.Harmony(Mod.Info.ModID);
+            harmony.PatchAll(typeof(SylvarenModSystem).Assembly);
+        }
         api.RegisterBlockClass("sylvaren.Chalk", typeof(BlockChalk));
         api.RegisterBlockEntityClass("sylvaren.Chalk", typeof(BlockEntityChalk));
         api.RegisterBlockClass("sylvaren.ChalkMold", typeof(BlockChalkMold));
@@ -68,4 +76,6 @@ public class SylvarenModSystem : ModSystem
         Edition = editions[Picks.Edition];
         Script = new WorldScript(api.World.Seed, Edition.Exits);
     }
+
+    public override void Dispose() => harmony?.UnpatchAll(Mod.Info.ModID);
 }

@@ -62,6 +62,23 @@
             },
             "cwd": "${env:VINTAGE_STORY}",
             "console": "internalConsole"
+        },
+        {
+            "name": "Singleplayer (vanilla)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${env:VINTAGE_STORY}/Vintagestory",
+            "args": [
+                "--tracelog",
+                "--dataPath", "${workspaceFolder}/run/vanilla",
+                "--openWorld", "vanilla dev",
+                "--playStyle", "creativebuilding"
+            ],
+            "env": {
+                "FONTCONFIG_FILE": "${env:VINTAGE_STORY}/fonts.conf"
+            },
+            "cwd": "${env:VINTAGE_STORY}",
+            "console": "internalConsole"
         }
     ],
     "compounds": [

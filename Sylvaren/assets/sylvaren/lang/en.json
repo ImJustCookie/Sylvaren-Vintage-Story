@@ -132,6 +132,7 @@
     "hint-openmark": "A mark is left open.",
     "hint-apart": "Not every rune is joined to the others.",
     "hint-nooffering": "A rune is still waiting for its offering.",
+    "circle-plainpart": "Part of this ring is plain chalk: only temporal chalk makes a circle.",
     "circle-uneven": "A circle needs flat, solid ground, three blocks across.",
     "circle-toosmall": "This ring is too small: a circle fills a 3 by 3 area of blocks.",
     "circle-toobig": "This ring is too big: a circle fits inside a 3 by 3 area of blocks.",

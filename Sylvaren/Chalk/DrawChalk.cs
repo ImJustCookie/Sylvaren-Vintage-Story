@@ -170,8 +170,9 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
 
         moved = true;
         int reach = rubOut ? ChalkStick.Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot) : 0;
+        var ink = ChalkStick.Ink(capi.World.Player.InventoryManager.ActiveHotbarSlot) ?? default;
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(stroke, stroke.Points.Count - 2, reach))
-            if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk && chalk.Mark(ChalkPlane.Facing(stroke), fromU, fromV, toU, toV, rubOut, reach) > 0)
+            if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk && chalk.Mark(ChalkPlane.Facing(stroke), fromU, fromV, toU, toV, rubOut, reach, ink) > 0)
                 capi.World.BlockAccessor.MarkBlockDirty(pos);
         if (capi.ElapsedMilliseconds - sentAt >= SendEveryMs || stroke.Points.Count >= ChalkStroke.MaxPoints) Send(capi);
         return true;
@@ -189,9 +190,10 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     public static void Replay(BlockEntityChalk chalk)
     {
         if (stroke == null || chalk.Api is not ICoreClientAPI capi) return;
-        int reach = stroke.RubOut ? ChalkStick.Eraser(capi.World.Player.InventoryManager.ActiveHotbarSlot) : 0;
+        var slot = capi.World.Player.InventoryManager.ActiveHotbarSlot;
+        int reach = stroke.RubOut ? ChalkStick.Eraser(slot) : 0;
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(stroke, 0, reach))
-            if (pos == chalk.Pos) chalk.Mark(ChalkPlane.Facing(stroke), fromU, fromV, toU, toV, stroke.RubOut, reach);
+            if (pos == chalk.Pos) chalk.Mark(ChalkPlane.Facing(stroke), fromU, fromV, toU, toV, stroke.RubOut, reach, ChalkStick.Ink(slot) ?? default);
     }
 
     public override void OnLoaded(ICoreAPI api)

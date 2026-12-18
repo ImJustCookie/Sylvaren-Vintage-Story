@@ -16,10 +16,10 @@ public class BlockEntityChalk : BlockEntity
     public Scribble? On(BlockFacing face) => faces[face.Index];
 
 
-    public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach)
+    public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach, ChalkInk ink = default)
     {
         var scribble = faces[face.Index] ??= new Scribble();
-        int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV);
+        int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV, ink);
         if (scribble.IsEmpty) faces[face.Index] = null;
         if (IsEmpty && Api.Side == EnumAppSide.Server) Api.World.BlockAccessor.SetBlock(0, Pos);
         return changed;

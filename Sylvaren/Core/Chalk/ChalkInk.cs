@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Sylvaren.Core.Chalk;
@@ -40,6 +41,15 @@ public readonly record struct ChalkInk(bool Magic, ChalkColour Colour)
     {
         var colour = value & ~MagicBit;
         return colour < Colours.Length ? new((value & MagicBit) != 0, (ChalkColour)colour) : null;
+    }
+
+    // ties go to the closing stick, then to palette order
+    public static ChalkInk MostUsed(IEnumerable<ChalkInk> inks, ChalkInk closing)
+    {
+        var counts = inks.GroupBy(i => i).ToDictionary(g => g.Key, g => g.Count());
+        if (counts.Count == 0) return closing;
+        int most = counts.Values.Max();
+        return counts.GetValueOrDefault(closing) == most ? closing : counts.Where(c => c.Value == most).Select(c => c.Key).OrderBy(i => i.ToByte()).First();
     }
 
     public static ChalkInk? FromCodes(string kind, string colour) => kind is not ("plain" or "magic") ? null :

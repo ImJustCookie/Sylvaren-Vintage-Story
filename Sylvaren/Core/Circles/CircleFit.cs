@@ -16,7 +16,8 @@ public static class CircleFit
     public const int Gap = 2;
     const int Sectors = 36;
 
-    public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null)
+    // others spoil the ring only inside it, strays wherever they are
+    public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null, int strays = 0)
     {
         if (marks.Count < Sectors) return (RingVerdict.NotARing, 0, 0);
         double meanX = marks.Average(m => m.X + 0.5), meanZ = marks.Average(m => m.Z + 0.5);
@@ -52,7 +53,7 @@ public static class CircleFit
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
             if (Math.Sqrt(dx * dx + dz * dz) < radius - Tolerance) inside++;
         }
-        if (onTheLine < OnTheLine * (marks.Count + inside) || sectors.Count(s => s) < AllTheWayRound * Sectors) return (RingVerdict.NotARing, 0, 0);
+        if (onTheLine < OnTheLine * (marks.Count + inside + strays) || sectors.Count(s => s) < AllTheWayRound * Sectors) return (RingVerdict.NotARing, 0, 0);
         if (radius < MinRadius) return (RingVerdict.TooSmall, 0, 0);
         if (radius > MaxRadius) return (RingVerdict.TooBig, 0, 0);
         if (spills) return (RingVerdict.OffTheGrid, 0, 0);

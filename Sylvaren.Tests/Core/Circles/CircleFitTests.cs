@@ -121,4 +121,12 @@ public class CircleFitTests
         var ring = Ring(88, 120, 22.5, to: 175).Concat(Ring(88, 120, 22.5, from: 181)).ToHashSet();
         Assert.Equal(ring.Count, CircleFit.JoinedTo(ring.First(), ring).Count);
     }
+
+    [Fact]
+    public void StraysSpoilARingWhereverTheyAre()
+    {
+        var ring = Ring(88, 120, 22.5);
+        Assert.Equal(RingVerdict.Fits, CircleFit.Read(ring, null, ring.Count / 20).Verdict);
+        Assert.Equal(RingVerdict.NotARing, CircleFit.Read(ring, null, ring.Count / 4).Verdict);
+    }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Sylvaren.Chalk;
+using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -18,14 +19,22 @@ public static class ChalkCircle
         if (ChalkStick.Ink(slot) is not { Magic: true } ink) return;
         var world = player.Entity.World;
         var middle = new BlockPos(end.X >> 4, y, end.Z >> 4);
-        var floor = new HashSet<(int X, int Z)>();
+        var floor = new Dictionary<(int X, int Z), ChalkInk>();
         foreach (var chalk in ChalkAround(world, middle, Around))
-            foreach (var (u, v) in chalk.On(BlockFacing.DOWN)?.Marks() ?? [])
-                floor.Add((chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v));
-        var ring = CircleFit.JoinedTo(end, floor);
+            if (chalk.On(BlockFacing.DOWN) is { } scribble)
+                foreach (var (u, v) in scribble.Marks()) floor[(chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v)] = scribble.InkAt(u, v);
+        var joined = CircleFit.JoinedTo(end, floor.Keys.ToHashSet());
+        // only temporal chalk makes the ring, plain chalk on it is a stray
+        var ring = joined.Where(m => floor[m].Magic).ToList();
+        int strays = joined.Count - ring.Count;
+        var others = floor.Keys.Except(joined).ToList();
 
-        var (verdict, cx, cz) = CircleFit.Read(ring, floor.Except(ring));
-        if (verdict == RingVerdict.NotARing) return;
+        var (verdict, cx, cz) = CircleFit.Read(ring, others, strays);
+        if (verdict == RingVerdict.NotARing)
+        {
+            if (strays > 0 && CircleFit.Read(joined, others).Verdict != RingVerdict.NotARing) Tell(player, "circle-plainpart");
+            return;
+        }
         if (verdict != RingVerdict.Fits)
         {
             Tell(player, "circle-" + verdict.ToString().ToLowerInvariant());
@@ -45,9 +54,9 @@ public static class ChalkCircle
             player.SendIngameError(failure, Lang.GetL(player.LanguageCode, "placefailure-" + failure));
             return;
         }
-        RubOut(world, y, ring);
+        RubOut(world, y, joined);
         if (!circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure) || world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at.Position) is not { } placed) return;
-        placed.Circle.BorderInk = ink;
+        placed.Circle.BorderInk = ChalkInk.MostUsed(ring.Select(m => floor[m]), ink);
         placed.MarkDirty(true);
     }
 

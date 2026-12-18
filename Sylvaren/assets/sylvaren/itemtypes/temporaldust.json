@@ -6,7 +6,6 @@
         { name: "GroundStorable", properties: { layout: "Messy12", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } }
     ],
     shape: { base: "sylvaren:item/temporaldust" },
-    texture: { base: "game:item/resource/crushed/lime", blendedOverlays: [{ base: "game:item/resource/temporalgear", blendMode: "Multiply" }] },
     attributes: {
         displaycaseable: true,
         shelvable: true,
@@ -20,7 +19,7 @@
             rotation: { x: 0.2, y: 8, z: -0.1 },
             scale: 0.9
         },
-        inContainerTexture: { base: "game:item/resource/crushed/lime", blendedOverlays: [{ base: "game:item/resource/temporalgear", blendMode: "Multiply" }] }
+        inContainerTexture: { base: "game:item/resource/temporalgear" }
     },
     lightHsv: [32, 5, 3],
     creativeinventory: { "general": ["*"], "items": ["*"] },

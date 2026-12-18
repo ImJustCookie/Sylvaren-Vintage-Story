@@ -12,7 +12,7 @@
 		]
 	},
 	"textures": {
-		"temporal": "game:item/resource/crushed/lime"
+		"temporal": "game:item/resource/temporalgear"
 	},
 	"elements": [
 		{

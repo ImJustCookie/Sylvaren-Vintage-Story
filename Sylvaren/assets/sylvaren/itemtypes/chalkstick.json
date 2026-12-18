@@ -35,7 +35,12 @@
         handbook: { groupBy: ["chalkstick-{kind}-*"] },
         displaycaseable: true,
         shelvable: true,
-        onDisplayTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 0.75 }
+        onDisplayTransform: {
+            translation: { x: 0, y: -0.135, z: 0 },
+            rotation: { x: 90, y: 0, z: 0 },
+            origin: { x: 0.53, y: 0.16, z: 0.47 },
+            scale: 0.75
+        }
     },
     creativeinventory: { "general": ["*"], "items": ["*"] },
     guiTransform: {

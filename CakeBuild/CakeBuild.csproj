@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="Cake.Frosting" Version="7.0.0" />
     <PackageReference Include="Cake.Json" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.0-rc.3.26522.148" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 

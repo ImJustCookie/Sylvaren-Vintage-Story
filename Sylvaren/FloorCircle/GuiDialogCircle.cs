@@ -64,7 +64,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         var grid = ElementBounds.Fixed(runeBounds.fixedX, runeBounds.fixedY, Columns * slot, Math.Ceiling(spells.Count / (double)Columns) * slot);
         var name = ElementBounds.Fixed(runeBounds.fixedX, grid.fixedY + grid.fixedHeight + Gap, Pane, 30);
         composer
-            .AddSkillItemGrid(spells, Columns, (int)Math.Ceiling(spells.Count / (double)Columns), index => Send(SpellChoice.Packet, new SpellChoice { Code = Spell.All[index].Code }, true), grid, "spells")
+            .AddSkillItemGrid(spells, Columns, (int)Math.Ceiling(spells.Count / (double)Columns), index => Send(SpellChoice.Packet, new SpellChoice { Code = Spell.All[index].Code }), grid, "spells")
             .AddDynamicText("", CairoFont.WhiteSmallishText(), name, "spellname");
         composer.GetSkillItemGrid("spells").OnSlotOver = index => composer.GetDynamicText("spellname").SetNewText(index >= 0 && index < spells.Count ? spells[index].Name : "");
     }
@@ -123,7 +123,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         if (circleBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(circleBounds, args.X, args.Y);
-            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing }, true);
+            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
             else if (picking) { args.Handled = true; return; }
             else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
             else if (removing) linkingFrom = PlaceUnder(cursor);
@@ -135,8 +135,8 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
             {
                 if (removing) { }
-                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 0, 1, false);
-                else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice(), false);
+                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 0, 1);
+                else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
                 args.Handled = true;
                 return;
             }
@@ -176,7 +176,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
             if (to == from && !removing) selected = from;
             else if (to is int place && (removing ? Circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == linkingMark && (Circle.HasLine(from, place) || Bridges.CanDraw(Circle, from, place))))
-                Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing }, !removing);
+                Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
         }
         else if (drag != null)
         {
@@ -191,7 +191,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             else if (pressedDot is int dot) figure = removing ? figure.WithMark(dot, Mark.None) : figure.WithNextMark(dot);
             drag = null;
             pressedDot = null;
-            SendRune(selected, figure, Circle.TurnAt(selected), Circle.SizeAt(selected), !removing, traced);
+            SendRune(selected, figure, Circle.TurnAt(selected), Circle.SizeAt(selected), traced);
         }
         else { base.OnMouseUp(args); return; }
         Refresh();
@@ -207,20 +207,20 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         int step = Math.Sign(args.delta), turn = Circle.TurnAt(at), size = Circle.SizeAt(at);
         if (capi.Input.KeyboardKeyStateRaw[(int)GlKeys.ShiftLeft]) size = Math.Clamp(size + step, 1, Layout.MaxSize);
         else if (!Circle.IsAnchored(at)) turn = (turn + step + Figure.RingDots) % Figure.RingDots;
-        SendRune(at, Circle.WrittenAt(at), turn, size, true);
+        SendRune(at, Circle.WrittenAt(at), turn, size);
         args.SetHandled(true);
     }
 
-    void SendRune(int place, Figure written, int turn, int size, bool writes, int traced = 0)
+    void SendRune(int place, Figure written, int turn, int size, int traced = 0)
     {
         var ink = ChalkStick.Ink(capi.World.Player.InventoryManager.ActiveHotbarSlot);
         int again = traced & Circle.WrittenAt(place).Strokes;
         bool recolours = Enumerable.Range(0, Figure.StrokeCount).Any(s => (again & (1 << s)) != 0 && Circle.StrokeInk(place, s) != ink);
         if (recolours || written != Circle.WrittenAt(place) || turn != Circle.TurnAt(place) || size != Circle.SizeAt(place))
-            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = written.Strokes, Marks = written.Marks, Turn = turn, Size = size, Traced = (ushort)traced }, writes);
+            Send(RuneEdit.Packet, new RuneEdit { Place = place, Strokes = written.Strokes, Marks = written.Marks, Turn = turn, Size = size, Traced = (ushort)traced });
     }
 
-    void Send(int packet, object edit, bool writes)
+    void Send(int packet, object edit)
     {
         var ink = ChalkStick.Ink(capi.World.Player.InventoryManager.ActiveHotbarSlot);
         if (ink == null)
@@ -228,7 +228,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             capi.TriggerIngameError(this, "nochalk", Lang.Get("sylvaren:circle-nochalk"));
             return;
         }
-        if (writes && !ink.Value.Magic)
+        if (!ink.Value.Magic)
         {
             capi.TriggerIngameError(this, "plainchalk", Lang.Get("sylvaren:circle-plainchalk"));
             return;

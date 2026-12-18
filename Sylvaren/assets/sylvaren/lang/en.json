@@ -101,7 +101,7 @@
     "atlas-title": "Runes of this world",
     "circle-dialog-title": "Chalk circle",
     "circle-nochalk": "You need a chalk stick in hand to write on the circle.",
-    "circle-plainchalk": "Plain chalk can only rub out here. Writing a circle takes temporal chalk.",
+    "circle-plainchalk": "Only temporal chalk can work a chalk circle.",
     "circle-used": "This circle has already been used, its chalk is set.",
     "circle-notyours": "Only the one who wrote this circle can break it open.",
     "spell-kindledspirit": "Kindled Spirit",

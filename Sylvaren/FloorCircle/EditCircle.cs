@@ -19,14 +19,14 @@ public static class EditCircle
     public static void Receive(IServerPlayer player, BlockEntityCircle circle, int packet, byte[] data)
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (ChalkStick.Ink(slot) is not { } ink || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
+        if (ChalkStick.Ink(slot) is not { Magic: true } ink || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
         try
         {
             int? chalk = packet switch
             {
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data), ink),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data), ink),
-                TriggerEdit.Packet when ink.Magic => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
+                TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
                 SpellChoice.Packet => Choose(circle, player, SerializerUtil.Deserialize<SpellChoice>(data), ink),
                 _ => null,
             };
@@ -50,8 +50,6 @@ public static class EditCircle
         var laid = written.Turned(edit.Turn);
         bool turned = edit.Turn != circle.TurnAt(edit.Place);
         if (circle.IsAnchored(edit.Place) && (laid != circle.FigureAt(edit.Place) || turned)) return null;
-        // plain chalk only rubs out
-        if (!ink.Magic && (turned || edit.Size != circle.SizeAt(edit.Place) || Figure.ChalkFor(circle.WrittenAt(edit.Place), written) > 0)) return null;
         bool changed = laid != circle.FigureAt(edit.Place) || turned;
         changed |= circle.SetSize(edit.Place, edit.Size);
         int chalk = circle.Write(edit.Place, written, edit.Turn, edit.Traced, ink);
@@ -63,7 +61,7 @@ public static class EditCircle
     static int? Line(Circle circle, LineEdit edit, ChalkInk ink)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
-        if (circle.Spell == null || !ink.Magic) return null;
+        if (circle.Spell == null) return null;
         if (circle.HasLine(edit.A, edit.B))
         {
             if (circle.LineInk(edit.A, edit.B) == ink) return null;
@@ -84,7 +82,6 @@ public static class EditCircle
             circle.Choose(null, []);
             return 0;
         }
-        if (!ink.Magic) return null;
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
         if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;

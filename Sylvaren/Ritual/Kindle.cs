@@ -18,7 +18,7 @@ public static class Kindle
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
         var circle = entity.Circle;
-        if (!ChalkStick.IsIn(slot) || player.Entity.Pos.DistanceTo(entity.Pos.ToVec3d().Add(0.5, 0, 0.5)) > EditCircle.Reach) return;
+        if (ChalkStick.Ink(slot) is not { Magic: true } ink || player.Entity.Pos.DistanceTo(entity.Pos.ToVec3d().Add(0.5, 0, 0.5)) > EditCircle.Reach) return;
         if (packet == Open)
         {
             if (!circle.Armed || (circle.Author.Length > 0 && circle.Author != player.PlayerUID)) return;
@@ -26,7 +26,7 @@ public static class Kindle
             entity.MarkDirty(true);
             return;
         }
-        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling || ChalkStick.Ink(slot) is not { Magic: true } ink) return;
+        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
         circle.SeamInk = ink;
         entity.Kindling = true;
         entity.MarkDirty(true);

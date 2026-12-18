@@ -26,7 +26,8 @@ public static class Kindle
             entity.MarkDirty(true);
             return;
         }
-        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
+        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling || ChalkStick.Ink(slot) is not { Magic: true } ink) return;
+        circle.SeamInk = ink;
         entity.Kindling = true;
         entity.MarkDirty(true);
         if (player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick) stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, 1);

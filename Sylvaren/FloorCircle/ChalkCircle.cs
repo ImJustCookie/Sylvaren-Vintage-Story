@@ -15,6 +15,7 @@ public static class ChalkCircle
 
     public static void TryAt(IServerPlayer player, ItemSlot slot, int y, (int X, int Z) end)
     {
+        if (ChalkStick.Ink(slot) is not { Magic: true } ink) return;
         var world = player.Entity.World;
         var middle = new BlockPos(end.X >> 4, y, end.Z >> 4);
         var floor = new HashSet<(int X, int Z)>();
@@ -45,7 +46,9 @@ public static class ChalkCircle
             return;
         }
         RubOut(world, y, ring);
-        circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure);
+        if (!circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure) || world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at.Position) is not { } placed) return;
+        placed.Circle.BorderInk = ink;
+        placed.MarkDirty(true);
     }
 
     static void Tell(IServerPlayer player, string key) =>

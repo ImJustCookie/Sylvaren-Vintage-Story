@@ -11,6 +11,7 @@ public class RuneEdit
     public uint Marks;
     public int Turn;
     public int Size = 1;
+    public ushort Traced;
 }
 
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]

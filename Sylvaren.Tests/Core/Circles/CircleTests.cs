@@ -340,4 +340,40 @@ public class CircleTests
         bytes[^1] = 0x80 | 40;
         Assert.True(Circle.FromBytes(bytes).IsBlank);
     }
+
+    static readonly Figure line = default(Figure).With(0, 1);
+
+    static int Bit(int a, int b) => 1 << Figure.StrokeIndex(a, b)!.Value;
+
+    [Fact]
+    public void WritingInksOnlyTheNewStrokesAndMarks()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 0, 0, blue);
+        int chalk = circle.Write(3, line.With(1, 2).WithMark(4, Mark.Dot), 0, Bit(1, 2), red);
+        Assert.Equal(2, chalk);
+        Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+        Assert.Equal(red, circle.StrokeInk(3, Figure.StrokeIndex(1, 2)!.Value));
+        Assert.Equal(red, circle.MarkInk(3, 4));
+    }
+
+    [Fact]
+    public void TracingAStrokeAgainInAnotherInkRecoloursItForOneChalk()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 0, 0, blue);
+        Assert.Equal(1, circle.Write(3, line, 0, Bit(0, 1), red));
+        Assert.Equal(red, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+        Assert.Equal(0, circle.Write(3, line, 0, Bit(0, 1), red));
+    }
+
+    [Fact]
+    public void WritingTurnedLaysTheRuneTurned()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 2, 0, blue);
+        Assert.Equal(line.Turned(2), circle.FigureAt(3));
+        Assert.Equal(line, circle.WrittenAt(3));
+        Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+    }
 }

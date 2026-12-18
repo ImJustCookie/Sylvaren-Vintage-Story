@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Runes;
 
@@ -77,6 +78,21 @@ public sealed class Circle
     {
         for (int dot = 0; dot < Figure.Dots; dot++)
             if ((dots & (1 << dot)) != 0) markInks[place * Figure.Dots + dot] = ink.ToByte();
+    }
+
+    // lays the rune and inks what was drawn or traced again in another ink; returns the chalk it took
+    public int Write(int place, Figure written, int turn, int traced, ChalkInk ink)
+    {
+        var before = WrittenAt(place);
+        int recoloured = 0, marked = 0;
+        for (int stroke = 0; stroke < Figure.StrokeCount; stroke++)
+            if ((traced & before.Strokes & written.Strokes & (1 << stroke)) != 0 && StrokeInk(place, stroke) != ink) recoloured |= 1 << stroke;
+        for (int dot = 0; dot < Figure.Dots; dot++)
+            if (written.MarkAt(dot) != Mark.None && written.MarkAt(dot) != before.MarkAt(dot)) marked |= 1 << dot;
+        SetFigure(place, written.Turned(turn), turn);
+        InkStrokes(place, (written.Strokes & ~before.Strokes) | recoloured, ink);
+        InkMarks(place, marked, ink);
+        return Figure.ChalkFor(before, written) + BitOperations.PopCount((uint)recoloured);
     }
 
     public int SizeAt(int place) => sizes[place];

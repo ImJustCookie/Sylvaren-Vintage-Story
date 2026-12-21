@@ -13,13 +13,17 @@ public enum LetterCircle
     Bold,
 }
 
+// the ink of a stroke (by its two dots) and of a mark (by its dot); plain white chalk when not given
+public readonly record struct RuneInks(Func<int, int, ChalkInk> Stroke, Func<int, ChalkInk> Mark, ChalkInk Ring);
+
 public static class RunePainter
 {
     const double InnerArcScale = 0.78;
 
     public static int PlaceSeed(int place) => Hand.Seed(place + 1, 1);
 
-    public static void DrawRune(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed, LetterCircle letter)
+    public static void DrawRune(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed, LetterCircle letter,
+        RuneInks? inks = null)
     {
         ctx.PushGroup();
         if (letter == LetterCircle.Guides)
@@ -34,23 +38,23 @@ public static class RunePainter
         }
         else
         {
-            Ink.Use(ctx, Ink.Stroke(Hand.Seed(seed, 99)), 1);
+            Ink.Use(ctx, Ink.Stroke(Hand.Seed(seed, 99), inks?.Ring), 1);
             Ink.StrokeCircle(ctx, cx, cy, r, lineWidth, seed);
         }
         ctx.LineWidth = lineWidth;
         double arcScale = letter == LetterCircle.Bold ? InnerArcScale : 1;
-        foreach (var (a, b) in figure.StrokePairs()) DrawStroke(ctx, cx, cy, r, rotation, a, b, seed, arcScale: arcScale);
+        foreach (var (a, b) in figure.StrokePairs()) DrawStroke(ctx, cx, cy, r, rotation, a, b, seed, arcScale: arcScale, ink: inks?.Stroke(a, b));
         CutUnderMarks(ctx, cx, cy, r, rotation, figure, lineWidth);
-        DrawMarks(ctx, cx, cy, r, rotation, figure, lineWidth, seed);
+        DrawMarks(ctx, cx, cy, r, rotation, figure, lineWidth, seed, inks);
         ctx.PopGroupToSource();
         ctx.Paint();
     }
 
     public static void DrawStroke(Context ctx, double cx, double cy, double r, double rotation, int a, int b, int runeSeed,
-        bool ownColour = true, double arcScale = 1)
+        bool ownColour = true, double arcScale = 1, ChalkInk? ink = null)
     {
         int seed = Hand.Seed(runeSeed, a, b);
-        if (ownColour) Ink.Use(ctx, Ink.Stroke(seed), 1);
+        if (ownColour) Ink.Use(ctx, Ink.Stroke(seed, ink), 1);
         var rng = new Random(seed);
         ctx.NewPath();
         if (a < Figure.RingDots && b < Figure.RingDots)
@@ -97,13 +101,13 @@ public static class RunePainter
         ctx.Operator = Operator.Over;
     }
 
-    static void DrawMarks(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed)
+    static void DrawMarks(Context ctx, double cx, double cy, double r, double rotation, Figure figure, double lineWidth, int seed, RuneInks? inks)
     {
         foreach (var (dot, mark) in MarksOf(figure))
         {
             var (x, y) = Layout.Rosette((cx, cy), r, rotation, dot);
             int markSeed = Hand.Seed(seed, dot);
-            Ink.Use(ctx, Ink.Stroke(markSeed), 1);
+            Ink.Use(ctx, Ink.Stroke(markSeed, inks?.Mark(dot)), 1);
             switch (mark)
             {
                 case Mark.Dot:

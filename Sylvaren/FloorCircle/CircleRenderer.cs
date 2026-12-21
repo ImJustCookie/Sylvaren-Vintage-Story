@@ -10,6 +10,7 @@ public sealed class CircleRenderer : IRenderer, IDisposable
 {
     const int TexturePixels = 32 * 3;
     const float Lift = 0.1f / 16;
+    const int Glow = 120;
 
     readonly ICoreClientAPI capi;
     readonly BlockPos pos;
@@ -29,10 +30,10 @@ public sealed class CircleRenderer : IRenderer, IDisposable
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-circle");
     }
 
-    public void Update(Circle circle)
+    public void Update(Circle circle, CircleView view = default)
     {
         using var surface = new ImageSurface(Format.Argb32, TexturePixels, TexturePixels);
-        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, default);
+        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, view);
         capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);
     }
 
@@ -51,10 +52,13 @@ public sealed class CircleRenderer : IRenderer, IDisposable
         shader.SsaoAttn = 0;
         shader.OverlayOpacity = 0;
         shader.RgbaLightIn = capi.World.BlockAccessor.GetLightRGBs(pos);
+        // only temporal chalk writes a circle
+        shader.ExtraGlow = Glow;
         shader.ModelMatrix = model.Identity().Translate(pos.X - 1 - camera.X, pos.Y + Lift - camera.Y, pos.Z - 1 - camera.Z).Scale(3, 1, 3).Values;
         shader.ViewMatrix = render.CameraMatrixOriginf;
         shader.ProjectionMatrix = render.CurrentProjectionMatrix;
         render.RenderMesh(quad);
+        shader.ExtraGlow = 0;
         shader.Stop();
         render.GlToggleBlend(true);
         render.GlEnableCullFace();

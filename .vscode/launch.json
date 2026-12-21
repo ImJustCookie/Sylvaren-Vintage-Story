@@ -29,6 +29,7 @@
                 "--connect", "127.0.0.1:42420"
             ],
             "env": {
+                "FONTCONFIG_FILE": "${env:VINTAGE_STORY}/fonts.conf",
                 "HTTPS_PROXY": "http://127.0.0.1:9",
                 "HTTP_PROXY": "http://127.0.0.1:9"
             },
@@ -40,7 +41,7 @@
             "type": "node-terminal",
             "request": "launch",
             "cwd": "${env:VINTAGE_STORY}",
-            "command": "until ss -ltn | grep -q ':42420 '; do sleep 1; done; HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 TMPDIR='${workspaceFolder}/run/client2/tmp' ./Vintagestory --tracelog --dataPath '${workspaceFolder}/run/client2' --addModPath '${workspaceFolder}/Sylvaren/bin/Debug/Mods' --addOrigin '${workspaceFolder}/Sylvaren/assets' --connect 127.0.0.1:42420"
+            "command": "until ss -ltn | grep -q ':42420 '; do sleep 1; done; FONTCONFIG_FILE=\"$VINTAGE_STORY/fonts.conf\" HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 TMPDIR='${workspaceFolder}/run/client2/tmp' ./Vintagestory --tracelog --dataPath '${workspaceFolder}/run/client2' --addModPath '${workspaceFolder}/Sylvaren/bin/Debug/Mods' --addOrigin '${workspaceFolder}/Sylvaren/assets' --connect 127.0.0.1:42420"
         },
         {
             "name": "Singleplayer",
@@ -56,6 +57,26 @@
                 "--openWorld", "sylvaren dev",
                 "--playStyle", "creativebuilding"
             ],
+            "env": {
+                "FONTCONFIG_FILE": "${env:VINTAGE_STORY}/fonts.conf"
+            },
+            "cwd": "${env:VINTAGE_STORY}",
+            "console": "internalConsole"
+        },
+        {
+            "name": "Singleplayer (vanilla)",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${env:VINTAGE_STORY}/Vintagestory",
+            "args": [
+                "--tracelog",
+                "--dataPath", "${workspaceFolder}/run/vanilla",
+                "--openWorld", "vanilla dev",
+                "--playStyle", "creativebuilding"
+            ],
+            "env": {
+                "FONTCONFIG_FILE": "${env:VINTAGE_STORY}/fonts.conf"
+            },
             "cwd": "${env:VINTAGE_STORY}",
             "console": "internalConsole"
         }

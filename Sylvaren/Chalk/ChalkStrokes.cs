@@ -15,7 +15,7 @@ public static class ChalkStrokes
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
         if (received.Face is < 0 or > 5 || received.Points is not { Count: >= 2 and <= ChalkStroke.MaxPoints } || received.Points.Count % 2 != 0) return;
-        if (!ChalkStick.IsIn(slot)) return;
+        if (ChalkStick.Ink(slot) is not { } ink) return;
         var face = ChalkPlane.Facing(received);
         var world = player.Entity.World;
 
@@ -24,14 +24,18 @@ public static class ChalkStrokes
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(received, 0, reach))
         {
             if (!InReach(player, pos)) continue;
-            if (!received.RubOut && new Scribble().Draw(fromU, fromV, toU, toV) == 0) continue;
+            if (!received.RubOut && !Scribble.Touches(fromU, fromV, toU, toV)) continue;
             if (ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
-            int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, reach);
+            int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, reach, ink);
             if (marked > 0) touched.Add(chalk);
             changed += marked;
         }
         foreach (var chalk in touched)
-            if (!chalk.IsEmpty) chalk.MarkDirty(true);
+            if (!chalk.IsEmpty)
+            {
+                chalk.MarkDirty(true);
+                chalk.Relight();
+            }
         if (!received.RubOut && changed > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
             stick.Collectible.DamageItem(world, player.Entity, slot, changed);
 

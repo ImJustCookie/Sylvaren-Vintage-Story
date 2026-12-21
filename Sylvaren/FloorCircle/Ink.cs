@@ -18,13 +18,15 @@ public static class Ink
 
     public static void Use(Context ctx, Colour c, double alpha) => ctx.SetSourceRGBA(c.R, c.G, c.B, alpha);
 
-    public static Colour Stroke(int seed)
+    public static Colour Stroke(int seed, ChalkInk? ink = null)
     {
         var rng = new Random(seed);
         double shade = 1 + Hand.Jitter(rng, Variation);
         double C(double v) => Math.Clamp(v * shade + Hand.Jitter(rng, Variation * 0.3), 0, 1);
-        return new(C(Chalk.R), C(Chalk.G), C(Chalk.B));
+        var (r, g, b) = ink?.Rgb ?? (Chalk.R, Chalk.G, Chalk.B);
+        return new(C(r), C(g), C(b));
     }
+
 
     public static double PixelSize(double unit, double grain) => Math.Max(1, Math.Round(grain * unit));
 

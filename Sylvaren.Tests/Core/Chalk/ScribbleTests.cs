@@ -70,4 +70,97 @@ public class ScribbleTests
 
     [Fact]
     public void BrokenBytesGiveACleanFace() => Assert.True(Scribble.FromBytes([1, 2, 3]).IsEmpty);
+
+    static readonly ChalkInk blue = new(true, ChalkColour.Blue);
+
+    [Fact]
+    public void AMarkKeepsTheInkItWasDrawnWith()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 3, 0, blue);
+        Assert.Equal(blue, scribble.InkAt(2, 0));
+    }
+
+    [Fact]
+    public void DrawingOverInAnotherInkTakesItAndCounts()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 3, 0);
+        Assert.Equal(2, scribble.Draw(2, 0, 3, 0, blue));
+        Assert.Equal(blue, scribble.InkAt(3, 0));
+        Assert.Equal(default, scribble.InkAt(1, 0));
+        Assert.Equal(0, scribble.Draw(2, 0, 3, 0, blue));
+    }
+
+    [Fact]
+    public void InksSurviveBeingSaved()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        Assert.Equal(blue, Scribble.FromBytes(scribble.ToBytes()).InkAt(7, 7));
+    }
+
+    [Fact]
+    public void ScribblesFromBeforeInksArePlainWhite()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        var old = Scribble.FromBytes(scribble.ToBytes()[..(Scribble.Size * 2)]);
+        Assert.True(old.Has(7, 7));
+        Assert.Equal(new ChalkInk(false, ChalkColour.White), old.InkAt(7, 7));
+    }
+
+    [Fact]
+    public void AOneInkFaceSavesSmall()
+    {
+        var scribble = new Scribble();
+        for (int v = 0; v < Scribble.Size; v++) scribble.Draw(0, v, 15, v, blue);
+        Assert.Equal(Scribble.Size * 2 + 2, scribble.ToBytes().Length);
+    }
+
+    [Fact]
+    public void MixedInksSurviveBeingSaved()
+    {
+        var red = new ChalkInk(false, ChalkColour.Red);
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 0, blue);
+        scribble.Draw(0, 5, 15, 5, red);
+        var loaded = Scribble.FromBytes(scribble.ToBytes());
+        Assert.Equal(blue, loaded.InkAt(3, 0));
+        Assert.Equal(red, loaded.InkAt(3, 5));
+    }
+
+    [Fact]
+    public void BrokenInksGiveACleanFace()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 0, blue);
+        Assert.True(Scribble.FromBytes([.. scribble.ToBytes(), 0]).IsEmpty);
+    }
+
+    [Fact]
+    public void OnlyLinesCrossingTheFaceTouchIt()
+    {
+        Assert.True(Scribble.Touches(-5, 3, 2, 3));
+        Assert.False(Scribble.Touches(-5, 3, -1, 3));
+    }
+
+    [Fact]
+    public void ASavedScribbleIsTheSameAsItself()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        scribble.RubOut(3, 3, 5, 5);
+        Assert.True(Scribble.FromBytes(scribble.ToBytes()).SameAs(scribble));
+    }
+
+    [Fact]
+    public void AnotherInkIsNotTheSame()
+    {
+        var scribble = new Scribble();
+        scribble.Draw(0, 0, 15, 15, blue);
+        var other = Scribble.FromBytes(scribble.ToBytes());
+        other.Draw(4, 4, 4, 4);
+        Assert.False(other.SameAs(scribble));
+    }
 }

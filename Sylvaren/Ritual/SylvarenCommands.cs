@@ -56,9 +56,9 @@ public static class SylvarenCommands
     {
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
         if (mod.Script is not { } script || mod.Edition is not { } edition || mod.Picks is not { } picks) return Error(args, "command-notready");
-        if (player.CurrentBlockSelection is not { } looked || BlockEntityCircle.At(api.World, looked.Position) is not { Circle.Spell: { } code } entity)
+        if (player.CurrentBlockSelection is not { } looked || BlockEntityCircle.At(api.World, looked.Position) is not { Circle.Spell: { } code } entity
+            || Spell.All.FirstOrDefault(s => s.Code == code) is not { } spell)
             return Error(args, "command-nocircle");
-        var spell = Spell.All.First(s => s.Code == code);
         var chosen = args[0] as string;
         if (chosen != null && !spell.Slots.Any(slot => slot.Count > 1 && slot.Contains(chosen)))
             return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-novariant", chosen));
@@ -69,7 +69,7 @@ public static class SylvarenCommands
         for (int place = 0; place < Layout.Places; place++) circle.SetFigure(place, default);
         for (int slot = 0; slot < spell.Slots.Count; slot++)
         {
-            circle.SetFigure(pattern.Places[slot], script.FigureOf(chosen != null && spell.Slots[slot].Contains(chosen) ? chosen : spell.Slots[slot][0]).Turned(pattern.Turns[slot]));
+            circle.SetFigure(pattern.Places[slot], script.FigureOf(chosen != null && spell.Slots[slot].Contains(chosen) ? chosen : spell.Slots[slot][0]).Turned(pattern.Turns[slot]), pattern.Turns[slot]);
             board[pattern.Places[slot]] = slot;
         }
         var sizes = Puzzle.SmallestSizes(board, pattern.Lines)!;

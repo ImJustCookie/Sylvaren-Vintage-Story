@@ -5,7 +5,17 @@
     shape: { base: "game:block/basic/nothing" },
     textures: {
         chalk: { base: "game:block/liquid/dye/white" },
-        rock: { base: "game:block/stone/rock/chalk1" }
+        "chalk-white": { base: "game:block/liquid/dye/white" },
+        "chalk-blue": { base: "game:block/liquid/dye/blue" },
+        "chalk-red": { base: "game:block/liquid/dye/red" },
+        "chalk-yellow": { base: "game:block/liquid/dye/yellow" },
+        "chalk-purple": { base: "game:block/liquid/dye/purple" },
+        "chalk-woad": { base: "sylvaren:block/dye/woad" },
+        "chalk-green": { base: "game:block/liquid/dye/green" },
+        "chalk-orange": { base: "game:block/liquid/dye/orange" },
+        "chalk-black": { base: "game:block/liquid/dye/black" },
+        "chalk-gray": { base: "game:block/liquid/dye/gray" },
+        "chalk-pink": { base: "game:block/liquid/dye/pink" }
     },
     drawtype: "json",
     renderpass: "Transparent",

@@ -7,6 +7,15 @@ public class BlockChalk : Block
 {
     public static bool Wet(IWorldAccessor world, BlockPos pos) => world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid).IsLiquid();
 
+    public override byte[] GetLightHsv(IBlockAccessor blockAccessor, BlockPos pos, ItemStack? stack = null) =>
+        pos != null && blockAccessor.GetBlockEntity<BlockEntityChalk>(pos)?.Light is { } light ? light : base.GetLightHsv(blockAccessor, pos, stack);
+
+    public override void OnBlockRemoved(IWorldAccessor world, BlockPos pos)
+    {
+        world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos)?.Darken();
+        base.OnBlockRemoved(world, pos);
+    }
+
     public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)
     {
         base.OnNeighbourBlockChange(world, pos, neibpos);

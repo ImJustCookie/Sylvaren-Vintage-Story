@@ -58,4 +58,11 @@ public class SpellTests
         Assert.True(Spell.WornOut(circle));
         Assert.False(Spell.WornOut(new Circle()));
     }
+
+    [Fact]
+    public void ItsRunesComeInTheSpellsOrder() =>
+        Assert.Equal(["eli", "fael", "luna", "niraen"], Spirit.InOrder(["niraen", "luna", "eli", "fael", "luna"]));
+
+    [Fact]
+    public void RunesOfOtherSpellsAreLeftOut() => Assert.Equal(["eli"], Spirit.InOrder(["eli", "vasha"]));
 }

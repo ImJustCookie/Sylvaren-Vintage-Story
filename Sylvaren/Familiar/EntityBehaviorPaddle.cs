@@ -10,7 +10,7 @@ namespace Sylvaren.Familiar;
 // listed after taskai so it sees and scales what the AI just asked for
 public class EntityBehaviorPaddle(Entity entity) : EntityBehavior(entity)
 {
-    const float Settle = 0.3f;
+    const float Settle = 0.3f, Resync = 5;
     const double Stirring = 0.003;
     const float Turn = 6;
 
@@ -42,6 +42,12 @@ public class EntityBehaviorPaddle(Entity entity) : EntityBehavior(entity)
         bool moving = m.LengthSq() > Stirring * Stirring;
         still = moving ? 0 : still + deltaTime;
         Play(Gait(entity.Swimming, still < Settle));
+        // a client still logging in misses the stop and walks on the spot until resent
+        if (still > Resync)
+        {
+            still = Settle;
+            entity.AnimManager.AnimationsDirty = true;
+        }
     }
 
     // vanilla only paths on the surface and circles its caster

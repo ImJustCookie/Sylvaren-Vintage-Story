@@ -21,23 +21,34 @@ public class SylvarenModSystem : ModSystem
 
     public SpellPicks? Picks { get; private set; }
 
+    HarmonyLib.Harmony? harmony;
+
     public override void Start(ICoreAPI api)
     {
+        // singleplayer starts both sides in one process
+        if (!HarmonyLib.Harmony.HasAnyPatches(Mod.Info.ModID))
+        {
+            harmony = new HarmonyLib.Harmony(Mod.Info.ModID);
+            harmony.PatchAll(typeof(SylvarenModSystem).Assembly);
+        }
         api.RegisterBlockClass("sylvaren.Chalk", typeof(BlockChalk));
         api.RegisterBlockEntityClass("sylvaren.Chalk", typeof(BlockEntityChalk));
+        api.RegisterBlockClass("sylvaren.ChalkMold", typeof(BlockChalkMold));
+        api.RegisterBlockEntityClass("sylvaren.ChalkMold", typeof(BlockEntityChalkMold));
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>();
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
         _ = new FocusClient(api);
         _ = new Familiar.PerchClient(api);
+        _ = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
         api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
     }
@@ -49,8 +60,8 @@ public class SylvarenModSystem : ModSystem
             SylvarenConfig.Load(api);
             LoadSpells(api);
         };
-        var focus = new Focus(api, this);
-        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle);
+        var focus = new Focus(api);
+        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
         ChalkCommands.Register(api);
@@ -65,4 +76,6 @@ public class SylvarenModSystem : ModSystem
         Edition = editions[Picks.Edition];
         Script = new WorldScript(api.World.Seed, Edition.Exits);
     }
+
+    public override void Dispose() => harmony?.UnpatchAll(Mod.Info.ModID);
 }

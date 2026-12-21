@@ -1,3 +1,4 @@
+using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 
@@ -117,7 +118,7 @@ public class CircleTests
     public void CirclesSavedBeforeSpellsStillLoad()
     {
         var circle = Written();
-        var older = circle.ToBytes()[..^4];
+        var older = circle.ToBytes()[..^(15 + InkBytes(circle))];
         var loaded = Circle.FromBytes(older);
         Assert.Null(loaded.Spell);
         Assert.Equal(circle.Lines, loaded.Lines);
@@ -167,11 +168,81 @@ public class CircleTests
     }
 
     [Fact]
+    public void TheGapAndTheAuthorSurviveBeingSaved()
+    {
+        var circle = Written();
+        circle.Choose("kindledspirit", [], 5, "witch");
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(5, loaded.Gap);
+        Assert.Equal("witch", loaded.Author);
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeGapsStillLoad()
+    {
+        var circle = Written();
+        circle.Choose("kindledspirit", [], 5, "witch");
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^(7 + InkBytes(circle))]);
+        Assert.Equal("kindledspirit", loaded.Spell);
+        Assert.Equal(0, loaded.Gap);
+        Assert.Equal("", loaded.Author);
+    }
+
+    [Fact]
+    public void ACircleWithoutASpellHasNoAuthor()
+    {
+        var circle = new Circle();
+        circle.Choose(null, [], 3, "witch");
+        Assert.Equal("", circle.Author);
+    }
+
+    [Fact]
+    public void ARuneIsWrittenUprightAndLaidTurned()
+    {
+        var written = default(Figure).With(0, 1).WithMark(2, Mark.Ring);
+        var circle = new Circle();
+        circle.SetFigure(3, written.Turned(2), 2);
+        Assert.Equal(written.Turned(2), circle.FigureAt(3));
+        Assert.Equal(written, circle.WrittenAt(3));
+    }
+
+    [Fact]
+    public void TurnsSurviveBeingSaved()
+    {
+        var written = default(Figure).With(0, 1);
+        var circle = new Circle();
+        circle.SetFigure(3, written.Turned(-1), -1);
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(5, loaded.TurnAt(3));
+        Assert.Equal(written, loaded.WrittenAt(3));
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeTurnsStillLoad()
+    {
+        var circle = Written();
+        circle.Spend();
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^(11 + InkBytes(circle))]);
+        Assert.Equal(1, loaded.Casts);
+        Assert.Equal(circle.FigureAt(3), loaded.WrittenAt(3));
+    }
+
+    [Fact]
+    public void ABrokenTurnGivesABlankCircle()
+    {
+        var circle = Written();
+        var bytes = circle.ToBytes();
+        // the last turn, before the gap, the author and the inks
+        bytes[^(3 + InkBytes(circle))] = Figure.RingDots;
+        Assert.True(Circle.FromBytes(bytes).IsBlank);
+    }
+
+    [Fact]
     public void CirclesSavedBeforeCastsStillLoad()
     {
         var circle = Written();
         circle.Choose("kindledspirit", [new Anchor(3, 0, 1)]);
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^2]);
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^(11 + InkBytes(circle))]);
         Assert.Equal("kindledspirit", loaded.Spell);
         Assert.Equal(0, loaded.Casts);
         Assert.False(loaded.Armed);
@@ -188,5 +259,149 @@ public class CircleTests
         Assert.Equal(1, circle.Casts);
         circle.Choose("kindledspirit", []);
         Assert.Equal(0, circle.Casts);
+    }
+
+    static int InkBytes(Circle circle) => Layout.Places * (Figure.StrokeCount + Figure.Dots) + circle.Lines.Count + 2;
+
+    static readonly ChalkInk blue = new(true, ChalkColour.Blue), red = new(false, ChalkColour.Red);
+
+    [Fact]
+    public void OnlyTheGivenStrokesAndMarksTakeTheInk()
+    {
+        var circle = new Circle();
+        circle.InkStrokes(3, 0b101, blue);
+        circle.InkMarks(3, 0b10, red);
+        Assert.Equal(blue, circle.StrokeInk(3, 0));
+        Assert.Equal(ChalkInk.Old, circle.StrokeInk(3, 1));
+        Assert.Equal(blue, circle.StrokeInk(3, 2));
+        Assert.Equal(red, circle.MarkInk(3, 1));
+        Assert.Equal(ChalkInk.Old, circle.MarkInk(3, 0));
+        Assert.Equal(ChalkInk.Old, circle.StrokeInk(4, 0));
+    }
+
+    [Fact]
+    public void TurningARuneKeepsItsInks()
+    {
+        var written = default(Figure).With(0, 1);
+        var circle = new Circle();
+        circle.SetFigure(3, written, 0);
+        circle.InkStrokes(3, 1 << Figure.StrokeIndex(0, 1)!.Value, blue);
+        circle.SetFigure(3, written.Turned(2), 2);
+        Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+    }
+
+    [Fact]
+    public void ALineKeepsTheInkItWasDrawnWithUntilRubbedOut()
+    {
+        var circle = new Circle();
+        circle.AddLine(1, 4, blue);
+        Assert.Equal(blue, circle.LineInk(4, 1));
+        circle.RemoveLine(1, 4);
+        circle.AddLine(1, 4, red);
+        Assert.Equal(red, circle.LineInk(1, 4));
+    }
+
+    [Fact]
+    public void InksSurviveBeingSaved()
+    {
+        var circle = Written();
+        circle.InkStrokes(Layout.Heart, 0b11, blue);
+        circle.InkMarks(Layout.Heart, 0b1, red);
+        var (a, b) = circle.Lines.First();
+        circle.RemoveLine(a, b);
+        circle.AddLine(a, b, red);
+        circle.BorderInk = blue;
+        circle.SeamInk = red;
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.Equal(blue, loaded.StrokeInk(Layout.Heart, 1));
+        Assert.Equal(red, loaded.MarkInk(Layout.Heart, 0));
+        Assert.Equal(red, loaded.LineInk(a, b));
+        Assert.Equal(blue, loaded.BorderInk);
+        Assert.Equal(red, loaded.SeamInk);
+    }
+
+    [Fact]
+    public void CirclesSavedBeforeInksAreOldChalk()
+    {
+        var circle = Written();
+        circle.InkStrokes(Layout.Heart, 0b1, blue);
+        circle.BorderInk = blue;
+        var loaded = Circle.FromBytes(circle.ToBytes()[..^InkBytes(circle)]);
+        Assert.Equal(circle.Lines, loaded.Lines);
+        Assert.Equal(ChalkInk.Old, loaded.StrokeInk(Layout.Heart, 0));
+        Assert.Equal(ChalkInk.Old, loaded.BorderInk);
+        Assert.Equal(ChalkInk.Old, loaded.LineInk(circle.Lines.First().A, circle.Lines.First().B));
+    }
+
+    [Fact]
+    public void AnUnknownInkGivesABlankCircle()
+    {
+        var bytes = Written().ToBytes();
+        bytes[^1] = 0x80 | 40;
+        Assert.True(Circle.FromBytes(bytes).IsBlank);
+    }
+
+    static readonly Figure line = default(Figure).With(0, 1);
+
+    static int Bit(int a, int b) => 1 << Figure.StrokeIndex(a, b)!.Value;
+
+    [Fact]
+    public void WritingInksOnlyTheNewStrokesAndMarks()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 0, 0, blue);
+        int chalk = circle.Write(3, line.With(1, 2).WithMark(4, Mark.Dot), 0, Bit(1, 2), red);
+        Assert.Equal(2, chalk);
+        Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+        Assert.Equal(red, circle.StrokeInk(3, Figure.StrokeIndex(1, 2)!.Value));
+        Assert.Equal(red, circle.MarkInk(3, 4));
+    }
+
+    [Fact]
+    public void TracingAStrokeAgainInAnotherInkRecoloursItForOneChalk()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 0, 0, blue);
+        Assert.Equal(1, circle.Write(3, line, 0, Bit(0, 1), red));
+        Assert.Equal(red, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+        Assert.Equal(0, circle.Write(3, line, 0, Bit(0, 1), red));
+    }
+
+    [Fact]
+    public void WritingTurnedLaysTheRuneTurned()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 2, 0, blue);
+        Assert.Equal(line.Turned(2), circle.FigureAt(3));
+        Assert.Equal(line, circle.WrittenAt(3));
+        Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
+    }
+
+    [Fact]
+    public void AMeditationCircleStaysOneWhenSaved()
+    {
+        var circle = new Circle();
+        circle.Choose(Circle.Meditation, []);
+        Assert.True(Circle.FromBytes(circle.ToBytes()).IsMeditation);
+        Assert.False(new Circle().IsMeditation);
+    }
+
+    [Fact]
+    public void ATurnedRuneFindsTheInkOfItsLaidStrokesAndMarks()
+    {
+        var circle = new Circle();
+        circle.Write(3, line.WithMark(1, Mark.Dot), 2, 0, blue);
+        Assert.Equal(blue, circle.LaidStrokeInk(3, 2, 3));
+        Assert.Equal(blue, circle.LaidMarkInk(3, 3));
+        Assert.Equal(ChalkInk.Old, circle.LaidMarkInk(3, 1));
+    }
+
+    [Fact]
+    public void ARuneIsRingedInItsMostUsedInk()
+    {
+        var circle = new Circle();
+        circle.Write(3, line.With(1, 2).With(2, 3), 0, 0, blue);
+        circle.Write(3, line.With(1, 2).With(2, 3), 0, Bit(0, 1), red);
+        Assert.Equal(blue, circle.RuneInk(3));
     }
 }

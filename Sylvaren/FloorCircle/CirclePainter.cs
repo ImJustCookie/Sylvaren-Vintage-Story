@@ -73,11 +73,6 @@ public static class CirclePainter
                 else
                 {
                     double r = Letter(place);
-                    if (circle.IsAnchored(place))
-                    {
-                        Ink.Use(ctx, Ink.Of(circle.RuneInk(place)), 0.12);
-                        Ink.FillCircle(ctx, x, y, r);
-                    }
                     int at = place;
                     var inks = new RuneInks((a, b) => circle.LaidStrokeInk(at, a, b), dot => circle.LaidMarkInk(at, dot), circle.RuneInk(place));
                     RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
@@ -87,6 +82,15 @@ public static class CirclePainter
                         int seed = Hand.Seed(RunePainter.PlaceSeed(place), 11);
                         Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.9);
                         Ink.StrokeCircle(ctx, x, y, r * 1.12, W(1.3 * u), seed);
+                    }
+                    // given by the spell: a thin dashed seal, outside the size ring; in the panel only
+                    if (circle.IsAnchored(place) && view.Guides)
+                    {
+                        int seed = Hand.Seed(RunePainter.PlaceSeed(place), 17);
+                        Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.85);
+                        ctx.SetDash([W(3 * u), W(3 * u)], 0);
+                        Ink.StrokeCircle(ctx, x, y, r * (Doubled(place) ? 1.26 : 1.14), W(1 * u), seed);
+                        ctx.SetDash([], 0);
                     }
                 }
                 Highlight(ctx, circle, view, place, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);

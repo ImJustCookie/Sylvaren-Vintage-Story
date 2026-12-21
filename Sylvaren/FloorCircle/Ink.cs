@@ -27,7 +27,6 @@ public static class Ink
         return new(C(r), C(g), C(b));
     }
 
-    public static Colour Of(ChalkInk ink) => new(ink.Rgb.R, ink.Rgb.G, ink.Rgb.B);
 
     public static double PixelSize(double unit, double grain) => Math.Max(1, Math.Round(grain * unit));
 

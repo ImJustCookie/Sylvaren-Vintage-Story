@@ -1,0 +1,55 @@
+using Sylvaren.Core.Meditation;
+
+namespace Sylvaren.Tests.Core.Meditation;
+
+public class VisionTests
+{
+    static readonly (double X, double Y, double Z) centre = (0, 0, 0);
+
+    static List<Point> See(IEnumerable<(Trace, (double, double, double))>? traces = null,
+        IEnumerable<(string, (double, double, double))>? creatures = null, (double, double, double)? moon = null,
+        int perRune = 2, int total = 8) =>
+        Vision.Points(centre, 16, perRune, total, traces ?? [], creatures ?? [], moon);
+
+    [Theory]
+    [InlineData(Trace.Remains, "eli")]
+    [InlineData(Trace.Fire, "fael")]
+    [InlineData(Trace.Path, "vasha")]
+    public void EachTraceShowsItsRune(Trace trace, string rune) =>
+        Assert.Equal([new Point(rune, (3, 1, 0))], See([(trace, (3, 1, 0))]));
+
+    [Fact]
+    public void TwoBeastsSideBySideShowTogetherBetweenThem() =>
+        Assert.Equal([new Point("niraen", (4, 0, 1))], See(creatures: [("deer", (3, 0, 1)), ("deer", (5, 0, 1))]));
+
+    [Fact]
+    public void BeastsOfTwoKindsAreNotTogether() => Assert.Empty(See(creatures: [("deer", (3, 0, 1)), ("wolf", (4, 0, 1))]));
+
+    [Fact]
+    public void BeastsFurtherApartAreNotTogether() => Assert.Empty(See(creatures: [("deer", (3, 0, 1)), ("deer", (5.5, 0, 1))]));
+
+    [Fact]
+    public void ABeastIsInOnlyOnePair()
+    {
+        Assert.Single(See(creatures: [("deer", (0, 0, 1)), ("deer", (1.5, 0, 1)), ("deer", (3, 0, 1))]));
+        Assert.Equal(2, See(creatures: [("deer", (0, 0, 1)), ("deer", (1.5, 0, 1)), ("deer", (3, 0, 1)), ("deer", (4.5, 0, 1))]).Count);
+    }
+
+    [Fact]
+    public void ThingsOutOfRangeAreNotSeen() => Assert.Empty(See([(Trace.Fire, (17, 0, 0))]));
+
+    [Fact]
+    public void OnlyTheNearestOfARuneAreKept() =>
+        Assert.Equal([(1.0, 0.0, 0.0), (2.0, 0.0, 0.0)], See([(Trace.Fire, (5, 0, 0)), (Trace.Fire, (1, 0, 0)), (Trace.Fire, (2, 0, 0))]).Select(p => p.At));
+
+    [Fact]
+    public void OnlyTheNearestOfAllAreKept() =>
+        Assert.Equal(["eli", "vasha"], See([(Trace.Fire, (9, 0, 0)), (Trace.Remains, (1, 0, 0)), (Trace.Path, (2, 0, 0))], total: 2).Select(p => p.Rune));
+
+    [Fact]
+    public void AVisibleMoonShowsInItsDirection() =>
+        Assert.Equal([new Point("luna", (0, Vision.MoonAway, 0))], See(moon: (0, 1, 0)));
+
+    [Fact]
+    public void NoMoonNoLuna() => Assert.Empty(See());
+}

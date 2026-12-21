@@ -26,7 +26,7 @@ public static class Kindle
             entity.MarkDirty(true);
             return;
         }
-        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
+        if (circle.Spell == null || circle.IsMeditation || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
         circle.SeamInk = ink;
         entity.Kindling = true;
         entity.MarkDirty(true);
@@ -42,7 +42,7 @@ public static class Kindle
         if (player.ConnectionState == EnumClientState.Playing) Cast(player, entity);
     }
 
-    public static void Cast(IServerPlayer player, BlockEntityCircle entity)
+    static void Cast(IServerPlayer player, BlockEntityCircle entity)
     {
         var api = entity.Api;
         if (api.ModLoader.GetModSystem<SylvarenModSystem>().Script is not { } script) return;

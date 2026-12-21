@@ -60,11 +60,12 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     void AddSpellGrid(GuiComposer composer)
     {
         double slot = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
-        var spells = Spell.All.Select(s => new SkillItem { Code = new AssetLocation("sylvaren", s.Code), Name = Lang.Get("sylvaren:spell-" + s.Code) }.WithIcon(capi, SpellIcon)).ToList();
+        var codes = Spell.All.Select(s => s.Code).Append(Circle.Meditation).ToList();
+        var spells = codes.Select(code => new SkillItem { Code = new AssetLocation("sylvaren", code), Name = Lang.Get("sylvaren:spell-" + code) }.WithIcon(capi, SpellIcon)).ToList();
         var grid = ElementBounds.Fixed(runeBounds.fixedX, runeBounds.fixedY, Columns * slot, Math.Ceiling(spells.Count / (double)Columns) * slot);
         var name = ElementBounds.Fixed(runeBounds.fixedX, grid.fixedY + grid.fixedHeight + Gap, Pane, 30);
         composer
-            .AddSkillItemGrid(spells, Columns, (int)Math.Ceiling(spells.Count / (double)Columns), index => Send(SpellChoice.Packet, new SpellChoice { Code = Spell.All[index].Code }), grid, "spells")
+            .AddSkillItemGrid(spells, Columns, (int)Math.Ceiling(spells.Count / (double)Columns), index => Send(SpellChoice.Packet, new SpellChoice { Code = codes[index] }), grid, "spells")
             .AddDynamicText("", CairoFont.WhiteSmallishText(), name, "spellname");
         composer.GetSkillItemGrid("spells").OnSlotOver = index => composer.GetDynamicText("spellname").SetNewText(index >= 0 && index < spells.Count ? spells[index].Name : "");
     }
@@ -140,7 +141,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
                 args.Handled = true;
                 return;
             }
-            if (Circle.IsAnchored(selected))
+            if (Circle.IsAnchored(selected) || Circle.IsMeditation)
             {
                 args.Handled = true;
                 return;

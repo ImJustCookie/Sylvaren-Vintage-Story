@@ -376,4 +376,13 @@ public class CircleTests
         Assert.Equal(line, circle.WrittenAt(3));
         Assert.Equal(blue, circle.StrokeInk(3, Figure.StrokeIndex(0, 1)!.Value));
     }
+
+    [Fact]
+    public void AMeditationCircleStaysOneWhenSaved()
+    {
+        var circle = new Circle();
+        circle.Choose(Circle.Meditation, []);
+        Assert.True(Circle.FromBytes(circle.ToBytes()).IsMeditation);
+        Assert.False(new Circle().IsMeditation);
+    }
 }

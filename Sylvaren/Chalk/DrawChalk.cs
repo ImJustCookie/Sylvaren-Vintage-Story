@@ -38,7 +38,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             return;
         }
         var (x, z) = circle.GridAt(blockSel);
-        if (circle.Circle is { Spell: not null, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && GapTrace.StartsAt(open.Gap, x, z))
+        if (circle.Circle is { Spell: not null, IsMeditation: false, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && GapTrace.StartsAt(open.Gap, x, z))
         {
             closing = (circle, new GapTrace(open.Gap));
             Trace(blockSel);

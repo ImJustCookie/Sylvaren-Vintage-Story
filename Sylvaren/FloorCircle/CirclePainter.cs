@@ -35,9 +35,10 @@ public static class CirclePainter
         {
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
-            int? gap = circle.Spell != null && !circle.Armed && !view.Closed ? circle.Gap : null;
+            int? gap = circle.Spell != null && !circle.IsMeditation && !circle.Armed && !view.Closed ? circle.Gap : null;
             BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), gap, view.Traced, circle.Casts > 0);
             BorderPainter.Words(ctx, size, u, W, words);
+            if (circle.IsMeditation) Meditation(ctx, size);
 
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
@@ -150,5 +151,14 @@ public static class CirclePainter
         if (!hinted) return;
         Ink.Use(ctx, view.LinkingFrom != null && view.Removing ? Ink.Erase : Ink.Highlight, 0.45);
         Ink.StrokeCircle(ctx, x, y, r, W(1.5 * u));
+    }
+
+    // placeholder until the owner draws the meditation figure
+    static void Meditation(Context ctx, double size)
+    {
+        ctx.SetSourceRGB(0, 1, 1);
+        ctx.LineWidth = size * 0.02;
+        ctx.Arc(size / 2, size / 2, size * 0.2, 0, Math.PI * 2);
+        ctx.Stroke();
     }
 }

@@ -12,6 +12,9 @@ public readonly record struct Anchor(int Place, int Slot, int Turn);
 
 public sealed class Circle
 {
+    // chosen like a spell, but only to meditate on: no runes, never cast
+    public const string Meditation = "meditation";
+
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
     readonly byte[] turns = new byte[Layout.Places];
@@ -25,6 +28,8 @@ public sealed class Circle
     public Trigger Trigger { get; set; }
 
     public string? Spell { get; private set; }
+
+    public bool IsMeditation => Spell == Meditation;
 
     public IReadOnlyList<Anchor> Anchors => anchors;
 

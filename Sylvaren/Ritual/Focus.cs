@@ -18,12 +18,11 @@ public class FocusToggle
 
 public sealed class Focus
 {
-    public const string Attribute = "sylvaren:focus", Progress = "sylvaren:focusprogress", Target = "sylvaren:focuscircle";
+    public const string Attribute = "sylvaren:focus";
     const double Drift = 0.15, Tick = 0.1;
-    const float Seconds = 6;
 
     readonly ICoreServerAPI api;
-    readonly Dictionary<string, (BlockPos Circle, Vec3d Start, float Health, float Done)> focusing = [];
+    readonly Dictionary<string, (BlockPos Circle, Vec3d Start, float Health)> focusing = [];
 
     public Focus(ICoreServerAPI api)
     {
@@ -43,13 +42,8 @@ public sealed class Focus
         if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
         if (!target.Under(player.Entity)) return;
         if (focusing.ContainsKey(player.PlayerUID)) return;
-        focusing[player.PlayerUID] = (pos, player.Entity.Pos.XYZ, Health(player), 0);
-        var watched = player.Entity.WatchedAttributes;
-        watched.SetInt(Target + "x", pos.X);
-        watched.SetInt(Target + "y", pos.Y);
-        watched.SetInt(Target + "z", pos.Z);
-        watched.SetFloat(Progress, 0);
-        watched.SetBool(Attribute, true);
+        focusing[player.PlayerUID] = (pos, player.Entity.Pos.XYZ, Health(player));
+        player.Entity.WatchedAttributes.SetBool(Attribute, true);
     }
 
     void Step()
@@ -60,22 +54,8 @@ public sealed class Focus
             bool moved = player.Entity.Pos.XYZ.DistanceTo(state.Start) > Drift;
             bool hurt = Health(player) < state.Health;
             if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(state.Circle) is not { Circle.Spell: not null } circle || Spell.WornOut(circle.Circle) || moved || hurt)
-            {
                 Stop(player, "sylvaren:focus-broken");
-                continue;
-            }
-            if (!circle.Under(player.Entity)) continue;
-            float done = state.Done + (float)Tick / Seconds;
-            focusing[uid] = state with { Done = done };
-            player.Entity.WatchedAttributes.SetFloat(Progress, done);
-            if (done >= 1) Complete(player, circle);
         }
-    }
-
-    void Complete(IServerPlayer player, BlockEntityCircle circle)
-    {
-        Stop(player, null);
-        Kindle.Cast(player, circle);
     }
 
     void Stop(IServerPlayer player, string? why)

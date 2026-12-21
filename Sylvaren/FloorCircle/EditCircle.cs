@@ -46,7 +46,7 @@ public static class EditCircle
     {
         if (edit.Place is < 0 or >= Layout.Places || edit.Size is < 1 or > Layout.MaxSize || edit.Turn is < 0 or >= Figure.RingDots) return null;
         var written = new Figure(edit.Strokes, edit.Marks);
-        if (!written.IsEmpty && (!written.IsValid || circle.Spell == null)) return null;
+        if (!written.IsEmpty && (!written.IsValid || circle.Spell == null || circle.IsMeditation)) return null;
         var laid = written.Turned(edit.Turn);
         bool turned = edit.Turn != circle.TurnAt(edit.Place);
         if (circle.IsAnchored(edit.Place) && (laid != circle.FigureAt(edit.Place) || turned)) return null;
@@ -61,7 +61,7 @@ public static class EditCircle
     static int? Line(Circle circle, LineEdit edit, ChalkInk ink)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
-        if (circle.Spell == null) return null;
+        if (circle.Spell == null || circle.IsMeditation) return null;
         if (circle.HasLine(edit.A, edit.B))
         {
             if (circle.LineInk(edit.A, edit.B) == ink) return null;
@@ -82,6 +82,12 @@ public static class EditCircle
             circle.Choose(null, []);
             return 0;
         }
+        if (choice.Code == Circle.Meditation)
+        {
+            if (!circle.IsBlank || circle.Spell != null) return null;
+            circle.Choose(Circle.Meditation, [], 0, player.PlayerUID);
+            return 0;
+        }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
         if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
@@ -94,6 +100,7 @@ public static class EditCircle
 
     static int? CycleTrigger(Circle circle, TriggerEdit edit)
     {
+        if (circle.IsMeditation) return null;
         circle.CycleTrigger(edit.Backwards);
         return 0;
     }

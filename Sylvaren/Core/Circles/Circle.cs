@@ -68,6 +68,19 @@ public sealed class Circle
 
     public ChalkInk StrokeInk(int place, int stroke) => ChalkInk.FromByte(strokeInks[place * Figure.StrokeCount + stroke]) ?? ChalkInk.Old;
 
+    public ChalkInk StrokeInk(int place, int a, int b) => StrokeInk(place, Figure.StrokeIndex(a, b) ?? 0);
+
+    // a and b as the rune lies on the ground, turned
+    public ChalkInk LaidStrokeInk(int place, int a, int b) => StrokeInk(place, Unturned(place, a), Unturned(place, b));
+
+    public ChalkInk LaidMarkInk(int place, int dot) => MarkInk(place, Unturned(place, dot));
+
+    // the ink most of the rune is written in, for its ring
+    public ChalkInk RuneInk(int place) =>
+        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B)), ChalkInk.Old);
+
+    int Unturned(int place, int dot) => dot == Figure.Middle ? dot : (dot - turns[place] + Figure.RingDots) % Figure.RingDots;
+
     public ChalkInk MarkInk(int place, int dot) => ChalkInk.FromByte(markInks[place * Figure.Dots + dot]) ?? ChalkInk.Old;
 
     public ChalkInk LineInk(int a, int b) => lineInks.GetValueOrDefault(Pair(a, b), ChalkInk.Old);

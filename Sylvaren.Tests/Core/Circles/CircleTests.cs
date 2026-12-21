@@ -385,4 +385,23 @@ public class CircleTests
         Assert.True(Circle.FromBytes(circle.ToBytes()).IsMeditation);
         Assert.False(new Circle().IsMeditation);
     }
+
+    [Fact]
+    public void ATurnedRuneFindsTheInkOfItsLaidStrokesAndMarks()
+    {
+        var circle = new Circle();
+        circle.Write(3, line.WithMark(1, Mark.Dot), 2, 0, blue);
+        Assert.Equal(blue, circle.LaidStrokeInk(3, 2, 3));
+        Assert.Equal(blue, circle.LaidMarkInk(3, 3));
+        Assert.Equal(ChalkInk.Old, circle.LaidMarkInk(3, 1));
+    }
+
+    [Fact]
+    public void ARuneIsRingedInItsMostUsedInk()
+    {
+        var circle = new Circle();
+        circle.Write(3, line.With(1, 2).With(2, 3), 0, 0, blue);
+        circle.Write(3, line.With(1, 2).With(2, 3), 0, Bit(0, 1), red);
+        Assert.Equal(blue, circle.RuneInk(3));
+    }
 }

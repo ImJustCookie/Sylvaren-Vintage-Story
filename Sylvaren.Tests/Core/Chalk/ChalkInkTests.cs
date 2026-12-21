@@ -28,10 +28,10 @@ public class ChalkInkTests
     public void AnUnknownColourGivesNoInk() => Assert.Null(ChalkInk.FromByte(0x80 | 40));
 
     [Fact]
-    public void ElevenColoursEachHaveTheirOwnLook()
+    public void PlainAndTemporalChalkShareTheirDyeColour()
     {
         Assert.Equal(11, ChalkInk.Colours.Length);
-        Assert.Equal(22, All().Select(i => i.Rgb).Distinct().Count());
+        foreach (var colour in ChalkInk.Colours) Assert.Equal(new ChalkInk(false, colour).Rgb, new ChalkInk(true, colour).Rgb);
     }
 
     [Fact]

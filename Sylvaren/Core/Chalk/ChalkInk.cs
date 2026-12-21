@@ -15,21 +15,16 @@ public readonly record struct ChalkInk(bool Magic, ChalkColour Colour)
     // everything drawn before inks existed
     public static readonly ChalkInk Old = new(true, ChalkColour.White);
 
-    static readonly (double R, double G, double B)[] plain =
+    // the average of each vanilla dye texture; temporal chalk differs by its glow, not its colour
+    static readonly (double R, double G, double B)[] dyes =
     [
-        (0.93, 0.92, 0.88), (0.35, 0.45, 0.70), (0.70, 0.30, 0.28), (0.85, 0.78, 0.40), (0.50, 0.35, 0.60), (0.35, 0.50, 0.60),
-        (0.40, 0.60, 0.35), (0.85, 0.55, 0.30), (0.20, 0.20, 0.22), (0.55, 0.55, 0.55), (0.85, 0.55, 0.65),
-    ];
-
-    static readonly (double R, double G, double B)[] neon =
-    [
-        (0.92, 0.97, 1.00), (0.25, 0.55, 1.00), (1.00, 0.25, 0.30), (1.00, 0.92, 0.25), (0.75, 0.30, 1.00), (0.20, 0.85, 0.95),
-        (0.30, 1.00, 0.40), (1.00, 0.55, 0.15), (0.30, 0.25, 0.40), (0.75, 0.80, 0.85), (1.00, 0.40, 0.75),
+        (0.95, 0.95, 0.95), (0.22, 0.30, 0.53), (0.71, 0.15, 0.26), (0.71, 0.68, 0.15), (0.38, 0.22, 0.53), (0.22, 0.30, 0.53),
+        (0.26, 0.53, 0.22), (0.71, 0.26, 0.15), (0.11, 0.11, 0.11), (0.33, 0.33, 0.33), (0.71, 0.15, 0.47),
     ];
 
     public static readonly ChalkColour[] Colours = Enum.GetValues<ChalkColour>();
 
-    public (double R, double G, double B) Rgb => (Magic ? neon : plain)[(int)Colour];
+    public (double R, double G, double B) Rgb => dyes[(int)Colour];
 
     public string Kind => Magic ? "magic" : "plain";
 

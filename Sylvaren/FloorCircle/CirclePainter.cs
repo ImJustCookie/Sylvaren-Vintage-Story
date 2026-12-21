@@ -36,16 +36,17 @@ public static class CirclePainter
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
             int? gap = circle.Spell != null && !circle.IsMeditation && !circle.Armed && !view.Closed ? circle.Gap : null;
-            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), gap, view.Traced, circle.Casts > 0);
-            BorderPainter.Words(ctx, size, u, W, words);
+            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), circle.BorderInk, circle.SeamInk, gap, view.Traced, circle.Casts > 0);
+            BorderPainter.Words(ctx, size, u, W, words, circle.BorderInk);
             if (circle.IsMeditation) Meditation(ctx, size);
 
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
             {
                 bool lit = a == view.Selected || b == view.Selected;
-                RunePainter.DrawLink(ctx, Mark(a, Bridges.MarkTowards(a, b)), Mark(b, Bridges.MarkTowards(b, a)),
-                    Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b)), lit ? Ink.Highlight : null);
+                int seed = Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b));
+                RunePainter.DrawLink(ctx, Mark(a, Bridges.MarkTowards(a, b)), Mark(b, Bridges.MarkTowards(b, a)), seed,
+                    lit ? Ink.Highlight : Ink.Stroke(seed, circle.LineInk(a, b)));
             }
             if (view.LinkingFrom is int from)
             {
@@ -74,15 +75,17 @@ public static class CirclePainter
                     double r = Letter(place);
                     if (circle.IsAnchored(place))
                     {
-                        Ink.Use(ctx, Ink.Chalk, 0.12);
+                        Ink.Use(ctx, Ink.Of(circle.RuneInk(place)), 0.12);
                         Ink.FillCircle(ctx, x, y, r);
                     }
+                    int at = place;
+                    var inks = new RuneInks((a, b) => circle.LaidStrokeInk(at, a, b), dot => circle.LaidMarkInk(at, dot), circle.RuneInk(place));
                     RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
-                        RunePainter.PlaceSeed(place), LetterCircle.Bold);
+                        RunePainter.PlaceSeed(place), LetterCircle.Bold, inks);
                     if (Doubled(place))
                     {
                         int seed = Hand.Seed(RunePainter.PlaceSeed(place), 11);
-                        Ink.Use(ctx, Ink.Stroke(seed), 0.9);
+                        Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.9);
                         Ink.StrokeCircle(ctx, x, y, r * 1.12, W(1.3 * u), seed);
                     }
                 }
@@ -91,13 +94,14 @@ public static class CirclePainter
         }, wear > 0 ? (x, y) => Math.Sqrt((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)) * 2 > Rim ? wear * 0.6 : wear : null);
     }
 
-    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked)
+    public static void DrawRune(Context target, double size, Figure figure, int place, Drag? drag, bool removing, (double X, double Y) cursor, bool cross, bool locked,
+        RuneInks? inks = null)
     {
         double c = size / 2, r = size * PanelRuneRadius;
         Ink.Pixelated(target, size, Ink.PixelSize(size / PanelSize, Ink.PanelGrain), ctx =>
         {
             int seed = RunePainter.PlaceSeed(place);
-            RunePainter.DrawRune(ctx, c, c, r, 0, figure, r * 0.07 * Ink.Weight, seed, LetterCircle.Guides);
+            RunePainter.DrawRune(ctx, c, c, r, 0, figure, r * 0.07 * Ink.Weight, seed, LetterCircle.Guides, inks);
             if (cross) Cross(ctx, size, seed);
             if (locked || drag is not { Dots.Count: > 0 }) return;
             Ink.Use(ctx, removing ? Ink.Erase : Ink.Highlight, 0.85);

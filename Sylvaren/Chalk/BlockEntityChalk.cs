@@ -63,6 +63,7 @@ public class BlockEntityChalk : BlockEntity
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
         tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
+        ChalkShape.Grain(mesh, Pos);
         mesher.AddMeshData(mesh);
         return true;
     }

@@ -10,11 +10,29 @@ namespace Sylvaren.Chalk;
 public class BlockEntityChalk : BlockEntity
 {
     readonly Scribble?[] faces = new Scribble?[6];
+    byte[]? shown;
+
+    public byte[]? Light => shown;
 
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
     public Scribble? On(BlockFacing face) => faces[face.Index];
 
+
+    public override void Initialize(ICoreAPI api)
+    {
+        base.Initialize(api);
+        // the chunk was lit before this loaded
+        RegisterDelayedCallback(_ => Relight(), 0);
+    }
+
+    public void Relight()
+    {
+        var glow = ChalkGlow.Of(faces.Where(f => f != null).SelectMany(f => f!.Marks().Select(m => f.InkAt(m.U, m.V))));
+        ChalkLight.Relight(this, ref shown, glow is var (ink, level) ? ChalkLight.Hsv(Api.World, ink, level) : null);
+    }
+
+    public void Darken() => ChalkLight.Darken(this, ref shown);
 
     public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach, ChalkInk ink = default)
     {
@@ -35,7 +53,11 @@ public class BlockEntityChalk : BlockEntity
             changed = true;
         }
         if (IsEmpty) Api.World.BlockAccessor.SetBlock(0, Pos);
-        else if (changed) MarkDirty(true);
+        else if (changed)
+        {
+            MarkDirty(true);
+            Relight();
+        }
     }
 
     bool Supported(BlockFacing face) => Api.World.BlockAccessor.GetBlock(Pos.AddCopy(face)).SideSolid[face.Opposite.Index];
@@ -57,7 +79,9 @@ public class BlockEntityChalk : BlockEntity
         DrawChalk.Replay(this);
         // the one drawing already sees it
         bool same = faces.Zip(was).All(f => f.First == null ? f.Second == null : f.Second != null && f.First.SameAs(f.Second));
-        if (!same) capi.World.BlockAccessor.MarkBlockDirty(Pos);
+        if (same) return;
+        capi.World.BlockAccessor.MarkBlockDirty(Pos);
+        Relight();
     }
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)

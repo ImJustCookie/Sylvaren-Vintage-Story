@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sylvaren.Chalk;
+using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
@@ -26,6 +28,13 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         new Vec3f(0.05f, 0.2f, 0.05f), 1.5f, -0.01f, 0.3f, 0.6f);
     HashSet<string>? present;
     long? glowing, shimmering;
+    byte[]? shown;
+
+    public byte[]? Light => shown;
+
+    public void Relight() => ChalkLight.Relight(this, ref shown, ChalkLight.Hsv(Api.World, Circle.BorderInk, ChalkGlow.Circle));
+
+    public void Darken() => ChalkLight.Darken(this, ref shown);
     readonly ItemStack?[] offerings = new ItemStack?[Layout.Places];
     readonly MeshData?[] offeringMeshes = new MeshData?[Layout.Places];
     Item? tesselating;
@@ -84,6 +93,7 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
     public override void Initialize(ICoreAPI api)
     {
         base.Initialize(api);
+        RegisterDelayedCallback(_ => Relight(), 0);
         if (api.Side == EnumAppSide.Server)
         {
             // a kindling cut short by a restart
@@ -233,7 +243,11 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         {
             if (!Kindling && !Circle.Armed && Circle.Casts == castsBefore) Fizzle(capi);
         }, 300);
-        if (renderer != null) Listen(capi);
+        if (renderer != null)
+        {
+            Listen(capi);
+            Relight();
+        }
         Redraw();
         UpdateMeshes(capi);
         capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();

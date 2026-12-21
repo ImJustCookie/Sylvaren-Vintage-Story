@@ -31,7 +31,11 @@ public static class ChalkStrokes
             changed += marked;
         }
         foreach (var chalk in touched)
-            if (!chalk.IsEmpty) chalk.MarkDirty(true);
+            if (!chalk.IsEmpty)
+            {
+                chalk.MarkDirty(true);
+                chalk.Relight();
+            }
         if (!received.RubOut && changed > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
             stick.Collectible.DamageItem(world, player.Entity, slot, changed);
 

@@ -58,6 +58,7 @@ public static class ChalkCircle
         if (!circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure) || world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at.Position) is not { } placed) return;
         placed.Circle.BorderInk = ChalkInk.MostUsed(ring.Select(m => floor[m]), ink);
         placed.MarkDirty(true);
+        placed.Relight();
     }
 
     static void Tell(IServerPlayer player, string key) =>
@@ -69,7 +70,11 @@ public static class ChalkCircle
         {
             if (world.BlockAccessor.GetBlockEntity<BlockEntityChalk>(new BlockPos(block.Key.Item1, y, block.Key.Item2)) is not { } chalk) continue;
             foreach (var (x, z) in block) chalk.Mark(BlockFacing.DOWN, x & 15, z & 15, x & 15, z & 15, true, 0);
-            if (!chalk.IsEmpty) chalk.MarkDirty(true);
+            if (!chalk.IsEmpty)
+            {
+                chalk.MarkDirty(true);
+                chalk.Relight();
+            }
         }
     }
 

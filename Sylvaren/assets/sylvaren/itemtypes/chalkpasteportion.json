@@ -14,7 +14,7 @@
         waterTightContainerProps: {
             containable: true,
             itemsPerLitre: 100,
-            glowLevelByType: { "*-magic-*": 160, "*": 0 },
+            glowLevelByType: { "*-magic-*": 120, "*": 0 },
             textureByType: {
                 "*-white": { base: "sylvaren:block/liquid/chalkpaste" },
                 "*": { base: "game:block/liquid/dye/{color}" }

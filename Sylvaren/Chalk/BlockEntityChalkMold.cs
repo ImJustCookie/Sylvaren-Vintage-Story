@@ -13,7 +13,7 @@ namespace Sylvaren.Chalk;
 public class BlockEntityChalkMold : BlockEntity
 {
     // as bright as temporal paste in a bucket
-    const int Glow = 160;
+    const int Glow = 120;
     const double Wet = 0.5;
     const int ShadeSteps = 8;
     int shaded = -1;

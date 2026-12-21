@@ -17,6 +17,7 @@
             glowLevelByType: { "*-magic-*": 120, "*": 0 },
             textureByType: {
                 "*-white": { base: "sylvaren:block/liquid/chalkpaste" },
+                "*-woad": { base: "sylvaren:block/dye/woad" },
                 "*": { base: "game:block/liquid/dye/{color}" }
             },
             allowSpill: true,
@@ -32,7 +33,7 @@
         "*-magic-red": [0, 7, 6],
         "*-magic-yellow": [11, 7, 6],
         "*-magic-purple": [50, 7, 6],
-        "*-magic-woad": [36, 6, 6],
+        "*-magic-woad": [34, 6, 6],
         "*-magic-green": [21, 7, 6],
         "*-magic-orange": [5, 7, 6],
         "*-magic-black": [48, 3, 6],
@@ -42,6 +43,7 @@
     shape: { base: "game:item/liquid" },
     textureByType: {
         "*-white": { base: "sylvaren:block/liquid/chalkpaste" },
+        "*-woad": { base: "sylvaren:block/dye/woad" },
         "*": { base: "game:block/liquid/dye/{color}" }
     },
     creativeinventoryStacks: [{ tabs: ["general", "liquids"], stacks: [{ type: "block", code: "game:woodbucket", attributes: { ucontents: [{ type: "item", code: "sylvaren:chalkpasteportion-{kind}-{color}", makefull: true }] } }] }],

@@ -10,7 +10,7 @@
         "chalk-red": { base: "game:block/liquid/dye/red" },
         "chalk-yellow": { base: "game:block/liquid/dye/yellow" },
         "chalk-purple": { base: "game:block/liquid/dye/purple" },
-        "chalk-woad": { base: "game:block/liquid/dye/woad" },
+        "chalk-woad": { base: "sylvaren:block/dye/woad" },
         "chalk-green": { base: "game:block/liquid/dye/green" },
         "chalk-orange": { base: "game:block/liquid/dye/orange" },
         "chalk-black": { base: "game:block/liquid/dye/black" },

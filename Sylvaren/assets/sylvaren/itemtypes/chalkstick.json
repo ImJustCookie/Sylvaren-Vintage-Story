@@ -10,6 +10,7 @@
     },
     texturesByType: {
         "*-white": { chalkstick: { base: "sylvaren:item/chalkstick" } },
+        "*-woad": { chalkstick: { base: "sylvaren:item/chalkstick", blendedOverlays: [{ base: "sylvaren:block/dye/woad", blendMode: "Multiply" }] } },
         "*": { chalkstick: { base: "sylvaren:item/chalkstick", blendedOverlays: [{ base: "game:block/liquid/dye/{color}", blendMode: "Multiply" }] } }
     },
     durability: 300,
@@ -20,7 +21,7 @@
         "*-magic-red": [0, 7, 3],
         "*-magic-yellow": [11, 7, 3],
         "*-magic-purple": [50, 7, 3],
-        "*-magic-woad": [36, 6, 3],
+        "*-magic-woad": [34, 6, 3],
         "*-magic-green": [21, 7, 3],
         "*-magic-orange": [5, 7, 3],
         "*-magic-black": [48, 3, 3],

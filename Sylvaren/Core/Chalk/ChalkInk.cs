@@ -15,10 +15,10 @@ public readonly record struct ChalkInk(bool Magic, ChalkColour Colour)
     // everything drawn before inks existed
     public static readonly ChalkInk Old = new(true, ChalkColour.White);
 
-    // the average of each vanilla dye texture; temporal chalk differs by its glow, not its colour
+    // the average of each dye texture (vanilla, woad our own teal); temporal chalk differs by its glow, not its colour
     static readonly (double R, double G, double B)[] dyes =
     [
-        (0.95, 0.95, 0.95), (0.22, 0.30, 0.53), (0.71, 0.15, 0.26), (0.71, 0.68, 0.15), (0.38, 0.22, 0.53), (0.22, 0.30, 0.53),
+        (0.95, 0.95, 0.95), (0.22, 0.30, 0.53), (0.71, 0.15, 0.26), (0.71, 0.68, 0.15), (0.38, 0.22, 0.53), (0.14, 0.40, 0.44),
         (0.26, 0.53, 0.22), (0.71, 0.26, 0.15), (0.11, 0.11, 0.11), (0.33, 0.33, 0.33), (0.71, 0.15, 0.47),
     ];
 

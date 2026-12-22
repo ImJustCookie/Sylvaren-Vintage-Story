@@ -15,6 +15,8 @@ public sealed class VisionScreen : IRenderer
     float strength;
     bool focused, meditating;
 
+    public float Strength => strength;
+
     public double RenderOrder => 0.5;
     public int RenderRange => 0;
 

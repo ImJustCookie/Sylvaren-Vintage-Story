@@ -46,6 +46,13 @@ public static class Surroundings
             traces, creatures, Moon(api, centre));
     }
 
+    public static bool Holds(IWorldAccessor world, (Trace Trace, (double X, double Y, double Z) At) trace)
+    {
+        int x = (int)Math.Floor(trace.At.X), y = (int)Math.Floor(trace.At.Y - Above), z = (int)Math.Floor(trace.At.Z);
+        var block = world.BlockAccessor.GetBlock(new BlockPos(x, y, z));
+        return block.Id != 0 && TraceOf(world, block, x, y, z) == trace.Trace;
+    }
+
     static Trace? TraceOf(IWorldAccessor world, Block block, int x, int y, int z)
     {
         string path = block.Code?.Path ?? "";
@@ -74,7 +81,11 @@ public static class Surroundings
         var moon = calendar.GetMoonPosition(centre, calendar.TotalDays).Normalize();
         var weather = api.ModLoader.GetModSystem<WeatherSystemServer>();
         bool open = centre.Y >= api.World.BlockAccessor.GetRainMapHeightAt(centre.AsBlockPos);
-        return Vision.MoonVisible(sun.Y, moon.Y, open, weather.GetPrecipitation(centre), weather.WeatherDataSlowAccess.GetBlendedCloudOpaqueness(centre))
-            ? (moon.X, moon.Y, moon.Z) : null;
+        int region = api.World.BlockAccessor.RegionSize;
+        // overcast and haze skies are thick, clear ones thin; opaqueness alone misses them
+        var sim = weather.getOrCreateWeatherSimForRegion((int)centre.X / region, (int)centre.Z / region);
+        double clouds = sim is { NewWePattern: { } next, OldWePattern: { } last }
+            ? next.State.nowbaseThickness * sim.Weight + last.State.nowbaseThickness * (1 - sim.Weight) : 1;
+        return Vision.MoonVisible(sun.Y, moon.Y, open, weather.GetPrecipitation(centre), clouds) ? (moon.X, moon.Y, moon.Z) : null;
     }
 }

@@ -100,7 +100,11 @@ public sealed class Visions
     {
         long now = api.World.ElapsedMilliseconds;
         since.TryAdd(uid, now);
-        if (walked.TryGetValue(uid, out var last) && last.Circle == circle && now - last.At < BlocksEvery) return last.Traces;
+        if (walked.TryGetValue(uid, out var last) && last.Circle == circle && now - last.At < BlocksEvery)
+        {
+            last.Traces.RemoveAll(trace => !Surroundings.Holds(api.World, trace));
+            return last.Traces;
+        }
         var traces = Surroundings.Blocks(api.World, circle.ToVec3d().Add(0.5, 0, 0.5));
         walked[uid] = (circle, now, traces);
         return traces;

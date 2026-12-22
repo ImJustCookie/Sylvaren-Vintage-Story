@@ -14,27 +14,13 @@ public static class CircleFit
     public const double AllTheWayRound = 0.95;
     public const int Slip = 4;
     public const int Gap = 2;
-    const int Sectors = 36;
+    public const int Sectors = 36;
 
     // others spoil the ring only inside it, strays wherever they are
     public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null, int strays = 0)
     {
-        if (marks.Count < Sectors) return (RingVerdict.NotARing, 0, 0);
-        double meanX = marks.Average(m => m.X + 0.5), meanZ = marks.Average(m => m.Z + 0.5);
-        double suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
-        foreach (var (x, z) in marks)
-        {
-            double u = x + 0.5 - meanX, v = z + 0.5 - meanZ;
-            suu += u * u; svv += v * v; suv += u * v;
-            suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u;
-        }
-        double det = suu * svv - suv * suv;
-        if (Math.Abs(det) < 1e-9) return (RingVerdict.NotARing, 0, 0);
-        double bu = (suuu + suvv) / 2, bv = (svvv + svuu) / 2;
-        double cu = (bu * svv - bv * suv) / det, cv = (suu * bv - suv * bu) / det;
-        double radius = Math.Sqrt(cu * cu + cv * cv + (suu + svv) / marks.Count);
-
-        double cx = meanX + cu, cz = meanZ + cv;
+        if (marks.Count < Sectors || Fit(marks) is not { } fit) return (RingVerdict.NotARing, 0, 0);
+        var (cx, cz, radius) = fit;
         int blockX = (int)Math.Floor(cx / 16), blockZ = (int)Math.Floor(cz / 16);
         var sectors = new bool[Sectors];
         int onTheLine = 0;
@@ -60,6 +46,24 @@ public static class CircleFit
         return (RingVerdict.Fits, blockX, blockZ);
     }
 
+    public static (double X, double Z, double R)? Fit(IReadOnlyCollection<(int X, int Z)> marks)
+    {
+        if (marks.Count == 0) return null;
+        double meanX = marks.Average(m => m.X + 0.5), meanZ = marks.Average(m => m.Z + 0.5);
+        double suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+        foreach (var (x, z) in marks)
+        {
+            double u = x + 0.5 - meanX, v = z + 0.5 - meanZ;
+            suu += u * u; svv += v * v; suv += u * v;
+            suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u;
+        }
+        double det = suu * svv - suv * suv;
+        if (Math.Abs(det) < 1e-9) return null;
+        double bu = (suuu + suvv) / 2, bv = (svvv + svuu) / 2;
+        double cu = (bu * svv - bv * suv) / det, cv = (suu * bv - suv * bu) / det;
+        return (meanX + cu, meanZ + cv, Math.Sqrt(cu * cu + cv * cv + (suu + svv) / marks.Count));
+    }
+
     public static List<(int X, int Z)> JoinedTo((int X, int Z) start, IReadOnlySet<(int X, int Z)> marks)
     {
         var found = new HashSet<(int X, int Z)>();
@@ -75,5 +79,5 @@ public static class CircleFit
         return [.. found];
     }
 
-    static bool InThreeByThree(int x, int z) => x >= -Slip && z >= -Slip && x < Layout.Size + Slip && z < Layout.Size + Slip;
+    public static bool InThreeByThree(int x, int z) => x >= -Slip && z >= -Slip && x < Layout.Size + Slip && z < Layout.Size + Slip;
 }

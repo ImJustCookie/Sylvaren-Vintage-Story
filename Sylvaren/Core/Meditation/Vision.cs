@@ -15,7 +15,7 @@ public readonly record struct Point(string Rune, (double X, double Y, double Z) 
 
 public static class Vision
 {
-    public const double Together = 2, MoonAway = 12, Cloudy = 0.3;
+    public const double Together = 2, Apart = 6, MoonAway = 12, Cloudy = 0.3;
 
     public static string RuneOf(Trace trace) => trace switch
     {
@@ -32,7 +32,7 @@ public static class Vision
         var points = traces.Select(t => new Point(RuneOf(t.Trace), t.At)).Concat(Pairs([.. creatures]))
             .Where(p => Distance(p.At, centre) <= range).ToList();
         if (moon is { } m) points.Add(new("luna", (centre.X + m.X * MoonAway, centre.Y + m.Y * MoonAway, centre.Z + m.Z * MoonAway)));
-        return [.. points.GroupBy(p => p.Rune).SelectMany(rune => rune.OrderBy(p => Distance(p.At, centre)).Take(perRune))
+        return [.. points.GroupBy(p => p.Rune).SelectMany(rune => Spread(rune.OrderBy(p => Distance(p.At, centre)), perRune))
             .OrderBy(p => Distance(p.At, centre)).Take(total)];
     }
 
@@ -41,6 +41,15 @@ public static class Vision
 
     public static bool CanReveal(string rune, IEnumerable<Point> shown, double secondsSince, double chargeSeconds) =>
         secondsSince >= chargeSeconds && shown.Any(point => point.Rune == rune);
+
+    // a path or a row of torches would otherwise show the same rune twice side by side
+    static List<Point> Spread(IEnumerable<Point> nearestFirst, int count)
+    {
+        var kept = new List<Point>();
+        foreach (var point in nearestFirst)
+            if (kept.Count < count && kept.All(k => Distance(k.At, point.At) >= Apart)) kept.Add(point);
+        return kept;
+    }
 
     static IEnumerable<Point> Pairs(List<(string Kind, (double X, double Y, double Z) At)> creatures)
     {

@@ -32,7 +32,7 @@ public class VisionTests
     public void ABeastIsInOnlyOnePair()
     {
         Assert.Single(See(creatures: [("deer", (0, 0, 1)), ("deer", (1.5, 0, 1)), ("deer", (3, 0, 1))]));
-        Assert.Equal(2, See(creatures: [("deer", (0, 0, 1)), ("deer", (1.5, 0, 1)), ("deer", (3, 0, 1)), ("deer", (4.5, 0, 1))]).Count);
+        Assert.Equal(2, See(creatures: [("deer", (0, 0, 1)), ("deer", (1.5, 0, 1)), ("deer", (9, 0, 1)), ("deer", (10.5, 0, 1))]).Count);
     }
 
     [Fact]
@@ -40,7 +40,11 @@ public class VisionTests
 
     [Fact]
     public void OnlyTheNearestOfARuneAreKept() =>
-        Assert.Equal([(1.0, 0.0, 0.0), (2.0, 0.0, 0.0)], See([(Trace.Fire, (5, 0, 0)), (Trace.Fire, (1, 0, 0)), (Trace.Fire, (2, 0, 0))]).Select(p => p.At));
+        Assert.Equal([(1.0, 0.0, 0.0), (8.0, 0.0, 0.0)], See([(Trace.Fire, (15, 0, 0)), (Trace.Fire, (1, 0, 0)), (Trace.Fire, (8, 0, 0))]).Select(p => p.At));
+
+    [Fact]
+    public void ARuneIsNotShownTwiceSideBySide() =>
+        Assert.Equal([(1.0, 0.0, 0.0), (9.0, 0.0, 0.0)], See([(Trace.Path, (1, 0, 0)), (Trace.Path, (2, 0, 0)), (Trace.Path, (3, 0, 0)), (Trace.Path, (9, 0, 0))]).Select(p => p.At));
 
     [Fact]
     public void OnlyTheNearestOfAllAreKept() =>

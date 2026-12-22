@@ -15,19 +15,18 @@ namespace Sylvaren.Meditation;
 
 public sealed class VisionRenderer : IRenderer
 {
-    const int Texels = 32, CardWidth = 128, CardHeight = 160;
+    const int CardWidth = 84, CardHeight = 100, CardRune = 64;
     const float Small = 0.2f, Charged = 0.33f, Glide = 2.5f, Fade = 1.5f, Drain = 0.4f, Retry = 4f;
     const float Big = 1f, Settled = 0.45f, Showing = 4f;
     const double Reach = 0.45, Cone = 0.966;
 
     static readonly AssetLocation humSound = new("game:sounds/effect/translocate-idle"), chimeSound = new("game:sounds/voice/harp/5");
-    static readonly int[] tints = [.. Enumerable.Range(0, 6).Select(i => Rainbow(i * GameMath.TWOPI / 6)).Select(c => ColorUtil.ToRgba(255, c.Item1, c.Item2, c.Item3))];
 
     sealed class Glow(string rune, Vec3d at)
     {
         public string Rune = rune;
         public Vec3d At = at.Clone(), To = at;
-        public float Shown, Charge, Spin, Age = -1, Waited = -1;
+        public float Shown, Charge, Spin, Hover, Age = -1, Waited = -1;
         public bool Leaving;
         public float Phase = (float)Random.Shared.NextDouble() * GameMath.TWOPI;
         public bool Known => Age >= 0;
@@ -38,11 +37,13 @@ public sealed class VisionRenderer : IRenderer
     readonly List<Glow> glows = [];
     readonly Dictionary<string, LoadedTexture> cards = [];
     readonly MeshRef cube, card;
-    readonly LoadedTexture glass;
+    readonly LoadedTexture white;
+    readonly PixelFont font;
     readonly Matrixf model = new();
     readonly float[] facing = new float[16];
     readonly Vec4f tint = new(), lit = new(1, 1, 1, 1);
-    readonly SimpleParticleProperties burst = new(6, 8, 0, new Vec3d(), new Vec3d(0.3, 0.3, 0.3), new Vec3f(-1.2f, -0.6f, -1.2f), new Vec3f(1.2f, 1.6f, 1.2f), 1.2f, -0.03f, 0.15f, 0.35f)
+    readonly Vec3f unlit = new(1, 1, 1);
+    readonly SimpleParticleProperties burst = new(36, 48, ColorUtil.WhiteArgb, new Vec3d(), new Vec3d(0.3, 0.3, 0.3), new Vec3f(-1.2f, -0.6f, -1.2f), new Vec3f(1.2f, 1.6f, 1.2f), 1.2f, -0.03f, 0.15f, 0.35f)
     {
         VertexFlags = 255,
         OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -200),
@@ -58,11 +59,19 @@ public sealed class VisionRenderer : IRenderer
         this.capi = capi;
         channel = capi.Network.GetChannel(SylvarenModSystem.Channel);
         var box = CubeMeshUtil.GetCube();
-        Array.Fill(box.Rgba, (byte)255);
+        // a light block shading baked per face: north, east, south, west, up, down
+        byte[] shade = [245, 235, 245, 235, 255, 220];
+        for (int v = 0; v < 24; v++)
+        {
+            box.Rgba[v * 4] = box.Rgba[v * 4 + 1] = box.Rgba[v * 4 + 2] = shade[v / 4];
+            box.Rgba[v * 4 + 3] = 255;
+        }
         cube = capi.Render.UploadMesh(box);
-        float ratio = (float)CardHeight / CardWidth;
-        card = capi.Render.UploadMesh(QuadMeshUtil.GetCustomQuad(-0.5f, -ratio / 2, 0, 1, ratio, 255, 255, 255, 255));
-        glass = Glass();
+        // uvs scale with the quad, so a unit quad stretched later keeps the card whole
+        card = capi.Render.UploadMesh(QuadMeshUtil.GetCustomQuad(-0.5f, -0.5f, 0, 1, 1, 255, 255, 255, 255));
+        white = new LoadedTexture(capi, 0, 1, 1);
+        capi.Render.LoadOrUpdateTextureFromRgba([-1], false, 0, ref white);
+        font = BookArt.Font(capi, "font-body");
         facing[15] = 1;
         capi.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition, "sylvaren-vision");
     }
@@ -99,13 +108,14 @@ public sealed class VisionRenderer : IRenderer
         bool meditating = entity.WatchedAttributes.GetBool(Focus.Attribute);
         float reveal = (float)SylvarenConfig.RevealSecondsOf(capi.World);
         float step = Math.Min(1, deltaTime * Glide);
-        var gazed = meditating ? Gazed(cam, view) : null;
+        var gazed = meditating ? Gazed(entity) : null;
         bool pending = false;
         foreach (var glow in glows)
         {
             if (!meditating) glow.Leaving = true;
             glow.At.Add((glow.To.X - glow.At.X) * step, (glow.To.Y - glow.At.Y) * step, (glow.To.Z - glow.At.Z) * step);
             glow.Shown = GameMath.Clamp(glow.Shown + (glow.Leaving ? -1 : 1) * deltaTime * Fade, 0, 1);
+            glow.Hover = GameMath.Clamp(glow.Hover + (glow == gazed && glow.Known ? 2 : -2) * deltaTime, 0, 1);
             if (glow.Known) glow.Age += deltaTime;
             else if (glow.Waited >= 0)
             {
@@ -131,15 +141,17 @@ public sealed class VisionRenderer : IRenderer
         Render(cam, view, capi.World.ElapsedMilliseconds / 1000f);
     }
 
-    // most centred cube in a small cone, and close to the line of sight so far cubes need a finer aim
-    Glow? Gazed(Vec3d cam, float[] view)
+    // the same ray as the game's own block selection: from the eyes, along the head's pitch and yaw
+    Glow? Gazed(Entity entity)
     {
-        double fx = -view[2], fy = -view[6], fz = -view[10], best = Cone;
+        var pos = entity.Pos;
+        double eyeX = pos.X + entity.LocalEyePos.X, eyeY = pos.Y + entity.LocalEyePos.Y, eyeZ = pos.Z + entity.LocalEyePos.Z;
+        double cos = Math.Cos(pos.Pitch), fx = -cos * Math.Sin(pos.Yaw), fy = Math.Sin(pos.Pitch), fz = -cos * Math.Cos(pos.Yaw), best = Cone;
         Glow? gazed = null;
         foreach (var glow in glows)
         {
-            if (glow.Leaving || glow.Known) continue;
-            double dx = glow.At.X - cam.X, dy = glow.At.Y - cam.Y, dz = glow.At.Z - cam.Z;
+            if (glow.Leaving) continue;
+            double dx = glow.At.X - eyeX, dy = glow.At.Y - eyeY, dz = glow.At.Z - eyeZ;
             double square = dx * dx + dy * dy + dz * dz, along = dx * fx + dy * fy + dz * fz;
             if (along <= 0 || square - along * along > Reach * Reach) continue;
             double dot = along / Math.Sqrt(square);
@@ -175,11 +187,7 @@ public sealed class VisionRenderer : IRenderer
     void Burst(Vec3d at)
     {
         burst.MinPos.Set(at.X - 0.15, at.Y - 0.15, at.Z - 0.15);
-        foreach (int colour in tints)
-        {
-            burst.Color = colour;
-            capi.World.SpawnParticles(burst);
-        }
+        capi.World.SpawnParticles(burst);
     }
 
     void Hum(float level, float dt)
@@ -213,39 +221,39 @@ public sealed class VisionRenderer : IRenderer
         prog.SsaoAttn = 0;
         prog.OverlayOpacity = 0;
         prog.AlphaTest = 0.01f;
-        prog.Tex2D = glass.TextureId;
+        // the night's ambient and fog would tint it, it should stay plain white
+        prog.RgbaAmbientIn = unlit;
+        prog.FogDensityIn = 0;
+        prog.FogMinIn = 0;
+        prog.Tex2D = white.TextureId;
+        // solid, so it writes depth and its far faces stay hidden
+        render.GLDepthMask(true);
         foreach (var glow in glows)
         {
             if (glow.Known) continue;
             float size = (Small + (Charged - Small) * glow.Charge) / 2, bob = 0.06f * MathF.Sin(time * 1.3f + glow.Phase);
-            float hue = time * 0.8f + glow.Phase, sway = 0.12f + 0.3f * glow.Charge;
-            tint.Set(1 - sway * Wave(hue), 1 - sway * Wave(hue + 2.1f), 1 - sway * Wave(hue + 4.2f), glow.Shown * (0.7f + 0.3f * glow.Charge));
+            tint.Set(1, 1, 1, glow.Shown);
             prog.RgbaTint = tint;
             prog.ModelMatrix = model.Identity().Translate(glow.At.X - cam.X, glow.At.Y - cam.Y + bob, glow.At.Z - cam.Z)
                 .RotateY(glow.Spin).RotateX(glow.Spin * 0.7f + glow.Phase).Scale(size, size, size).Values;
             render.RenderMesh(cube);
         }
+        render.GLDepthMask(false);
         render.GlToggleBlend(true, EnumBlendMode.PremultipliedAlpha);
         foreach (var glow in glows)
         {
             if (!glow.Known || !cards.TryGetValue(glow.Rune, out var texture)) continue;
             float pop = 1 - MathF.Pow(1 - Math.Min(1, glow.Age * 3), 2);
             float size = (Settled + (Big - Settled) * GameMath.Clamp(Showing - glow.Age, 0, 1)) * pop;
+            float far = (float)glow.At.DistanceTo(cam);
+            // a looked-at card grows only as much as its distance needs to stay readable
+            size += Math.Max(0, far * 0.07f - size) * glow.Hover * glow.Hover * (3 - 2 * glow.Hover);
             float bob = 0.06f * MathF.Sin(time * 1.3f + glow.Phase) + (size - Settled) * 0.5f;
-            // facing the camera: view matrix rows 0 and 1 are its right and up
-            for (int k = 0; k < 3; k++)
-            {
-                facing[k] = view[k * 4] * size;
-                facing[4 + k] = view[k * 4 + 1] * size;
-                facing[8 + k] = view[k * 4 + 2];
-            }
-            facing[12] = (float)(glow.At.X - cam.X);
-            facing[13] = (float)(glow.At.Y - cam.Y) + bob;
-            facing[14] = (float)(glow.At.Z - cam.Z);
+            // negative height: cairo rows run down
+            prog.ModelMatrix = Facing(view, glow.At, cam, size, -size * CardHeight / CardWidth, bob);
             tint.Set(glow.Shown, glow.Shown, glow.Shown, glow.Shown);
             prog.RgbaTint = tint;
             prog.Tex2D = texture.TextureId;
-            prog.ModelMatrix = facing;
             render.RenderMesh(card);
         }
         prog.Stop();
@@ -254,68 +262,59 @@ public sealed class VisionRenderer : IRenderer
         render.GLDisableDepthTest();
     }
 
+    // a quad facing the camera: view matrix rows 0 and 1 are its right and up
+    float[] Facing(float[] view, Vec3d at, Vec3d cam, float width, float height, float lift)
+    {
+        for (int k = 0; k < 3; k++)
+        {
+            facing[k] = view[k * 4] * width;
+            facing[4 + k] = view[k * 4 + 1] * height;
+            facing[8 + k] = view[k * 4 + 2];
+        }
+        facing[12] = (float)(at.X - cam.X);
+        facing[13] = (float)(at.Y - cam.Y) + lift;
+        facing[14] = (float)(at.Z - cam.Z);
+        return facing;
+    }
+
     void CardOf(string rune, Figure figure)
     {
         if (!cards.ContainsKey(rune)) cards[rune] = Card(rune, figure);
     }
 
+    // laid out like a rune in the book's list, in white
     LoadedTexture Card(string rune, Figure figure)
     {
         using var surface = new ImageSurface(Format.Argb32, CardWidth, CardHeight);
         using (var ctx = new Context(surface))
         {
-            double r = CardWidth * 0.32, centre = CardWidth / 2.0;
-            ctx.PushGroup();
-            RunePainter.DrawRune(ctx, centre, centre, r, 0, figure, r * 0.25, 1, LetterCircle.Guides);
-            ctx.PopGroupToSource();
-            ctx.PaintWithAlpha(0.2);
-            RunePainter.DrawRune(ctx, centre, centre, r, 0, figure, r * 0.07 * Ink.Weight, 1, LetterCircle.Guides);
-            ctx.SelectFontFace(GuiStyle.StandardFontName, FontSlant.Normal, FontWeight.Normal);
-            ctx.SetFontSize(24);
-            var text = ctx.TextExtents(rune);
-            ctx.MoveTo(centre - text.Width / 2 - text.XBearing, CardHeight - 10);
+            double centre = CardWidth / 2.0;
+            ctx.Save();
+            ctx.Translate(Math.Round(centre - CardRune / 2.0), 4);
+            Ink.Pixelated(ctx, CardRune, 2, c =>
+            {
+                c.PushGroup();
+                RunePainter.DrawRune(c, CardRune / 2.0, CardRune / 2.0, CardRune * 0.4, 0, figure, 3, RunePainter.PlaceSeed(0), LetterCircle.Bold);
+                using var drawn = c.PopGroup();
+                c.SetSourceRGBA(1, 1, 1, 1);
+                c.Mask(drawn);
+            });
+            ctx.Restore();
             ctx.SetSourceRGBA(1, 1, 1, 0.95);
-            ctx.ShowText(rune);
+            font.Draw(ctx, rune, Math.Round((centre - font.Width(rune) / 2) / 2) * 2, CardRune + 10);
         }
         var texture = new LoadedTexture(capi);
-        capi.Gui.LoadOrUpdateCairoTexture(surface, true, ref texture);
+        capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);
         return texture;
     }
-
-    static float Wave(float angle) => 0.5f + 0.5f * MathF.Cos(angle);
-
-    // a face: clear glass, a bright rim catching colours
-    LoadedTexture Glass()
-    {
-        var pixels = new int[Texels * Texels];
-        for (int y = 0; y < Texels; y++)
-            for (int x = 0; x < Texels; x++)
-            {
-                double dx = (x + 0.5) / Texels * 2 - 1, dy = (y + 0.5) / Texels * 2 - 1;
-                double edge = Math.Max(Math.Abs(dx), Math.Abs(dy)), rim = GameMath.Clamp((edge - 0.78) / 0.1, 0, 1);
-                var (r, g, b) = Rainbow(Math.Atan2(dy, dx));
-                double alpha = 0.16 + 0.3 * Math.Pow(edge, 6) + 0.6 * rim;
-                pixels[y * Texels + x] = ColorUtil.ToRgba((int)(255 * Math.Min(1, alpha)), Mix(255, r, rim), Mix(255, g, rim), Mix(255, b, rim));
-            }
-        var texture = new LoadedTexture(capi, 0, Texels, Texels);
-        capi.Render.LoadOrUpdateTextureFromRgba(pixels, true, 0, ref texture);
-        return texture;
-    }
-
-    static int Mix(int a, int b, double t) => (int)(a + (b - a) * t);
-
-    // pale, so the rim reads as white catching colours
-    static (int, int, int) Rainbow(double angle) =>
-        (Pale(angle), Pale(angle + GameMath.TWOPI / 3), Pale(angle + 2 * GameMath.TWOPI / 3));
-
-    static int Pale(double angle) => (int)(255 * (0.7 + 0.3 * Math.Cos(angle)));
 
     public void Dispose()
     {
         capi.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
         cube.Dispose();
         card.Dispose();
-        glass.Dispose();
+        white.Dispose();
+        font.Dispose();
         foreach (var texture in cards.Values) texture.Dispose();
         hum?.Stop();
         hum?.Dispose();

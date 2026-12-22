@@ -41,7 +41,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>();
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
@@ -50,7 +50,9 @@ public class SylvarenModSystem : ModSystem
         _ = new Familiar.PerchClient(api);
         _ = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
-        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen());
+        _ = new Meditation.VisionScreen(api);
+        var vision = new Meditation.VisionRenderer(api);
+        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show);
     }
 
     public override void StartServerSide(ICoreServerAPI api)
@@ -62,6 +64,8 @@ public class SylvarenModSystem : ModSystem
         };
         var focus = new Focus(api);
         var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
+        var visions = new Meditation.Visions(api, focus, channel);
+        channel.SetMessageHandler<Meditation.RevealRune>(visions.Reveal);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
         ChalkCommands.Register(api);

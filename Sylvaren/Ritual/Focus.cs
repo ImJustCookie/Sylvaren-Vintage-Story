@@ -31,6 +31,8 @@ public sealed class Focus
         api.Event.PlayerDisconnect += player => Stop(player, null);
     }
 
+    public BlockPos? CircleOf(string uid) => focusing.TryGetValue(uid, out var state) ? state.Circle : null;
+
     public void Toggle(IServerPlayer player, FocusToggle toggle)
     {
         if (!toggle.On)

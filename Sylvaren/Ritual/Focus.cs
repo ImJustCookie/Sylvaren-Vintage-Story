@@ -29,6 +29,7 @@ public sealed class Focus
         this.api = api;
         api.Event.RegisterGameTickListener(_ => Step(), (int)(Tick * 1000));
         api.Event.PlayerDisconnect += player => Stop(player, null);
+        api.Event.PlayerNowPlaying += player => Stop(player, null);
     }
 
     public BlockPos? CircleOf(string uid) => focusing.TryGetValue(uid, out var state) ? state.Circle : null;
@@ -62,8 +63,10 @@ public sealed class Focus
 
     void Stop(IServerPlayer player, string? why)
     {
-        if (!focusing.Remove(player.PlayerUID)) return;
-        player.Entity.WatchedAttributes.SetBool(Attribute, false);
+        bool was = focusing.Remove(player.PlayerUID);
+        // saved with the player, so a game left mid focus comes back still focusing unless cleared
+        if (player.Entity?.WatchedAttributes is { } watched && watched.GetBool(Attribute)) watched.SetBool(Attribute, false);
+        if (!was) return;
         if (why != null) player.SendIngameError("focus", Lang.GetL(player.LanguageCode, why));
     }
 

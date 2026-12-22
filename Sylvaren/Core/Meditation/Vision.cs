@@ -15,7 +15,7 @@ public readonly record struct Point(string Rune, (double X, double Y, double Z) 
 
 public static class Vision
 {
-    public const double Together = 2, MoonAway = 12;
+    public const double Together = 2, MoonAway = 12, Cloudy = 0.3;
 
     public static string RuneOf(Trace trace) => trace switch
     {
@@ -35,6 +35,12 @@ public static class Vision
         return [.. points.GroupBy(p => p.Rune).SelectMany(rune => rune.OrderBy(p => Distance(p.At, centre)).Take(perRune))
             .OrderBy(p => Distance(p.At, centre)).Take(total)];
     }
+
+    public static bool MoonVisible(double sunHeight, double moonHeight, bool open, double precipitation, double clouds) =>
+        sunHeight < 0 && moonHeight > 0 && open && precipitation <= 0 && clouds < Cloudy;
+
+    public static bool CanReveal(string rune, IEnumerable<Point> shown, double secondsSince, double chargeSeconds) =>
+        secondsSince >= chargeSeconds && shown.Any(point => point.Rune == rune);
 
     static IEnumerable<Point> Pairs(List<(string Kind, (double X, double Y, double Z) At)> creatures)
     {

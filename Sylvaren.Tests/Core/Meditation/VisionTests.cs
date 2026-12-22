@@ -52,4 +52,29 @@ public class VisionTests
 
     [Fact]
     public void NoMoonNoLuna() => Assert.Empty(See());
+
+    [Fact]
+    public void TheMoonShowsOnAClearNight() => Assert.True(Vision.MoonVisible(-0.5, 0.7, true, 0, 0.1));
+
+    [Theory]
+    [InlineData(0.2, 0.7, true, 0, 0.1)]
+    [InlineData(-0.5, -0.1, true, 0, 0.1)]
+    [InlineData(-0.5, 0.7, false, 0, 0.1)]
+    [InlineData(-0.5, 0.7, true, 0.4, 0.1)]
+    [InlineData(-0.5, 0.7, true, 0, 0.8)]
+    public void DayMoonsetRoofsRainAndCloudsHideTheMoon(double sun, double moon, bool open, double precipitation, double clouds) =>
+        Assert.False(Vision.MoonVisible(sun, moon, open, precipitation, clouds));
+
+    static readonly List<Point> shown = [new("fael", (1, 0, 0)), new("vasha", (2, 0, 0))];
+
+    [Theory]
+    [InlineData("fael", 4, true)]
+    [InlineData("vasha", 3, true)]
+    [InlineData("fael", 2.9, false)]
+    [InlineData("luna", 4, false)]
+    public void AShownRuneChargedLongEnoughIsRevealed(string rune, double since, bool revealed) =>
+        Assert.Equal(revealed, Vision.CanReveal(rune, shown, since, 3));
+
+    [Fact]
+    public void NothingShownRevealsNothing() => Assert.False(Vision.CanReveal("fael", [], 10, 3));
 }

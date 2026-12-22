@@ -94,6 +94,8 @@
     "command-solve": "Write the answer on the circle you look at, with the rune you name for the choice",
     "command-novariant": "{0} is not one of this spell's choices.",
     "command-nocircle": "Look at a circle with a chosen spell.",
+    "command-forget": "Forget every rune you know",
+    "command-forgotten": "You forgot every rune.",
     "spells-offering": "[offering: {0}]",
     "role-subject": "subject",
     "role-light": "light",

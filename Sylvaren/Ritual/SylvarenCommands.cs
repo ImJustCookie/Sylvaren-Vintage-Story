@@ -1,4 +1,5 @@
 using System.Linq;
+using Sylvaren.Book;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
@@ -27,6 +28,10 @@ public static class SylvarenCommands
                 .WithDescription(Lang.Get("sylvaren:command-solve"))
                 .WithArgs(api.ChatCommands.Parsers.OptionalWord("rune"))
                 .HandleWith(args => Solve(api, args, mod))
+            .EndSubCommand()
+            .BeginSubCommand("forget")
+                .WithDescription(Lang.Get("sylvaren:command-forget"))
+                .HandleWith(Forget)
             .EndSubCommand();
 
     // the world's script is a secret, it only goes to the admin who asked
@@ -78,6 +83,13 @@ public static class SylvarenCommands
         entity.DropLoose();
         entity.MarkDirty(true);
         return TextCommandResult.Success();
+    }
+
+    static TextCommandResult Forget(TextCommandCallingArgs args)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        SpellBook.Forget(player);
+        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-forgotten"));
     }
 
     static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));

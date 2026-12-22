@@ -54,6 +54,12 @@ public static class SpellBook
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 
+    public static void Forget(IServerPlayer player)
+    {
+        Book(player.Entity).RemoveAttribute("runes");
+        player.Entity.WatchedAttributes.MarkPathDirty(Key);
+    }
+
     static void WriteFigure(ITreeAttribute book, string code, WorldScript script)
     {
         var figure = script.FigureOf(code);

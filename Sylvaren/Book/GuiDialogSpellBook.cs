@@ -217,6 +217,13 @@ public sealed class GuiDialogSpellBook : GuiDialog
         Redraw();
     }
 
+    // the page is drawn once and kept, so runes learned while it was closed need a fresh draw
+    public override void OnGuiOpened()
+    {
+        base.OnGuiOpened();
+        Redraw();
+    }
+
     public override void OnGuiClosed()
     {
         Save();

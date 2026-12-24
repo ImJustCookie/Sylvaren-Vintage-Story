@@ -29,14 +29,14 @@ public class SpellTests
 
     [Fact]
     public void AWritingIsReadInAnyOrder() =>
-        Assert.Equal(["eli", "fael", "orin", "niraen"], Spirit.VariantOf(["niraen", "orin", "eli", "fael"]));
+        Assert.Equal(["eli", "fael", "niraen", "vasha"], Spirit.VariantOf(["vasha", "niraen", "eli", "fael"]));
 
     [Theory]
     [InlineData("eli", "fael")]
-    [InlineData("eli", "fael", "orin", "niraen", "niraen")]
+    [InlineData("eli", "fael", "niraen", "vasha", "vasha")]
     [InlineData("eli", "fael", "niraen")]
     [InlineData("eli", "vasha", "fael")]
-    [InlineData("eli", "lumin", "orin", "niraen")]
+    [InlineData("eli", "fael", "luna", "niraen")]
     public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Spirit.VariantOf(written));
 
     [Fact]
@@ -64,5 +64,5 @@ public class SpellTests
         Assert.Equal(["eli", "fael", "luna", "niraen"], Spirit.InOrder(["niraen", "luna", "eli", "fael", "luna"]));
 
     [Fact]
-    public void RunesOfOtherSpellsAreLeftOut() => Assert.Equal(["eli"], Spirit.InOrder(["eli", "vasha"]));
+    public void RunesOfOtherSpellsAreLeftOut() => Assert.Equal(["eli"], Spirit.InOrder(["eli", "shael"]));
 }

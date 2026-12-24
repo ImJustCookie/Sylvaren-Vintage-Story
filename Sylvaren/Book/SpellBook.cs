@@ -44,15 +44,28 @@ public static class SpellBook
         var book = Book(player.Entity);
         var solved = (TreeAttribute)book.GetOrAddTreeAttribute("solved");
         solved.SetStringArray(spell.Code, [.. spell.InOrder(Solved(book, spell.Code).Concat(variant))]);
-        var runes = book.GetOrAddTreeAttribute("runes");
-        foreach (var code in variant)
-        {
-            var figure = script.FigureOf(code);
-            var rune = runes.GetOrAddTreeAttribute(code);
-            rune.SetInt("strokes", figure.Strokes);
-            rune.SetInt("marks", unchecked((int)figure.Marks));
-        }
+        foreach (var code in variant) WriteFigure(book, code, script);
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
+    }
+
+    public static void Learn(IServerPlayer player, string code, WorldScript script)
+    {
+        WriteFigure(Book(player.Entity), code, script);
+        player.Entity.WatchedAttributes.MarkPathDirty(Key);
+    }
+
+    public static void Forget(IServerPlayer player)
+    {
+        Book(player.Entity).RemoveAttribute("runes");
+        player.Entity.WatchedAttributes.MarkPathDirty(Key);
+    }
+
+    static void WriteFigure(ITreeAttribute book, string code, WorldScript script)
+    {
+        var figure = script.FigureOf(code);
+        var rune = book.GetOrAddTreeAttribute("runes").GetOrAddTreeAttribute(code);
+        rune.SetInt("strokes", figure.Strokes);
+        rune.SetInt("marks", unchecked((int)figure.Marks));
     }
 
     public static void Write(IServerPlayer player, BookNote note)

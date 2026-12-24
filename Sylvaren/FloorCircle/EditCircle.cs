@@ -77,15 +77,9 @@ public static class EditCircle
         var circle = entity.Circle;
         if (choice.Code == null)
         {
-            if (circle.Spell == null || !circle.IsFresh) return null;
+            if (circle.Spell == null || !circle.IsFresh || circle.IsMeditation) return null;
             foreach (var anchor in circle.Anchors) circle.SetFigure(anchor.Place, default);
             circle.Choose(null, []);
-            return 0;
-        }
-        if (choice.Code == Circle.Meditation)
-        {
-            if (!circle.IsBlank || circle.Spell != null) return null;
-            circle.Choose(Circle.Meditation, [], 0, player.PlayerUID);
             return 0;
         }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();

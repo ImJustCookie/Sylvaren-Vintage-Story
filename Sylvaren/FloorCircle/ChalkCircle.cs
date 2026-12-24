@@ -30,9 +30,13 @@ public static class ChalkCircle
         var others = floor.Keys.Except(joined).ToList();
 
         var (verdict, cx, cz) = CircleFit.Read(ring, others, strays);
+        int? tilt = null;
+        if (verdict == RingVerdict.NotARing && SigilFit.Read(ring, others, strays) is { Verdict: not RingVerdict.NotARing } sigil)
+            (verdict, cx, cz, tilt) = sigil;
         if (verdict == RingVerdict.NotARing)
         {
-            if (strays > 0 && CircleFit.Read(joined, others).Verdict != RingVerdict.NotARing) Tell(player, "circle-plainpart");
+            if (strays > 0 && (CircleFit.Read(joined, others).Verdict != RingVerdict.NotARing || SigilFit.Read(joined, others).Verdict != RingVerdict.NotARing))
+                Tell(player, "circle-plainpart");
             return;
         }
         if (verdict != RingVerdict.Fits)
@@ -57,6 +61,11 @@ public static class ChalkCircle
         RubOut(world, y, joined);
         if (!circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure) || world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at.Position) is not { } placed) return;
         placed.Circle.BorderInk = ChalkInk.MostUsed(ring.Select(m => floor[m]), ink);
+        if (tilt is int turned)
+        {
+            placed.Circle.Choose(Circle.Meditation, [], 0, player.PlayerUID);
+            placed.Circle.Tilt = turned;
+        }
         placed.MarkDirty(true);
         placed.Relight();
     }

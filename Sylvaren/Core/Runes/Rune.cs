@@ -14,11 +14,9 @@ public sealed record Rune(string Code, RuneKind Kind, string Role)
     public static readonly IReadOnlyList<Rune> All =
     [
         new("eli", RuneKind.Thing, "subject"),
-        new("lumin", RuneKind.Thing, "light"),
         new("fael", RuneKind.Thing, "light"),
         new("luna", RuneKind.Thing, "light"),
         new("niraen", RuneKind.Deed, "following"),
-        new("vasha", RuneKind.Deed, "following"),
-        new("orin", RuneKind.Thing, "form"),
+        new("vasha", RuneKind.Deed, "path"),
     ];
 }

@@ -19,6 +19,8 @@ public static class CirclePainter
     // the outer ring, past this share of the radius, wears slower
     const double Rim = 0.88;
 
+    const double SigilReach = 0.44;
+
     public static void DrawCircle(Context target, double size, Circle circle, CircleView view)
     {
         double u = size / CanvasSize, pixel = Ink.PixelSize(u, Ink.CanvasGrain);
@@ -36,9 +38,12 @@ public static class CirclePainter
             ctx.PushGroup();
             var words = WordCircle.Of(circle).Select(w => (X: w.X * f, Y: w.Y * f, R: w.R * f, w.Runes)).ToList();
             int? gap = circle.Spell != null && !circle.IsMeditation && !circle.Armed && !view.Closed ? circle.Gap : null;
-            BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), circle.BorderInk, circle.SeamInk, gap, view.Traced, circle.Casts > 0);
-            BorderPainter.Words(ctx, size, u, W, words, circle.BorderInk);
-            if (circle.IsMeditation) Meditation(ctx, size);
+            if (circle.IsMeditation) Sigil(ctx, size, u, W, circle.Tilt, circle.BorderInk);
+            else
+            {
+                BorderPainter.Border(ctx, circle.Trigger, size, u, W, words.Select(w => (w.X, w.Y, w.R)).ToList(), circle.BorderInk, circle.SeamInk, gap, view.Traced, circle.Casts > 0);
+                BorderPainter.Words(ctx, size, u, W, words, circle.BorderInk);
+            }
 
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
@@ -161,12 +166,20 @@ public static class CirclePainter
         Ink.StrokeCircle(ctx, x, y, r, W(1.5 * u));
     }
 
-    // placeholder until the owner draws the meditation figure
-    static void Meditation(Context ctx, double size)
+    static void Sigil(Context ctx, double size, double u, Func<double, double> W, int tilt, ChalkInk ink)
     {
-        ctx.SetSourceRGB(0, 1, 1);
-        ctx.LineWidth = size * 0.02;
-        ctx.Arc(size / 2, size / 2, size * 0.2, 0, Math.PI * 2);
-        ctx.Stroke();
+        double c = size / 2;
+        var rng = new Random(Hand.Seed(tilt, 5));
+        ctx.LineWidth = W(4 * u);
+        for (int side = 0; side < 8; side++)
+        {
+            double from = tilt + side % 2 * 45 + side / 2 * 90;
+            var (ax, ay) = Geometry.OnCircle((c, c), size * SigilReach, from * Math.PI / 180);
+            var (bx, by) = Geometry.OnCircle((c, c), size * SigilReach, (from + 90) * Math.PI / 180);
+            Ink.Use(ctx, Ink.Stroke(side + 1, ink), 0.9);
+            ctx.NewPath();
+            Ink.TraceHandLine(ctx, ax, ay, bx, by, rng);
+            ctx.Stroke();
+        }
     }
 }

@@ -16,13 +16,11 @@ public class WorldScriptTests
 
     [Theory]
     [InlineData(1, "eli", 2792, 16388u)]
-    [InlineData(1, "lumin", 1860, 32960u)]
     [InlineData(1, "fael", 716, 8192u)]
     [InlineData(1, "luna", 713, 536576u)]
     [InlineData(1, "niraen", 3184, 524304u)]
     [InlineData(1, "vasha", 2946, 16384u)]
     [InlineData(-987654321, "eli", 1265, 8192u)]
-    [InlineData(-987654321, "lumin", 1310, 128u)]
     [InlineData(-987654321, "fael", 2145, 12288u)]
     [InlineData(-987654321, "luna", 3312, 513u)]
     [InlineData(-987654321, "niraen", 2595, 524288u)]

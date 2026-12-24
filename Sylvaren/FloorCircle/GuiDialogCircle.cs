@@ -60,7 +60,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     void AddSpellGrid(GuiComposer composer)
     {
         double slot = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
-        var codes = Spell.All.Select(s => s.Code).Append(Circle.Meditation).ToList();
+        var codes = Spell.All.Select(s => s.Code).ToList();
         var spells = codes.Select(code => new SkillItem { Code = new AssetLocation("sylvaren", code), Name = Lang.Get("sylvaren:spell-" + code) }.WithIcon(capi, SpellIcon)).ToList();
         var grid = ElementBounds.Fixed(runeBounds.fixedX, runeBounds.fixedY, Columns * slot, Math.Ceiling(spells.Count / (double)Columns) * slot);
         var name = ElementBounds.Fixed(runeBounds.fixedX, grid.fixedY + grid.fixedHeight + Gap, Pane, 30);
@@ -141,7 +141,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
                 args.Handled = true;
                 return;
             }
-            if (Circle.IsAnchored(selected) || Circle.IsMeditation)
+            if (Circle.IsAnchored(selected))
             {
                 args.Handled = true;
                 return;

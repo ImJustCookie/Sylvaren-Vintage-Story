@@ -261,7 +261,7 @@ public class CircleTests
         Assert.Equal(0, circle.Casts);
     }
 
-    static int InkBytes(Circle circle) => Layout.Places * (Figure.StrokeCount + Figure.Dots) + circle.Lines.Count + 2;
+    static int InkBytes(Circle circle) => Layout.Places * (Figure.StrokeCount + Figure.Dots) + circle.Lines.Count + 3;
 
     static readonly ChalkInk blue = new(true, ChalkColour.Blue), red = new(false, ChalkColour.Red);
 
@@ -382,8 +382,19 @@ public class CircleTests
     {
         var circle = new Circle();
         circle.Choose(Circle.Meditation, []);
-        Assert.True(Circle.FromBytes(circle.ToBytes()).IsMeditation);
+        circle.Tilt = 37;
+        var loaded = Circle.FromBytes(circle.ToBytes());
+        Assert.True(loaded.IsMeditation);
+        Assert.Equal(37, loaded.Tilt);
         Assert.False(new Circle().IsMeditation);
+    }
+
+    [Fact]
+    public void ATiltPastAnEighthOfATurnIsRefused()
+    {
+        var bytes = new Circle().ToBytes();
+        bytes[^1] = 45;
+        Assert.Equal(0, Circle.FromBytes(bytes).Tilt);
     }
 
     [Fact]

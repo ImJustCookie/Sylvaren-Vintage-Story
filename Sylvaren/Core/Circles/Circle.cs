@@ -12,7 +12,7 @@ public readonly record struct Anchor(int Place, int Slot, int Turn);
 
 public sealed class Circle
 {
-    // chosen like a spell, but only to meditate on: no runes, never cast
+    // drawn as a sigil, only to meditate on: no runes, never cast
     public const string Meditation = "meditation";
 
     readonly Figure[] figures = new Figure[Layout.Places];
@@ -45,6 +45,9 @@ public sealed class Circle
     public ChalkInk BorderInk { get; set; } = ChalkInk.Old;
 
     public ChalkInk SeamInk { get; set; } = ChalkInk.Old;
+
+    // the sigil's turn in degrees, it looks the same every 45
+    public int Tilt { get; set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -199,6 +202,7 @@ public sealed class Circle
         foreach (var line in lines) writer.Write(LineInk(line.A, line.B).ToByte());
         writer.Write(BorderInk.ToByte());
         writer.Write(SeamInk.ToByte());
+        writer.Write((byte)Tilt);
         return stream.ToArray();
     }
 
@@ -252,6 +256,9 @@ public sealed class Circle
             }
             if (Ink(reader) is not { } border || Ink(reader) is not { } seam) return new Circle();
             (circle.BorderInk, circle.SeamInk) = (border, seam);
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
+            circle.Tilt = reader.ReadByte();
+            if (circle.Tilt >= 45) return new Circle();
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {

@@ -378,6 +378,61 @@ public class CircleTests
     }
 
     [Fact]
+    public void AMovedRuneKeepsItsInkTurnAndSize()
+    {
+        var circle = new Circle();
+        circle.Write(3, line.WithMark(4, Mark.Dot), 2, 0, blue);
+        circle.SetSize(3, 2);
+        Assert.True(circle.Move(3, 7));
+        Assert.True(circle.FigureAt(3).IsEmpty);
+        Assert.Equal(1, circle.SizeAt(3));
+        Assert.Equal(line.WithMark(4, Mark.Dot), circle.WrittenAt(7));
+        Assert.Equal(2, circle.TurnAt(7));
+        Assert.Equal(2, circle.SizeAt(7));
+        Assert.Equal(blue, circle.StrokeInk(7, 0, 1));
+        Assert.Equal(blue, circle.MarkInk(7, 4));
+    }
+
+    [Fact]
+    public void ARuneMovedOntoAnotherTradesPlaces()
+    {
+        var circle = new Circle();
+        circle.Write(3, line, 0, 0, blue);
+        circle.Write(7, line.With(1, 2), 1, 0, red);
+        Assert.True(circle.Move(3, 7));
+        Assert.Equal(line, circle.WrittenAt(7));
+        Assert.Equal(line.With(1, 2), circle.WrittenAt(3));
+        Assert.Equal(red, circle.StrokeInk(3, 1, 2));
+    }
+
+    [Fact]
+    public void MovingARuneRubsOutOnlyItsLines()
+    {
+        var circle = Written();
+        circle.AddLine(1, 2);
+        circle.AddLine(1, 7);
+        Assert.True(circle.Move(3, 7));
+        Assert.Equal([(1, 2)], circle.Lines);
+    }
+
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(4, 5)]
+    [InlineData(3, Layout.Places)]
+    [InlineData(-1, 3)]
+    [InlineData(3, 6)]
+    [InlineData(6, 3)]
+    public void OnlyAWrittenRuneMovesAndNeverAnAnchor(int from, int to)
+    {
+        var circle = new Circle();
+        circle.Choose("kindledspirit", [new Anchor(6, 0, 0)]);
+        circle.SetFigure(3, line);
+        circle.SetFigure(6, line);
+        Assert.False(circle.Move(from, to));
+        Assert.Equal(line, circle.FigureAt(3));
+    }
+
+    [Fact]
     public void AMeditationCircleStaysOneWhenSaved()
     {
         var circle = new Circle();

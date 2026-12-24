@@ -25,6 +25,7 @@ public static class EditCircle
             int? chalk = packet switch
             {
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data), ink),
+                RuneMove.Packet => Move(circle, SerializerUtil.Deserialize<RuneMove>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data), ink),
                 TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
                 SpellChoice.Packet => Choose(circle, player, SerializerUtil.Deserialize<SpellChoice>(data), ink),
@@ -56,6 +57,14 @@ public static class EditCircle
         if (!changed && chalk == 0) return null;
         Bridges.Prune(circle);
         return chalk;
+    }
+
+    static int? Move(BlockEntityCircle entity, RuneMove move)
+    {
+        if (!entity.Circle.Move(move.From, move.To)) return null;
+        entity.MoveOffering(move.From, move.To);
+        Bridges.Prune(entity.Circle);
+        return 0;
     }
 
     static int? Line(Circle circle, LineEdit edit, ChalkInk ink)

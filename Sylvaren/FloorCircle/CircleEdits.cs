@@ -23,6 +23,13 @@ public class LineEdit
 }
 
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
+public class RuneMove
+{
+    public const int Packet = 7;
+    public int From, To;
+}
+
+[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class TriggerEdit
 {
     public const int Packet = 3;

@@ -125,6 +125,28 @@ public sealed class Circle
         return true;
     }
 
+    public bool CanMove(int from, int to) =>
+        IsPlace(from) && IsPlace(to) && from != to && !figures[from].IsEmpty && !IsAnchored(from) && !IsAnchored(to);
+
+    // a rune already there comes back the other way; lines to either place go
+    public bool Move(int from, int to)
+    {
+        if (!CanMove(from, to)) return false;
+        foreach (var (a, b) in lines.Where(l => l.A == from || l.B == from || l.A == to || l.B == to).ToList()) RemoveLine(a, b);
+        Swap(figures, from, to, 1);
+        Swap(sizes, from, to, 1);
+        Swap(turns, from, to, 1);
+        Swap(strokeInks, from, to, Figure.StrokeCount);
+        Swap(markInks, from, to, Figure.Dots);
+        return true;
+    }
+
+    static void Swap<T>(T[] values, int from, int to, int each)
+    {
+        for (int i = 0; i < each; i++)
+            (values[from * each + i], values[to * each + i]) = (values[to * each + i], values[from * each + i]);
+    }
+
     public void CycleTrigger(bool backwards)
     {
         int count = Enum.GetValues<Trigger>().Length;

@@ -21,7 +21,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     bool picking;
     ElementBounds circleBounds = ElementBounds.Empty, runeBounds = ElementBounds.Empty;
     Drag? drag;
-    int? linkingFrom, pressedDot;
+    int? linkingFrom, movingFrom, pressedDot;
     int linkingMark;
     bool removing;
     (double X, double Y) cursor, mouse;
@@ -128,7 +128,11 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             else if (picking) { args.Handled = true; return; }
             else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
             else if (removing) linkingFrom = PlaceUnder(cursor);
-            else if (PlaceUnder(cursor) is int picked) selected = picked;
+            else if (PlaceUnder(cursor) is int picked)
+            {
+                selected = picked;
+                if (!Circle.FigureAt(picked).IsEmpty && !Circle.IsAnchored(picked)) movingFrom = picked;
+            }
         }
         else if (!picking && runeBounds.PointInside(args.X, args.Y))
         {
@@ -158,7 +162,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     public override void OnMouseMove(MouseEvent args)
     {
         mouse = (args.X, args.Y);
-        if (linkingFrom != null) cursor = Local(circleBounds, args.X, args.Y);
+        if (linkingFrom != null || movingFrom != null) cursor = Local(circleBounds, args.X, args.Y);
         else if (drag != null)
         {
             cursor = Local(runeBounds, args.X, args.Y);
@@ -178,6 +182,15 @@ public class GuiDialogCircle : GuiDialogBlockEntity
             if (to == from && !removing) selected = from;
             else if (to is int place && (removing ? Circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == linkingMark && (Circle.HasLine(from, place) || Bridges.CanDraw(Circle, from, place))))
                 Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
+        }
+        else if (movingFrom is int origin)
+        {
+            movingFrom = null;
+            if (PlaceUnder(Local(circleBounds, args.X, args.Y)) is int target && Circle.CanMove(origin, target))
+            {
+                selected = target;
+                Send(RuneMove.Packet, new RuneMove { From = origin, To = target });
+            }
         }
         else if (drag != null)
         {
@@ -238,7 +251,8 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true));
+        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true,
+            MovingFrom: PlaceUnder(cursor) == movingFrom ? null : movingFrom));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
         CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected),

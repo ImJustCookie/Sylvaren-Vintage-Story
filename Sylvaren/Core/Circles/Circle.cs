@@ -80,7 +80,8 @@ public sealed class Circle
 
     // the ink most of the rune is written in, for its ring
     public ChalkInk RuneInk(int place) =>
-        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B)), ChalkInk.Old);
+        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B))
+            .Concat(Enumerable.Range(0, Figure.Dots).Where(dot => WrittenAt(place).MarkAt(dot) != Mark.None).Select(dot => MarkInk(place, dot))), ChalkInk.Old);
 
     int Unturned(int place, int dot) => dot == Figure.Middle ? dot : (dot - turns[place] + Figure.RingDots) % Figure.RingDots;
 

@@ -378,6 +378,14 @@ public class CircleTests
     }
 
     [Fact]
+    public void ARuneOfOnlyMarksTakesTheirInk()
+    {
+        var circle = new Circle();
+        circle.Write(3, default(Figure).WithMark(4, Mark.Ring), 2, 0, blue);
+        Assert.Equal(blue, circle.RuneInk(3));
+    }
+
+    [Fact]
     public void AMovedRuneKeepsItsInkTurnAndSize()
     {
         var circle = new Circle();

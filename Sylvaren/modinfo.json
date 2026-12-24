@@ -1,0 +1,17 @@
+{
+    "$schema": "https://moddbcdn.vintagestory.at/schema/modinfo.latest.json",
+    "type": "Code",
+    "modid": "sylvaren",
+    "name": "Sylvaren",
+    "authors": [
+        "cookie"
+    ],
+    "description": "Draw your own spells.",
+    "version": "0.1.0",
+    "side": "Universal",
+    "requiredOnClient": true,
+    "requiredOnServer": true,
+    "dependencies": {
+        "game": "1.22.0"
+    }
+}

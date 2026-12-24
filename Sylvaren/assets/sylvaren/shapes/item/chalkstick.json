@@ -1,0 +1,34 @@
+{
+	"editor": {
+		"backDropShape": "",
+		"collapsedPaths": "",
+		"allAngles": false,
+		"entityTextureMode": false,
+		"singleTexture": false,
+		"vsFormatConverted": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textureSizes": {
+		"chalkstick": [16, 16]
+	},
+	"textures": {
+		"chalkstick": "sylvaren:item/chalkstick"
+	},
+	"elements": [
+		{
+			"name": "cube",
+			"from": [8, 0, 7],
+			"to": [9, 5, 8],
+			"faces": {
+				"north": {"texture": "#chalkstick", "uv": [0, 0, 1, 5]},
+				"east": {"texture": "#chalkstick", "uv": [1, 0, 2, 5]},
+				"south": {"texture": "#chalkstick", "uv": [2, 0, 3, 5]},
+				"west": {"texture": "#chalkstick", "uv": [3, 0, 4, 5]},
+				"up": {"texture": "#chalkstick", "uv": [4, 0, 5, 1]},
+				"down": {"texture": "#chalkstick", "uv": [4, 1, 5, 2], "rotation": 180}
+			}
+		}
+	],
+	"animations": []
+}

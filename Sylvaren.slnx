@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CakeBuild/CakeBuild.csproj" />
+  <Project Path="Sylvaren.Tests/Sylvaren.Tests.csproj" />
+  <Project Path="Sylvaren/Sylvaren.csproj" />
+</Solution>

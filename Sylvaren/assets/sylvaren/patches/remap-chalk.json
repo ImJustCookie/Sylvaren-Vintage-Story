@@ -1,0 +1,11 @@
+[
+    {
+        op: "add",
+        path: "/sylvaren:chalkinks",
+        value: [
+            "/iir remapq sylvaren:chalkstick sylvaren:chalkstick-plain-white force",
+            "/iir remapq sylvaren:chalkpasteportion sylvaren:chalkpasteportion-plain-white force"
+        ],
+        file: "game:config/remaps.json"
+    }
+]

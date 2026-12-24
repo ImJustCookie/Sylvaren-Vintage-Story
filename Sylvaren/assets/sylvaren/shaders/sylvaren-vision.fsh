@@ -69,8 +69,6 @@ void main(void)
     vision = mix(vision, colour * 0.55, 0.07);
     vision *= mix(1.3, 0.85, smoothstep(2.0, 24.0, dist));
     vision = mix(vision, mist, smoothstep(6.0, reach, dist) * 0.5);
-    float veil = noise(vec2(uv.x * 2.5 + time * 0.02, uv.y * 6.0 - time * 0.01)) * noise(uv * vec2(5.0, 3.0) - time * 0.015);
-    vision += sheen * veil * step(reach, dist) * 0.12;
     vision += sheen * line * (0.3 + 0.8 * pulse);
     vision += sheen * pulse * 0.035;
 
@@ -82,7 +80,6 @@ void main(void)
     float smoke = noise(fromCentre * 3.5 + vec2(time * 0.05, -time * 0.035)) * 0.6 + noise(fromCentre * 7.0 - vec2(time * 0.08, time * 0.03)) * 0.4;
     float vignette = smoothstep(0.45 + 0.08 * breath, 1.3, rim + smoke * 0.18);
     result = mix(result, shade, vignette * 0.8 * fx);
-    result += mist * smoothstep(0.6, 1.0, smoke) * edge * 0.35 * fx;
 
     outColor = vec4(result, 1.0);
 }

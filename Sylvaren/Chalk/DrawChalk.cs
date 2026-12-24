@@ -4,6 +4,7 @@ using Sylvaren.FloorCircle;
 using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 
 namespace Sylvaren.Chalk;
@@ -19,6 +20,16 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     static (BlockEntityCircle Circle, GapTrace Trace)? closing;
     static bool moved;
     static long sentAt;
+
+    // molds used to give their sticks in one stack
+    public override void OnDestroyItem(IWorldAccessor world, Entity byEntity, ItemSlot itemSlot, ref EnumHandling bhHandling)
+    {
+        if (itemSlot.Itemstack is not { StackSize: > 1 } sticks) return;
+        bhHandling = EnumHandling.PreventDefault;
+        sticks.StackSize--;
+        collObj.SetDurability(sticks, collObj.GetMaxDurability(sticks));
+        world.PlaySoundAt(HeldSounds.ToolBreak, byEntity);
+    }
 
     public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent,
         ref EnumHandHandling handHandling, ref EnumHandling handling)

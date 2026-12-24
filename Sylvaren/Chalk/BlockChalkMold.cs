@@ -1,3 +1,4 @@
+using System.Linq;
 using Sylvaren.Core.Chalk;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -55,7 +56,7 @@ public class BlockChalkMold : Block
     public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
     {
         var drops = base.GetDrops(world, pos, byPlayer, dropQuantityMultiplier);
-        return Variant["type"] == "dry" ? [.. drops, Sticks(world, pos)] : drops;
+        return Variant["type"] == "dry" ? [.. drops, .. Sticks(world, pos)] : drops;
     }
 
     static BlockEntityChalkMold? Mold(IWorldAccessor world, BlockSelection blockSel) => world.BlockAccessor.GetBlockEntity<BlockEntityChalkMold>(blockSel.Position);
@@ -69,15 +70,20 @@ public class BlockChalkMold : Block
     static int ItemsPerSlot(ItemStack paste) => (int)(SlotLitres * BlockLiquidContainerBase.GetContainableProps(paste)!.ItemsPerLitre);
 
     // molds dried before they remembered their paste give plain white
-    static ItemStack Sticks(IWorldAccessor world, BlockPos pos) =>
-        new(world.GetItem(ChalkStick.Code(ChalkStick.Stick, world.BlockAccessor.GetBlockEntity<BlockEntityChalkMold>(pos)?.Ink ?? default)), Slots);
+    static ItemStack[] Sticks(IWorldAccessor world, BlockPos pos)
+    {
+        var stick = world.GetItem(ChalkStick.Code(ChalkStick.Stick, world.BlockAccessor.GetBlockEntity<BlockEntityChalkMold>(pos)?.Ink ?? default));
+        return [.. Enumerable.Range(0, Slots).Select(_ => new ItemStack(stick))];
+    }
 
     bool TakeSticks(IWorldAccessor world, IPlayer byPlayer, BlockPos pos)
     {
         if (world.Side != EnumAppSide.Server) return true;
-        var sticks = Sticks(world, pos);
-        byPlayer.InventoryManager.TryGiveItemstack(sticks, true);
-        if (sticks.StackSize > 0) world.SpawnItemEntity(sticks, pos.ToVec3d().Add(0.5, 0.2, 0.5));
+        foreach (var stick in Sticks(world, pos))
+        {
+            byPlayer.InventoryManager.TryGiveItemstack(stick, true);
+            if (stick.StackSize > 0) world.SpawnItemEntity(stick, pos.ToVec3d().Add(0.5, 0.2, 0.5));
+        }
         if (world.BlockAccessor.GetBlockEntity<BlockEntityChalkMold>(pos) is { } mold) mold.Become("empty");
         else world.BlockAccessor.SetBlock(world.GetBlock(CodeWithVariant("type", "empty"))!.Id, pos);
         return true;

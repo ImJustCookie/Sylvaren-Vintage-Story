@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Sylvaren.Core.Chalk;
@@ -20,6 +21,8 @@ public static class CirclePainter
     const double Rim = 0.88;
 
     const double SigilReach = 0.44;
+
+    const double Disc = 1.36, Opening = 0.32;
 
     public static void DrawCircle(Context target, double size, Circle circle, CircleView view)
     {
@@ -88,22 +91,16 @@ public static class CirclePainter
                     double r = Letter(place);
                     int at = place;
                     var inks = new RuneInks((a, b) => circle.LaidStrokeInk(at, a, b), dot => circle.LaidMarkInk(at, dot), circle.RuneInk(place));
-                    RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place == view.MovingFrom ? landing ?? place : place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
-                        RunePainter.PlaceSeed(place), LetterCircle.Bold, inks);
-                    if (Doubled(place))
+                    void Rune() => RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place == view.MovingFrom ? landing ?? place : place), circle.FigureAt(place),
+                        W(Layout.RuneRadius * f * 0.09), RunePainter.PlaceSeed(place), LetterCircle.Bold, inks);
+                    bool given = circle.IsAnchored(place);
+                    if (given) Negative(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), Ink.Stroke(Hand.Seed(RunePainter.PlaceSeed(place), 17), inks.Ring), Rune);
+                    else Rune();
+                    if (Doubled(place) && !given)
                     {
                         int seed = Hand.Seed(RunePainter.PlaceSeed(place), 11);
                         Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.9);
                         Ink.StrokeCircle(ctx, x, y, r * 1.12, W(1.3 * u), seed);
-                    }
-                    // given by the spell: a thin dashed seal, outside the size ring; in the panel only
-                    if (circle.IsAnchored(place) && view.Guides)
-                    {
-                        int seed = Hand.Seed(RunePainter.PlaceSeed(place), 17);
-                        Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.85);
-                        ctx.SetDash([W(3 * u), W(3 * u)], 0);
-                        Ink.StrokeCircle(ctx, x, y, r * (Doubled(place) ? 1.26 : 1.14), W(1 * u), seed);
-                        ctx.SetDash([], 0);
                     }
                 }
                 Highlight(ctx, circle, view, place, landing, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
@@ -134,6 +131,41 @@ public static class CirclePainter
         target.SetSourceRGBA(0.2, 0.2, 0.2, 0.6);
         target.Rectangle(0, 0, size, size);
         target.Fill();
+    }
+
+    // the rune left blank in a disc of chalk, open where lines can join
+    static void Negative(Context ctx, double x, double y, double r, double rotation, Figure figure, Ink.Colour chalk, Action rune)
+    {
+        var openings = new List<(double X, double Y, double R)>();
+        for (int dot = 0; dot < Figure.RingDots; dot++)
+        {
+            if (!Bridges.IsExit(figure, dot)) continue;
+            var (mx, my) = Layout.Rosette((x, y), r, rotation, dot);
+            var (ex, ey) = Layout.Rosette((x, y), r * Disc, rotation, dot);
+            openings.Add((mx, my, RunePainter.MarkRadius(r, figure.MarkAt(dot)) + r * 0.12));
+            openings.Add((ex, ey, r * Opening));
+        }
+        ctx.PushGroup();
+        Ink.Use(ctx, chalk, 1);
+        Ink.FillCircle(ctx, x, y, r * Disc);
+        ctx.PushGroup();
+        rune();
+        ctx.PopGroupToSource();
+        ctx.Operator = Operator.DestOut;
+        ctx.Paint();
+        ctx.Operator = Operator.Clear;
+        foreach (var (ox, oy, reach) in openings) Ink.FillCircle(ctx, ox, oy, reach);
+        ctx.Operator = Operator.Over;
+        ctx.NewPath();
+        foreach (var (ox, oy, reach) in openings)
+        {
+            ctx.NewSubPath();
+            ctx.Arc(ox, oy, reach, 0, 2 * Math.PI);
+        }
+        ctx.Clip();
+        rune();
+        ctx.PopGroupToSource();
+        ctx.Paint();
     }
 
     public static bool IsOnCross(double x, double y, double size) => x > size * (1 - Corner) && y < size * Corner;

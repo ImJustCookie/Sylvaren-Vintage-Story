@@ -131,5 +131,5 @@ public static class RunePainter
             if (figure.MarkAt(dot) != Mark.None) yield return (dot, figure.MarkAt(dot));
     }
 
-    static double MarkRadius(double r, Mark mark) => r * mark switch { Mark.Dot => 0.07, Mark.BigDot => 0.17, _ => 0.33 };
+    public static double MarkRadius(double r, Mark mark) => r * mark switch { Mark.Dot => 0.07, Mark.BigDot => 0.17, _ => 0.33 };
 }

@@ -55,6 +55,10 @@ public class VisionTests
         Assert.Equal([new Point("luna", (0, Vision.MoonAway, 0))], See(moon: (0, 1, 0)));
 
     [Fact]
+    public void TheMoonStaysPutWhileItMovesALittle() =>
+        Assert.Equal(See(moon: (0.30, 0.95, 0.10)), See(moon: (0.31, 0.95, 0.11)));
+
+    [Fact]
     public void NoMoonNoLuna() => Assert.Empty(See());
 
     [Fact]

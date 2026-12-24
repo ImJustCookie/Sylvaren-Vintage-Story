@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Sylvaren.Book;
+using Sylvaren.Core.Meditation;
 using Sylvaren.Core.Runes;
 using Sylvaren.FloorCircle;
 using Sylvaren.Ritual;
@@ -108,6 +109,7 @@ public sealed class VisionRenderer : IRenderer
         bool meditating = entity.WatchedAttributes.GetBool(Focus.Attribute);
         float reveal = (float)SylvarenConfig.RevealSecondsOf(capi.World);
         float step = Math.Min(1, deltaTime * Glide);
+        Moon(entity);
         var gazed = meditating ? Gazed(entity) : null;
         bool pending = false;
         foreach (var glow in glows)
@@ -159,6 +161,19 @@ public sealed class VisionRenderer : IRenderer
             (best, gazed) = (dot, glow);
         }
         return gazed;
+    }
+
+    // the sky draws the moon at infinity, so a point a few blocks off the circle would sit well below it
+    void Moon(Entity entity)
+    {
+        var moon = capi.World.Calendar.MoonPosition;
+        double length = Math.Sqrt(moon.X * moon.X + moon.Y * moon.Y + moon.Z * moon.Z);
+        if (length <= 0) return;
+        double away = Vision.MoonAway / length;
+        var pos = entity.Pos;
+        foreach (var glow in glows)
+            if (glow.Rune == Vision.Moon)
+                glow.To.Set(pos.X + entity.LocalEyePos.X + moon.X * away, pos.Y + entity.LocalEyePos.Y + moon.Y * away, pos.Z + entity.LocalEyePos.Z + moon.Z * away);
     }
 
     void Check(Entity entity)
@@ -246,8 +261,8 @@ public sealed class VisionRenderer : IRenderer
             float pop = 1 - MathF.Pow(1 - Math.Min(1, glow.Age * 3), 2);
             float size = (Settled + (Big - Settled) * GameMath.Clamp(Showing - glow.Age, 0, 1)) * pop;
             float far = (float)glow.At.DistanceTo(cam);
-            // a looked-at card grows only as much as its distance needs to stay readable
-            size += Math.Max(0, far * 0.07f - size) * glow.Hover * glow.Hover * (3 - 2 * glow.Hover);
+            // a looked-at card swells a little, more when far so it stays readable
+            size += (Math.Max(size * 1.3f, far * 0.07f) - size) * glow.Hover * glow.Hover * (3 - 2 * glow.Hover);
             float bob = 0.06f * MathF.Sin(time * 1.3f + glow.Phase) + (size - Settled) * 0.5f;
             // negative height: cairo rows run down
             prog.ModelMatrix = Facing(view, glow.At, cam, size, -size * CardHeight / CardWidth, bob);

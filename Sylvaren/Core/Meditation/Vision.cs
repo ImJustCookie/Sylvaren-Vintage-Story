@@ -16,6 +16,7 @@ public readonly record struct Point(string Rune, (double X, double Y, double Z) 
 public static class Vision
 {
     public const double Together = 2, Apart = 6, MoonAway = 12, Cloudy = 0.3;
+    public const string Moon = "luna";
 
     public static string RuneOf(Trace trace) => trace switch
     {
@@ -31,7 +32,8 @@ public static class Vision
     {
         var points = traces.Select(t => new Point(RuneOf(t.Trace), t.At)).Concat(Pairs([.. creatures]))
             .Where(p => Distance(p.At, centre) <= range).ToList();
-        if (moon is { } m) points.Add(new("luna", (centre.X + m.X * MoonAway, centre.Y + m.Y * MoonAway, centre.Z + m.Z * MoonAway)));
+        // whole blocks: the moon never stops moving, and every change resends the vision
+        if (moon is { } m) points.Add(new(Moon, (Math.Round(centre.X + m.X * MoonAway), Math.Round(centre.Y + m.Y * MoonAway), Math.Round(centre.Z + m.Z * MoonAway))));
         return [.. points.GroupBy(p => p.Rune).SelectMany(rune => Spread(rune.OrderBy(p => Distance(p.At, centre)), perRune))
             .OrderBy(p => Distance(p.At, centre)).Take(total)];
     }

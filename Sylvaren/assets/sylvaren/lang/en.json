@@ -1,6 +1,8 @@
 {
     "block-circle": "Chalk circle",
     "block-chalk": "Chalk marks",
+    "block-magiclog-*": "Magic tree log",
+    "block-magicwood-*": "Magic tree",
     "chalkmode-fine": "Rub out fine lines",
     "chalkmode-broad": "Rub out broad strokes",
     "chalkmode-huge": "Wipe big patches",

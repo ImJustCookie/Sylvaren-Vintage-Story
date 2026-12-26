@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 namespace Sylvaren.Core.Trees;
@@ -8,7 +9,7 @@ namespace Sylvaren.Core.Trees;
 public sealed class Wood
 {
     const float FullHeight = 70;
-    const int FirstTwigs = 8;
+    const int FirstTwigs = 8, OldHeight = 54;
 
     readonly Skeleton tree;
     readonly float height, size, many;
@@ -26,6 +27,7 @@ public sealed class Wood
         GrowTwigs();
         Branches();
         Roots();
+        if (height >= OldHeight) Flatten();
         twigs.ExceptWith(logs);
     }
 
@@ -39,6 +41,8 @@ public sealed class Wood
 
     // how wide the leaves of a twig spread, wider when there are few twigs
     public float Tuft => MathF.Max(1.9f, 1.25f * (tree.Wide + 0.1f) * Widening * height * MathF.Sqrt(1.25f / MathF.Min(many, tree.Twigs.Count)));
+
+    public float Height => height;
 
     public float Size => size;
 
@@ -82,6 +86,34 @@ public sealed class Wood
                 float radius = trunk * (0.46f - 0.30f * s / path.Length);
                 if (radius > 0.4f) Limb(path[s - 1] * reach, path[s] * reach, radius, radius);
             }
+    }
+
+    // an old trunk has three by three flat blocks of bark somewhere low, for its heart
+    void Flatten()
+    {
+        var places = from log in logs.Where(log => log.Y is >= 2 and <= 6).Order()
+                     from side in Cell.Sides.Where(side => side.Y == 0)
+                     let missing = Missing(log, side)
+                     where missing != null
+                     select missing;
+        logs.UnionWith(places.MinBy(missing => missing.Count) ?? []);
+    }
+
+    // the logs to add for a flat place there, null if something is in front or nothing behind
+    List<(int X, int Y, int Z)>? Missing((int X, int Y, int Z) middle, (int X, int Y, int Z) side)
+    {
+        var missing = new List<(int X, int Y, int Z)>();
+        for (int up = -1; up <= 1; up++)
+            for (int across = -1; across <= 1; across++)
+            {
+                (int X, int Y, int Z) at = (middle.X + side.Z * across, middle.Y + up, middle.Z - side.X * across);
+                for (int far = 1; far <= 3; far++)
+                    if ((at.X + side.X * far, at.Y, at.Z + side.Z * far) is var ahead && (logs.Contains(ahead) || twigs.Contains(ahead))) return null;
+                if (logs.Contains(at)) continue;
+                if (!logs.Contains((at.X - side.X, at.Y, at.Z - side.Z))) return null;
+                missing.Add(at);
+            }
+        return missing;
     }
 
     float Radius(int joint)

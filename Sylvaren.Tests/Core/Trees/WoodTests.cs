@@ -35,6 +35,14 @@ public class WoodTests
         for (int i = 0; i < ages.Length; i++) Assert.InRange(Top(ages[i]), heights[i] * 0.7f, heights[i]);
     });
 
+    [Fact]
+    public void AnOldTrunkHasAFlatPlace() => Assert.All(trees.SelectMany(ages => ages[^2..]), wood =>
+        Assert.Contains(wood.Logs, log => log.Y is >= 2 and <= 6 && Cell.Sides.Any(side => side.Y == 0 && IsFlat(wood, log, side))));
+
+    static bool IsFlat(Wood wood, (int X, int Y, int Z) middle, (int X, int Y, int Z) side) =>
+        Enumerable.Range(0, 9).Select(i => (X: middle.X + side.Z * (i % 3 - 1), Y: middle.Y + i / 3 - 1, Z: middle.Z - side.X * (i % 3 - 1)))
+            .All(at => wood.Logs.Contains(at) && !wood.Logs.Contains(Cell.Beside(at, side)));
+
     static int Top(Wood wood) => wood.Logs.Concat(wood.Twigs).Max(block => block.Y);
 
     static int Held(IReadOnlySet<(int, int, int)> wood)

@@ -1,6 +1,6 @@
 using System.Linq;
+using SkiaSharp;
 using Vintagestory.API.Common;
-using Vintagestory.Common;
 
 namespace Sylvaren.Tree;
 
@@ -8,6 +8,7 @@ namespace Sylvaren.Tree;
 public class TextureSheets : ModSystem
 {
     const string Folder = "textures/block/aethorn/";
+    const int Size = 32;
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Client;
 
@@ -23,9 +24,17 @@ public class TextureSheets : ModSystem
     {
         for (int i = 0; i < count; i++)
         {
-            var tile = new AssetLocation("sylvaren", $"{Folder}{sheet}/{name(i)}.png");
-            api.Assets.Add(tile, new Asset(null, tile, new SheetTile(api.Assets, new("sylvaren", $"{Folder}{sheet}.png"), i)));
+            int index = i;
+            MadePicture.Add(api.Assets, new("sylvaren", $"{Folder}{sheet}/{name(i)}.png"), new("sylvaren", $"{Folder}{sheet}.png"), whole => Tile(whole, index));
         }
+    }
+
+    static SKBitmap Tile(SKBitmap whole, int index)
+    {
+        int across = whole.Width / Size;
+        var tile = new SKBitmap();
+        whole.ExtractSubset(tile, SKRectI.Create(index % across * Size, index / across * Size, Size, Size));
+        return tile;
     }
 
     static string Number(int i) => $"{i + 1}";

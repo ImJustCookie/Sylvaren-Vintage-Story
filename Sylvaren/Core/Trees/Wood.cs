@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Sylvaren.Core.Trees;
+
+// the skeleton in blocks at a given height, the foot in block 0 0 0
+public sealed class Wood
+{
+    const float FullHeight = 70;
+    const int FirstTwigs = 8;
+
+    readonly Skeleton tree;
+    readonly float height, size;
+    readonly float[] load;
+    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [];
+
+    public Wood(Skeleton tree, float height)
+    {
+        this.tree = tree;
+        this.height = height;
+        size = height / FullHeight;
+        load = new float[tree.Joints.Count];
+        GrowTwigs();
+        Branches();
+        Roots();
+        twigs.ExceptWith(logs);
+    }
+
+    public IReadOnlySet<(int X, int Y, int Z)> Logs => logs;
+
+    // branches too thin for a log
+    public IReadOnlySet<(int X, int Y, int Z)> Twigs => twigs;
+
+    // a joint carries every twig that hangs from it
+    void GrowTwigs()
+    {
+        float many = MathF.Max(FirstTwigs, tree.Twigs.Count * 1.12f * MathF.Pow(size, 1.7f));
+        for (int i = 0; i < tree.Twigs.Count && i < many; i++)
+        {
+            float grown = i < FirstTwigs ? 1 : Math.Clamp((many - i) / (1 + 0.12f * many), 0, 1);
+            if (grown < 0.15f) continue;
+            var (first, last) = tree.Twigs[i];
+            for (int n = first + (int)((last - first) * grown); n >= 0; n = tree.Joints[n].Parent) load[n] += grown;
+        }
+    }
+
+    void Branches()
+    {
+        float thinnestLog = 0.17f + 0.14f * MathF.Min(1, size);
+        for (int n = 1; n < load.Length; n++)
+        {
+            if (load[n] <= 0) continue;
+            int from = tree.Joints[n].Parent;
+            if (n <= Skeleton.TrunkSteps || Radius(n) >= thinnestLog) Limb(At(from), At(n), Radius(from), Radius(n));
+            else twigs.UnionWith(Line(At(from), At(n)));
+        }
+    }
+
+    void Roots()
+    {
+        float trunk = Radius(0), reach = height * (0.5f + 0.5f * size);
+        if (trunk <= 1.3f) return;
+        foreach (var path in tree.RootPaths)
+            for (int s = 1; s < path.Length; s++)
+            {
+                float radius = trunk * (0.46f - 0.30f * s / path.Length);
+                if (radius > 0.4f) Limb(path[s - 1] * reach, path[s] * reach, radius, radius);
+            }
+    }
+
+    float Radius(int joint)
+    {
+        float radius = 0.155f * tree.Stout * MathF.Pow(load[joint], 0.57f);
+        if (joint > Skeleton.TrunkSteps) return radius;
+        // the trunk widens at its foot
+        float down = 1 - joint / (float)Skeleton.TrunkSteps;
+        return radius * (1 + (0.16f * down + 0.45f * MathF.Pow(down, 6)) * MathF.Min(1, size * 1.6f));
+    }
+
+    Vector3 At(int joint)
+    {
+        var at = tree.Joints[joint].At;
+        // a young trunk stands straighter
+        float bent = Math.Clamp(1.5f * size - 0.1f, 0, 1);
+        if (joint <= Skeleton.TrunkSteps) return InBlocks(new(at.X * bent, at.Y, at.Z * bent));
+
+        // the crown widens and its rim comes down with age, high enough to walk under
+        var fork = tree.Fork;
+        float reach = 0.80f + 0.20f * MathF.Min(1, size);
+        float x = at.X - fork.X, z = at.Z - fork.Z;
+        float rim = MathF.Min(1, (x * x + z * z) / (tree.Wide * tree.Wide));
+        float y = at.Y + 0.09f * Young(0.5f) * rim;
+        return InBlocks(new(fork.X * bent + x * reach, MathF.Max(y, 0.44f * Young(0.35f)), fork.Z * bent + z * reach));
+    }
+
+    // 1 for a small tree, 0 once grown
+    float Young(float span) => 1 - Math.Clamp((size - 0.15f) / span, 0, 1);
+
+    Vector3 InBlocks(Vector3 at) => new Vector3(0.5f, 0, 0.5f) + height * at;
+
+    void Limb(Vector3 a, Vector3 b, float from, float to)
+    {
+        logs.UnionWith(Line(a, b));
+        // a thin limb stays one log wide
+        if (from < 0.75f) return;
+        int steps = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(a, b) / 0.4f));
+        for (int s = 0; s <= steps; s++) Ball(Vector3.Lerp(a, b, s / (float)steps), from + (to - from) * s / steps);
+    }
+
+    void Ball(Vector3 middle, float radius)
+    {
+        var (low, high) = (Block(middle - new Vector3(radius)), Block(middle + new Vector3(radius)));
+        for (int x = low.X; x <= high.X; x++)
+            for (int y = low.Y; y <= high.Y; y++)
+                for (int z = low.Z; z <= high.Z; z++)
+                    if (Vector3.DistanceSquared(new(x + 0.5f, y + 0.5f, z + 0.5f), middle) <= radius * radius) logs.Add((x, y, z));
+    }
+
+    // each block shares a face with the one before
+    static IEnumerable<(int X, int Y, int Z)> Line(Vector3 a, Vector3 b)
+    {
+        int steps = Math.Max(1, (int)(Vector3.Distance(a, b) * 8));
+        var last = Block(a);
+        yield return last;
+        for (int s = 1; s <= steps; s++)
+        {
+            var next = Block(Vector3.Lerp(a, b, s / (float)steps));
+            if (next.X != last.X) yield return last = (next.X, last.Y, last.Z);
+            if (next.Z != last.Z) yield return last = (last.X, last.Y, next.Z);
+            if (next.Y != last.Y) yield return last = next;
+        }
+    }
+
+    static (int X, int Y, int Z) Block(Vector3 at) => ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y), (int)MathF.Floor(at.Z));
+}

@@ -26,9 +26,9 @@ public class BlockEntityHeart : BlockEntity
     // the heart any of its blocks belongs to
     public static BlockEntityHeart? At(IWorldAccessor world, BlockPos pos)
     {
-        for (int x = -1; x <= 1; x++)
-            for (int y = -1; y <= 1; y++)
-                for (int z = -1; z <= 1; z++)
+        for (int x = -2; x <= 2; x++)
+            for (int y = -2; y <= 2; y++)
+                for (int z = -2; z <= 2; z++)
                     if (world.BlockAccessor.GetBlockEntity(pos.AddCopy(x, y, z)) is BlockEntityHeart heart && heart.Blocks.Contains(pos)) return heart;
         return null;
     }
@@ -41,21 +41,26 @@ public class BlockEntityHeart : BlockEntity
         Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
         Renderer?.Add(this);
+        Leaves?.Follow(this);
     }
 
     public override void OnBlockUnloaded()
     {
         base.OnBlockUnloaded();
         Renderer?.Remove(this);
+        Leaves?.Leave(this);
     }
 
     public override void OnBlockRemoved()
     {
         base.OnBlockRemoved();
         Renderer?.Remove(this);
+        Leaves?.Leave(this);
     }
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
+
+    LeafTint? Leaves => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<LeafTint>() : null;
 
     public void Begin(int seed, int height, BlockPos foot)
     {
@@ -77,5 +82,6 @@ public class BlockEntityHeart : BlockEntity
         Seed = tree.GetInt("seed");
         Height = tree.GetInt("height");
         Foot = tree.GetBlockPos("foot");
+        Leaves?.Follow(this);
     }
 }

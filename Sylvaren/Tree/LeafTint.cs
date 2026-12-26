@@ -1,24 +1,63 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using SkiaSharp;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
 using Vintagestory.Client.NoObf;
 
 namespace Sylvaren.Tree;
 
-// the game picks a leaf's colour by temperature and rain, ours by the season and a shade of its own
-public class LeafTint : ModSystem
+// the game picks a leaf's colour by temperature and rain, ours by how far the beat has come and a shade of its own
+public class LeafTint : ModSystem, IRenderer
 {
     const int Moments = 32, Shades = 8;
-    const float Energy = 0.75f;
 
+    // pixels of one beat in a made tint, which holds two so that it can slide
+    const int Turn = 48;
+
+    // a distance has to fit in a byte
+    const int StepsPerBlock = 3;
+
+    const string Folder = "textures/block/aethorn/tint/";
+
+    sealed record Tree(string Map, int X, int Y, int Z, float Tall);
+
+    // the mesh threads read it, so it is replaced whole
+    static volatile Tree[] trees = [];
+
+    readonly Dictionary<BlockEntityHeart, Tree> followed = [];
     ICoreClientAPI api = null!;
     Harmony? harmony;
     ColorMap[] maps = [];
+    int moment;
+
+    public double RenderOrder => 0;
+    public int RenderRange => 0;
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Client;
+
+    public override void AssetsLoaded(ICoreAPI api)
+    {
+        foreach (var tint in api.Assets.GetLocations(Folder, "sylvaren"))
+            MadePicture.Add(api.Assets, new("sylvaren", $"{Folder}beat/{tint.GetName()}"), tint, Beating);
+    }
+
+    // a tint goes from tired to bright, a made one follows the beat
+    static SKBitmap Beating(SKBitmap tint)
+    {
+        var made = new SKBitmap(2 * Turn, tint.Height);
+        for (int x = 0; x < made.Width; x++)
+        {
+            int from = (int)MathF.Round(Beat.At(-x / (float)Turn) * (tint.Width - 1));
+            for (int y = 0; y < made.Height; y++) made.SetPixel(x, y, tint.GetPixel(from, y));
+        }
+        return made;
+    }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
@@ -28,37 +67,86 @@ public class LeafTint : ModSystem
         api.Event.LevelFinalize += () =>
         {
             maps = [.. api.World.Blocks.Where(Ours).Select(block => block.ClimateColorMapResolved).Distinct()];
-            Turn(0);
-            api.Event.RegisterGameTickListener(Turn, 1000);
+            Season(0);
+            api.Event.RegisterGameTickListener(Season, 1000);
+            api.Event.RegisterRenderer(this, EnumRenderStage.Before, "sylvaren-leaves");
         };
     }
 
-    public override void Dispose() => harmony?.UnpatchAll(harmony.Id);
+    public override void Dispose()
+    {
+        harmony?.UnpatchAll(harmony.Id);
+        trees = [];
+    }
+
+    // its leaves are drawn again when the tree is new or has changed
+    public void Follow(BlockEntityHeart heart)
+    {
+        if (heart.Foot is not { } foot) return;
+        var fork = new Skeleton(heart.Seed).Fork * heart.Height;
+        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y);
+        if (followed.TryGetValue(heart, out var was) && was == tree) return;
+        followed[heart] = tree;
+        trees = [.. followed.Values];
+        Redraw(foot, heart.Height);
+    }
+
+    public void Leave(BlockEntityHeart heart)
+    {
+        if (followed.Remove(heart)) trees = [.. followed.Values];
+    }
+
+    void Redraw(BlockPos foot, int height)
+    {
+        const int size = GlobalConstants.ChunkSize;
+        int wide = height * 2 / 3;
+        var at = foot.Copy();
+        for (int x = (foot.X - wide) / size; x <= (foot.X + wide) / size; x++)
+            for (int z = (foot.Z - wide) / size; z <= (foot.Z + wide) / size; z++)
+                for (int y = foot.Y / size; y <= (foot.Y + height) / size; y++)
+                {
+                    at.Set(x * size + size / 2, y * size + size / 2, z * size + size / 2);
+                    if (api.World.BlockAccessor.GetChunkAtBlockPos(at) != null) api.World.BlockAccessor.MarkBlockDirty(at);
+                }
+    }
 
     static bool Ours(Block block) => block.ClimateColorMap?.StartsWith("sylvaren-", StringComparison.Ordinal) == true;
 
-    // the shade travels where the game puts the rain
+    // the distance to the top of the trunk travels where the game puts the temperature, the shade where it puts the rain
     static void Shade(TCTCache vars)
     {
         if (!Ours(vars.block)) return;
+        const float none = Beat.Reach * Beat.Reach;
+        float nearest = none, up = 0.5f, aside = 0.5f;
+        foreach (var tree in trees)
+        {
+            float x = vars.posX - tree.X, y = vars.posY - tree.Y, z = vars.posZ - tree.Z, far = x * x + y * y + z * z;
+            if (far >= nearest || tree.Map != vars.block.ClimateColorMap) continue;
+            nearest = far;
+            up = Math.Clamp(y / tree.Tall, 0, 1);
+            aside = Math.Min(1, MathF.Sqrt(x * x + z * z) / tree.Tall / 1.2f);
+        }
+        int steps = nearest < none ? Math.Min(255, (int)(MathF.Sqrt(nearest) * StepsPerBlock)) : 0;
         var was = vars.ColorMapData;
-        vars.ColorMapData = new ColorMapData(was.SeasonMapIndex, was.ClimateMapIndex, was.Temperature, (int)(255 * LeafShade.At(vars.posX, vars.posY, vars.posZ)), vars.block.Frostable);
+        // the game's frost goes by temperature, which is gone
+        vars.ColorMapData = new ColorMapData(was.SeasonMapIndex, was.ClimateMapIndex, steps, (int)(255 * LeafShade.At(vars.posX, vars.posY, vars.posZ, up, aside)), false);
     }
 
+    void Season(float dt) => moment = Math.Min((int)(api.World.Calendar.GetSeasonRel(api.World.Player.Entity.Pos.AsBlockPos) * Moments), Moments - 1);
+
     // a tint has 32 moments of the year from top to bottom, 8 shades in each
-    void Turn(float dt)
+    public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        float year = api.World.Calendar.GetSeasonRel(api.World.Player.Entity.Pos.AsBlockPos);
-        int moment = Math.Min((int)(year * Moments), Moments - 1);
+        float turn = 1 - api.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds / Beat.Seconds;
         var rects = api.Render.ShaderUniforms.ColorMapRects4;
         foreach (var map in maps)
         {
             var spot = api.BlockTextureAtlas.Positions[map.BlockAtlasTextureSubId];
-            float row = (spot.y2 - spot.y1) / (Moments * Shades);
+            float wide = (spot.x2 - spot.x1) / 2, row = (spot.y2 - spot.y1) / (Moments * Shades);
             int at = (map.RectIndex & 63) * 4;
-            rects[at] = spot.x1 + (spot.x2 - spot.x1) * Energy;
+            rects[at] = spot.x1 + wide * turn;
             rects[at + 1] = spot.y1 + row * (moment * Shades + 0.5f);
-            rects[at + 2] = 0;
+            rects[at + 2] = wide * 255 / StepsPerBlock / Beat.Reach;
             rects[at + 3] = row * (Shades - 1);
         }
     }

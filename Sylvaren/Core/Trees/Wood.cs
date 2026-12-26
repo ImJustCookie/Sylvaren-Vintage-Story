@@ -8,7 +8,8 @@ namespace Sylvaren.Core.Trees;
 // the skeleton in blocks at a given height, the foot in block 0 0 0
 public sealed class Wood
 {
-    const float FullHeight = 70;
+    public const float FullHeight = 70;
+
     const int FirstTwigs = 8, OldHeight = 54;
 
     readonly Skeleton tree;
@@ -27,7 +28,7 @@ public sealed class Wood
         GrowTwigs();
         Branches();
         Roots();
-        if (height >= OldHeight) Flatten();
+        if (height >= OldHeight && !(height >= FullHeight && Flatten(4))) Flatten(3);
         twigs.ExceptWith(logs);
     }
 
@@ -89,30 +90,31 @@ public sealed class Wood
     }
 
     // an old trunk has three by three flat blocks of bark somewhere low, for its heart
-    void Flatten()
+    bool Flatten(int width)
     {
         var places = from log in logs.Where(log => log.Y is >= 2 and <= 6).Order()
                      from side in Cell.Sides.Where(side => side.Y == 0)
-                     let missing = Missing(log, side)
+                     let missing = Missing(new HeartPlace(log, side, width))
                      where missing != null
                      select missing;
-        logs.UnionWith(places.MinBy(missing => missing.Count) ?? []);
+        var fewest = places.MinBy(missing => missing.Count);
+        logs.UnionWith(fewest ?? []);
+        return fewest != null;
     }
 
     // the logs to add for a flat place there, null if something is in front or nothing behind
-    List<(int X, int Y, int Z)>? Missing((int X, int Y, int Z) middle, (int X, int Y, int Z) side)
+    List<(int X, int Y, int Z)>? Missing(HeartPlace place)
     {
+        var side = place.Side;
         var missing = new List<(int X, int Y, int Z)>();
-        for (int up = -1; up <= 1; up++)
-            for (int across = -1; across <= 1; across++)
-            {
-                (int X, int Y, int Z) at = (middle.X + side.Z * across, middle.Y + up, middle.Z - side.X * across);
-                for (int far = 1; far <= 3; far++)
-                    if ((at.X + side.X * far, at.Y, at.Z + side.Z * far) is var ahead && (logs.Contains(ahead) || twigs.Contains(ahead))) return null;
-                if (logs.Contains(at)) continue;
-                if (!logs.Contains((at.X - side.X, at.Y, at.Z - side.Z))) return null;
-                missing.Add(at);
-            }
+        foreach (var at in place.Blocks)
+        {
+            for (int far = 1; far <= 3; far++)
+                if ((at.X + side.X * far, at.Y, at.Z + side.Z * far) is var ahead && (logs.Contains(ahead) || twigs.Contains(ahead))) return null;
+            if (logs.Contains(at)) continue;
+            if (!logs.Contains((at.X - side.X, at.Y, at.Z - side.Z))) return null;
+            missing.Add(at);
+        }
         return missing;
     }
 

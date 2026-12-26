@@ -36,7 +36,8 @@ public class HeartPlaceTests
         // two by two would be off centre on a trunk three wide
         if (tree.Height <= 28) Assert.InRange(width, 1, 2);
         else if (tree.Height == 40) Assert.InRange(width, 2, 3);
-        else Assert.Equal(3, width);
+        else if (tree.Height == 54) Assert.Equal(3, width);
+        else Assert.Equal(4, width);
     });
 
     [Fact]

@@ -9,7 +9,7 @@ namespace Sylvaren.Tree;
 // a heart, or one of the blocks around it: they go together, whatever takes one
 public class BlockHeart : Block
 {
-    internal static readonly string[] Sizes = ["small", "quad", "nine"];
+    internal static readonly string[] Sizes = ["small", "quad", "nine", "sixteen"];
 
     internal HeartPlace PlaceAt((int X, int Y, int Z) at)
     {

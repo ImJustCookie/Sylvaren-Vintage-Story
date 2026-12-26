@@ -14,7 +14,7 @@ public class HeartRenderer : ModSystem, IRenderer
     const float Out = 0.516f;
 
     // half the width of the hole, by size of heart
-    static readonly float[] holes = [6 / 16f, 12 / 16f, 19 / 16f];
+    static readonly float[] holes = [6 / 16f, 12 / 16f, 19 / 16f, 26 / 16f];
 
     readonly HashSet<BlockEntityHeart> hearts = [];
     readonly Vec3f centre = new(), right = new(), tint = new();
@@ -61,8 +61,8 @@ public class HeartRenderer : ModSystem, IRenderer
         {
             var face = heart.Side.Normalf;
             right.Set(face.Z, 0, -face.X);
-            // a heart two wide is up and right of its block
-            float aside = heart.Width == 2 ? 0.5f : 0;
+            // an even heart is up and right of its block
+            float aside = heart.Width % 2 == 0 ? 0.5f : 0;
             centre.Set((float)(heart.Pos.X + 0.5 - eye.X) + face.X * Out + right.X * aside, (float)(heart.Pos.InternalY + 0.5 - eye.Y) + aside, (float)(heart.Pos.Z + 0.5 - eye.Z) + face.Z * Out + right.Z * aside);
             float far = centre.Length();
             if (far > Far || centre.Dot(face) > 0) continue;

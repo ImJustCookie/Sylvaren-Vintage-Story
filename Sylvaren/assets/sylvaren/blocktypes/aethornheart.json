@@ -4,7 +4,7 @@
     entityClass: "sylvaren.Heart",
     variantgroups: [
         { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
-        { code: "size", states: ["small", "quad", "nine"] },
+        { code: "size", states: ["small", "quad", "nine", "sixteen"] },
         { code: "side", states: ["north", "west", "south", "east"] }
     ],
     attributes: {

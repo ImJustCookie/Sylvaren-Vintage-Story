@@ -3,14 +3,14 @@ using System.Linq;
 
 namespace Sylvaren.Core.Trees;
 
-// Width 1 to 3: at the block itself, up and right of it, or all around it
+// Width 1 to 4: an even one is centred up and right of its block
 public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) Side, int Width)
 {
     public IEnumerable<(int X, int Y, int Z)> Blocks
     {
         get
         {
-            int first = Width == 3 ? -1 : 0;
+            int first = Width < 3 ? 0 : -1;
             return from up in Enumerable.Range(first, Width)
                    from right in Enumerable.Range(first, Width)
                    select (At.X + Side.Z * right, At.Y + up, At.Z - Side.X * right);

@@ -1,7 +1,7 @@
 {
     "textureWidth": 16,
     "textureHeight": 16,
-    "textureSizes": { "rim": [32, 32], "dark": [48, 48] },
+    "textureSizes": { "rim": [32, 32], "dark": [64, 64] },
     "textures": {
         "bark": "sylvaren:block/aethorn/bark/10",
         "rim": "sylvaren:block/aethorn/heart/quad",

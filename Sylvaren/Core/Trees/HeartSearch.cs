@@ -35,6 +35,10 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
         if (wood.Height >= 40 && log.Y >= 2 && AllBark(three))
             yield return (score + 2 - 0.1 * (Math.Abs(OffCentre(-1)) + Math.Abs(OffCentre(0)) + Math.Abs(OffCentre(1))), three);
 
+        var four = new HeartPlace(log, side, 4);
+        if (wood.Height >= Wood.FullHeight && log.Y >= 2 && AllBark(four))
+            yield return (score + 5 - 0.1 * Enumerable.Range(-1, 4).Sum(up => Math.Abs(OffCentre(up) + 1)), four);
+
         int Run(int step, int up) => Enumerable.Range(1, Widest).TakeWhile(n => IsBark(log, side, n * step, up)).Count();
         int OffCentre(int up) => Run(-1, up) - Run(1, up);
         int WidthAt(int up) => IsBark(log, side, 0, up) ? Run(-1, up) + 1 + Run(1, up) : 0;

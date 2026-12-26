@@ -14,10 +14,14 @@ public sealed class WorldScript
 
     public WorldScript(long seed) : this(seed, new Dictionary<string, int>()) { }
 
-    public WorldScript(long seed, IReadOnlyDictionary<string, int> exits)
+    // kept: figures the world already has, the others are drawn around them
+    public WorldScript(long seed, IReadOnlyDictionary<string, int> exits, IReadOnlyDictionary<string, Figure>? kept = null)
     {
         foreach (var rune in Rune.All)
+            if (kept != null && kept.TryGetValue(rune.Code, out var figure) && Claim(figure, rune)) figureByCode[rune.Code] = figure;
+        foreach (var rune in Rune.All)
         {
+            if (figureByCode.ContainsKey(rune.Code)) continue;
             var random = new Random(Hash(seed, rune.Code));
             Figure figure;
             do figure = exits.TryGetValue(rune.Code, out int marks) ? Marked(Strokes(random), marks, random) : Draw(random);

@@ -9,7 +9,7 @@ public class FamiliarFormTests
     [InlineData("fael", "salamander")]
     [InlineData("luna", "axolotl")]
     public void TheLightRuneGivesTheForm(string light, string form) =>
-        Assert.Equal(form, FamiliarForm.Of(["eli", light, "niraen", "vasha"]));
+        Assert.Equal(form, FamiliarForm.Of(["eli", light, "niraen", "thal"]));
 
     [Fact]
     public void EveryLightASpellOffersHasAForm() =>

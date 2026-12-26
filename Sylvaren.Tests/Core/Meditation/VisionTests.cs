@@ -14,7 +14,7 @@ public class VisionTests
     [Theory]
     [InlineData(Trace.Remains, "eli")]
     [InlineData(Trace.Fire, "fael")]
-    [InlineData(Trace.Path, "vasha")]
+    [InlineData(Trace.Dark, "thal")]
     public void EachTraceShowsItsRune(Trace trace, string rune) =>
         Assert.Equal([new Point(rune, (3, 1, 0))], See([(trace, (3, 1, 0))]));
 
@@ -44,11 +44,11 @@ public class VisionTests
 
     [Fact]
     public void ARuneIsNotShownTwiceSideBySide() =>
-        Assert.Equal([(1.0, 0.0, 0.0), (9.0, 0.0, 0.0)], See([(Trace.Path, (1, 0, 0)), (Trace.Path, (2, 0, 0)), (Trace.Path, (3, 0, 0)), (Trace.Path, (9, 0, 0))]).Select(p => p.At));
+        Assert.Equal([(1.0, 0.0, 0.0), (9.0, 0.0, 0.0)], See([(Trace.Fire, (1, 0, 0)), (Trace.Fire, (2, 0, 0)), (Trace.Fire, (3, 0, 0)), (Trace.Fire, (9, 0, 0))]).Select(p => p.At));
 
     [Fact]
     public void OnlyTheNearestOfAllAreKept() =>
-        Assert.Equal(["eli", "vasha"], See([(Trace.Fire, (9, 0, 0)), (Trace.Remains, (1, 0, 0)), (Trace.Path, (2, 0, 0))], total: 2).Select(p => p.Rune));
+        Assert.Equal(["eli", "thal"], See([(Trace.Fire, (9, 0, 0)), (Trace.Remains, (1, 0, 0)), (Trace.Dark, (2, 0, 0))], total: 2).Select(p => p.Rune));
 
     [Fact]
     public void AVisibleMoonShowsInItsDirection() =>
@@ -73,11 +73,29 @@ public class VisionTests
     public void DayMoonsetRoofsRainAndCloudsHideTheMoon(double sun, double moon, bool open, double precipitation, double clouds) =>
         Assert.False(Vision.MoonVisible(sun, moon, open, precipitation, clouds));
 
-    static readonly List<Point> shown = [new("fael", (1, 0, 0)), new("vasha", (2, 0, 0))];
+    [Theory]
+    [InlineData(0, 0, 9, false, true)]
+    [InlineData(0, 1, 9, false, true)]
+    [InlineData(1, 0, 9, false, false)]
+    [InlineData(0, 9, 0, false, false)]
+    [InlineData(0, 0, 9, true, false)]
+    public void OnlyAClosedRoomWithNoLightIsDark(int exits, int underSky, int underRoof, bool lit, bool dark) =>
+        Assert.Equal(dark, Vision.IsDark(exits, underSky, underRoof, lit));
+
+    [Fact]
+    public void TheDarkGathersNearTheMiddleButNotInYourFace()
+    {
+        (double, double, double)[] room = [(0, 0, 0), (1, 0, 0), (3, 0, 0), (6, 0, 0)];
+        Assert.Equal((1, 0, 0), Vision.DarkSpot(room, (1, 0, 0), (6, 0, 0)));
+        Assert.Equal((3, 0, 0), Vision.DarkSpot(room, (1, 0, 0), (0, 0, 0)));
+        Assert.Equal((0, 0, 0), Vision.DarkSpot([(0, 0, 0)], (0, 0, 0), (0, 0, 0)));
+    }
+
+    static readonly List<Point> shown = [new("fael", (1, 0, 0)), new("thal", (2, 0, 0))];
 
     [Theory]
     [InlineData("fael", 4, true)]
-    [InlineData("vasha", 3, true)]
+    [InlineData("thal", 3, true)]
     [InlineData("fael", 2.9, false)]
     [InlineData("luna", 4, false)]
     public void AShownRuneChargedLongEnoughIsRevealed(string rune, double since, bool revealed) =>

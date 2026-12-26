@@ -25,6 +25,7 @@ public static class EditCircle
             int? chalk = packet switch
             {
                 RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data), ink),
+                RuneMove.Packet => Move(circle, SerializerUtil.Deserialize<RuneMove>(data)),
                 LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data), ink),
                 TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
                 SpellChoice.Packet => Choose(circle, player, SerializerUtil.Deserialize<SpellChoice>(data), ink),
@@ -58,6 +59,14 @@ public static class EditCircle
         return chalk;
     }
 
+    static int? Move(BlockEntityCircle entity, RuneMove move)
+    {
+        if (!entity.Circle.Move(move.From, move.To)) return null;
+        entity.MoveOffering(move.From, move.To);
+        Bridges.Prune(entity.Circle);
+        return 0;
+    }
+
     static int? Line(Circle circle, LineEdit edit, ChalkInk ink)
     {
         if (edit.Remove) return circle.RemoveLine(edit.A, edit.B) ? 0 : null;
@@ -83,11 +92,11 @@ public static class EditCircle
             return 0;
         }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
-        if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
+        if (!circle.IsBlank || circle.Spell != null || mod.World is not { } world || mod.Script is not { } script) return null;
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
-        if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
+        if (!world.Spells.TryGetValue(choice.Code, out var saved)) return null;
         var at = player.Entity.Pos;
-        circle.Choose(choice.Code, patterns[pick].Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
+        circle.Choose(choice.Code, saved.Pattern.Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
         foreach (var anchor in circle.Anchors) circle.Write(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]), anchor.Turn, 0, ink);
         return 0;
     }

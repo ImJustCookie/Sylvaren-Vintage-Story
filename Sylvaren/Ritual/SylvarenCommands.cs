@@ -60,14 +60,14 @@ public static class SylvarenCommands
     static TextCommandResult Solve(ICoreServerAPI api, TextCommandCallingArgs args, SylvarenModSystem mod)
     {
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
-        if (mod.Script is not { } script || mod.Edition is not { } edition || mod.Picks is not { } picks) return Error(args, "command-notready");
+        if (mod.Script is not { } script || mod.World is not { } world) return Error(args, "command-notready");
         if (player.CurrentBlockSelection is not { } looked || BlockEntityCircle.At(api.World, looked.Position) is not { Circle.Spell: { } code } entity
             || Spell.All.FirstOrDefault(s => s.Code == code) is not { } spell)
             return Error(args, "command-nocircle");
         var chosen = args[0] as string;
         if (chosen != null && !spell.Slots.Any(slot => slot.Count > 1 && slot.Contains(chosen)))
             return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-novariant", chosen));
-        var pattern = edition.Patterns[code][picks.Patterns[code]];
+        var pattern = world.Spells[code].Pattern;
         var circle = entity.Circle;
         foreach (var (a, b) in circle.Lines.ToList()) circle.RemoveLine(a, b);
         var board = Enumerable.Repeat(-1, Layout.Places).ToArray();

@@ -77,6 +77,8 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
         MarkDirty(true);
     }
 
+    public void MoveOffering(int from, int to) => (offerings[from], offerings[to]) = (offerings[to], offerings[from]);
+
     public void DropLoose()
     {
         for (int place = 0; place < Layout.Places; place++)

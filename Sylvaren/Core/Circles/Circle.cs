@@ -80,7 +80,8 @@ public sealed class Circle
 
     // the ink most of the rune is written in, for its ring
     public ChalkInk RuneInk(int place) =>
-        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B)), ChalkInk.Old);
+        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B))
+            .Concat(Enumerable.Range(0, Figure.Dots).Where(dot => WrittenAt(place).MarkAt(dot) != Mark.None).Select(dot => MarkInk(place, dot))), ChalkInk.Old);
 
     int Unturned(int place, int dot) => dot == Figure.Middle ? dot : (dot - turns[place] + Figure.RingDots) % Figure.RingDots;
 
@@ -123,6 +124,28 @@ public sealed class Circle
         if (!IsPlace(place) || size < 1 || size > Layout.MaxSize || sizes[place] == size) return false;
         sizes[place] = (byte)size;
         return true;
+    }
+
+    public bool CanMove(int from, int to) =>
+        IsPlace(from) && IsPlace(to) && from != to && !figures[from].IsEmpty && !IsAnchored(from) && !IsAnchored(to);
+
+    // a rune already there comes back the other way; lines to either place go
+    public bool Move(int from, int to)
+    {
+        if (!CanMove(from, to)) return false;
+        foreach (var (a, b) in lines.Where(l => l.A == from || l.B == from || l.A == to || l.B == to).ToList()) RemoveLine(a, b);
+        Swap(figures, from, to, 1);
+        Swap(sizes, from, to, 1);
+        Swap(turns, from, to, 1);
+        Swap(strokeInks, from, to, Figure.StrokeCount);
+        Swap(markInks, from, to, Figure.Dots);
+        return true;
+    }
+
+    static void Swap<T>(T[] values, int from, int to, int each)
+    {
+        for (int i = 0; i < each; i++)
+            (values[from * each + i], values[to * each + i]) = (values[to * each + i], values[from * each + i]);
     }
 
     public void CycleTrigger(bool backwards)

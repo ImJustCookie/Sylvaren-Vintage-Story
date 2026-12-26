@@ -73,7 +73,7 @@ public sealed class Visions
         foreach (var player in api.World.AllOnlinePlayers.OfType<IServerPlayer>())
         {
             var points = Meditating(player.PlayerUID) is { } pos
-                ? Surroundings.Of(api, pos.ToVec3d().Add(0.5, 0, 0.5), Blocks(player.PlayerUID, pos))
+                ? Surroundings.Of(api, player, pos.ToVec3d().Add(0.5, 0, 0.5), Blocks(player.PlayerUID, pos))
                 : Forget(player.PlayerUID);
             if (points.SequenceEqual(shown.GetValueOrDefault(player.PlayerUID) ?? [])) continue;
             shown[player.PlayerUID] = points;

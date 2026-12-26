@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Sylvaren.Core.Chalk;
@@ -10,7 +11,7 @@ namespace Sylvaren.FloorCircle;
 
 // Traced: how much of the gap the closing stroke covers; Closed: kindling, the gap is not drawn
 public readonly record struct CircleView(int? Selected, int? LinkingFrom, int LinkingMark, bool Removing, (double X, double Y) Cursor, bool Guides,
-    (double From, double To)? Traced = null, bool Closed = false);
+    (double From, double To)? Traced = null, bool Closed = false, int? MovingFrom = null);
 
 public static class CirclePainter
 {
@@ -21,12 +22,15 @@ public static class CirclePainter
 
     const double SigilReach = 0.44;
 
+    const double Disc = 1.36, Opening = 0.32;
+
     public static void DrawCircle(Context target, double size, Circle circle, CircleView view)
     {
         double u = size / CanvasSize, pixel = Ink.PixelSize(u, Ink.CanvasGrain);
         double W(double width) => Math.Max(width * Ink.Weight, pixel);
         double f = size / Layout.Size;
-        (double X, double Y) At(int place) { var (x, z) = Layout.PlaceCentre(place); return (x * f, z * f); }
+        int? landing = view.MovingFrom is int moving && Layout.PlaceAt(view.Cursor.X / f, view.Cursor.Y / f) is int under && circle.CanMove(moving, under) ? under : null;
+        (double X, double Y) At(int place) { if (place == view.MovingFrom) return view.Cursor; var (x, z) = Layout.PlaceCentre(place); return (x * f, z * f); }
         double Letter(int place) => Layout.LetterRadius(circle.SizeAt(place)) * f;
         bool Written(int place) => !circle.FigureAt(place).IsEmpty;
         bool Doubled(int place) => circle.SizeAt(place) >= Layout.MaxSize;
@@ -48,6 +52,7 @@ public static class CirclePainter
             ctx.LineWidth = W(2.8 * u);
             foreach (var (a, b) in circle.Lines)
             {
+                if (a == view.MovingFrom || b == view.MovingFrom) continue;
                 bool lit = a == view.Selected || b == view.Selected;
                 int seed = Hand.Seed(RunePainter.PlaceSeed(a), RunePainter.PlaceSeed(b));
                 RunePainter.DrawLink(ctx, Mark(a, Bridges.MarkTowards(a, b)), Mark(b, Bridges.MarkTowards(b, a)), seed,
@@ -69,6 +74,12 @@ public static class CirclePainter
             for (int place = 0; place < Layout.Places; place++)
             {
                 var (x, y) = At(place);
+                if (place == view.MovingFrom)
+                {
+                    var (left, top) = Layout.PlaceCentre(place);
+                    Ink.Use(ctx, Ink.Chalk, Ink.Guide);
+                    Ink.StrokeCircle(ctx, left * f, top * f, Layout.RuneRadius * f, W(1.5 * u));
+                }
                 if (!Written(place))
                 {
                     if (!view.Guides) continue;
@@ -80,25 +91,19 @@ public static class CirclePainter
                     double r = Letter(place);
                     int at = place;
                     var inks = new RuneInks((a, b) => circle.LaidStrokeInk(at, a, b), dot => circle.LaidMarkInk(at, dot), circle.RuneInk(place));
-                    RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), W(Layout.RuneRadius * f * 0.09),
-                        RunePainter.PlaceSeed(place), LetterCircle.Bold, inks);
-                    if (Doubled(place))
+                    void Rune() => RunePainter.DrawRune(ctx, x, y, r, Layout.Rotation(place == view.MovingFrom ? landing ?? place : place), circle.FigureAt(place),
+                        W(Layout.RuneRadius * f * 0.09), RunePainter.PlaceSeed(place), LetterCircle.Bold, inks);
+                    bool given = circle.IsAnchored(place);
+                    if (given) Negative(ctx, x, y, r, Layout.Rotation(place), circle.FigureAt(place), Ink.Stroke(Hand.Seed(RunePainter.PlaceSeed(place), 17), inks.Ring), Rune);
+                    else Rune();
+                    if (Doubled(place) && !given)
                     {
                         int seed = Hand.Seed(RunePainter.PlaceSeed(place), 11);
                         Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.9);
                         Ink.StrokeCircle(ctx, x, y, r * 1.12, W(1.3 * u), seed);
                     }
-                    // given by the spell: a thin dashed seal, outside the size ring; in the panel only
-                    if (circle.IsAnchored(place) && view.Guides)
-                    {
-                        int seed = Hand.Seed(RunePainter.PlaceSeed(place), 17);
-                        Ink.Use(ctx, Ink.Stroke(seed, inks.Ring), 0.85);
-                        ctx.SetDash([W(3 * u), W(3 * u)], 0);
-                        Ink.StrokeCircle(ctx, x, y, r * (Doubled(place) ? 1.26 : 1.14), W(1 * u), seed);
-                        ctx.SetDash([], 0);
-                    }
                 }
-                Highlight(ctx, circle, view, place, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
+                Highlight(ctx, circle, view, place, landing, x, y, (Written(place) ? Letter(place) : Layout.RuneRadius * f) * 1.4, W, u);
             }
         }, wear > 0 ? (x, y) => Math.Sqrt((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)) * 2 > Rim ? wear * 0.6 : wear : null);
     }
@@ -128,6 +133,41 @@ public static class CirclePainter
         target.Fill();
     }
 
+    // the rune left blank in a disc of chalk, open where lines can join
+    static void Negative(Context ctx, double x, double y, double r, double rotation, Figure figure, Ink.Colour chalk, Action rune)
+    {
+        var openings = new List<(double X, double Y, double R)>();
+        for (int dot = 0; dot < Figure.RingDots; dot++)
+        {
+            if (!Bridges.IsExit(figure, dot)) continue;
+            var (mx, my) = Layout.Rosette((x, y), r, rotation, dot);
+            var (ex, ey) = Layout.Rosette((x, y), r * Disc, rotation, dot);
+            openings.Add((mx, my, RunePainter.MarkRadius(r, figure.MarkAt(dot)) + r * 0.12));
+            openings.Add((ex, ey, r * Opening));
+        }
+        ctx.PushGroup();
+        Ink.Use(ctx, chalk, 1);
+        Ink.FillCircle(ctx, x, y, r * Disc);
+        ctx.PushGroup();
+        rune();
+        ctx.PopGroupToSource();
+        ctx.Operator = Operator.DestOut;
+        ctx.Paint();
+        ctx.Operator = Operator.Clear;
+        foreach (var (ox, oy, reach) in openings) Ink.FillCircle(ctx, ox, oy, reach);
+        ctx.Operator = Operator.Over;
+        ctx.NewPath();
+        foreach (var (ox, oy, reach) in openings)
+        {
+            ctx.NewSubPath();
+            ctx.Arc(ox, oy, reach, 0, 2 * Math.PI);
+        }
+        ctx.Clip();
+        rune();
+        ctx.PopGroupToSource();
+        ctx.Paint();
+    }
+
     public static bool IsOnCross(double x, double y, double size) => x > size * (1 - Corner) && y < size * Corner;
 
     static void Cross(Context ctx, double size, int seed)
@@ -150,7 +190,7 @@ public static class CirclePainter
         return fromCentre >= BorderPainter.Inner - 0.03 && fromCentre <= 0.5;
     }
 
-    static void Highlight(Context ctx, Circle circle, CircleView view, int place, double x, double y, double r, Func<double, double> W, double u)
+    static void Highlight(Context ctx, Circle circle, CircleView view, int place, int? landing, double x, double y, double r, Func<double, double> W, double u)
     {
         if (place == view.Selected)
         {
@@ -158,9 +198,9 @@ public static class CirclePainter
             Ink.StrokeCircle(ctx, x, y, r, W(2 * u));
             return;
         }
-        bool hinted = view.LinkingFrom is int from
+        bool hinted = place == landing || (view.LinkingFrom is int from
             ? view.Removing ? circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == view.LinkingMark && Bridges.CanDraw(circle, from, place)
-            : view.Selected is int selected && circle.HasLine(selected, place);
+            : view.MovingFrom == null && view.Selected is int selected && circle.HasLine(selected, place));
         if (!hinted) return;
         Ink.Use(ctx, view.LinkingFrom != null && view.Removing ? Ink.Erase : Ink.Highlight, 0.45);
         Ink.StrokeCircle(ctx, x, y, r, W(1.5 * u));

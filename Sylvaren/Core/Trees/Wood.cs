@@ -11,15 +11,17 @@ public sealed class Wood
     const int FirstTwigs = 8;
 
     readonly Skeleton tree;
-    readonly float height, size;
+    readonly float height, size, many;
     readonly float[] load;
     readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [];
+    readonly List<(Vector3 At, float Grown)> tips = [];
 
     public Wood(Skeleton tree, float height)
     {
         this.tree = tree;
         this.height = height;
         size = height / FullHeight;
+        many = MathF.Max(FirstTwigs, tree.Twigs.Count * 1.12f * MathF.Pow(size, 1.7f));
         load = new float[tree.Joints.Count];
         GrowTwigs();
         Branches();
@@ -32,16 +34,29 @@ public sealed class Wood
     // branches too thin for a log
     public IReadOnlySet<(int X, int Y, int Z)> Twigs => twigs;
 
+    // where its twigs end, and how far each has grown, up to 1
+    public IReadOnlyList<(Vector3 At, float Grown)> Tips => tips;
+
+    // how wide the leaves of a twig spread, wider when there are few twigs
+    public float Tuft => MathF.Max(1.9f, 1.25f * (tree.Wide + 0.1f) * Widening * height * MathF.Sqrt(1.25f / MathF.Min(many, tree.Twigs.Count)));
+
+    public float Size => size;
+
+    public int Seed => tree.Seed;
+
+    float Widening => 0.80f + 0.20f * MathF.Min(1, size);
+
     // a joint carries every twig that hangs from it
     void GrowTwigs()
     {
-        float many = MathF.Max(FirstTwigs, tree.Twigs.Count * 1.12f * MathF.Pow(size, 1.7f));
         for (int i = 0; i < tree.Twigs.Count && i < many; i++)
         {
             float grown = i < FirstTwigs ? 1 : Math.Clamp((many - i) / (1 + 0.12f * many), 0, 1);
             if (grown < 0.15f) continue;
             var (first, last) = tree.Twigs[i];
-            for (int n = first + (int)((last - first) * grown); n >= 0; n = tree.Joints[n].Parent) load[n] += grown;
+            int tip = first + (int)((last - first) * grown);
+            for (int n = tip; n >= 0; n = tree.Joints[n].Parent) load[n] += grown;
+            tips.Add((At(tip), grown));
         }
     }
 
@@ -87,11 +102,10 @@ public sealed class Wood
 
         // the crown widens and its rim comes down with age, high enough to walk under
         var fork = tree.Fork;
-        float reach = 0.80f + 0.20f * MathF.Min(1, size);
         float x = at.X - fork.X, z = at.Z - fork.Z;
         float rim = MathF.Min(1, (x * x + z * z) / (tree.Wide * tree.Wide));
         float y = at.Y + 0.09f * Young(0.5f) * rim;
-        return InBlocks(new(fork.X * bent + x * reach, MathF.Max(y, 0.44f * Young(0.35f)), fork.Z * bent + z * reach));
+        return InBlocks(new(fork.X * bent + x * Widening, MathF.Max(y, 0.44f * Young(0.35f)), fork.Z * bent + z * Widening));
     }
 
     // 1 for a small tree, 0 once grown

@@ -19,6 +19,7 @@ public sealed class Skeleton
 
     public Skeleton(int seed)
     {
+        Seed = seed;
         random = new Random(seed);
         Trunk();
         Stout = Pick(0.9f, 1.15f);
@@ -27,6 +28,8 @@ public sealed class Skeleton
         Limbs(crown);
         roots = Roots(random.Next(6, 9));
     }
+
+    public int Seed { get; }
 
     public IReadOnlyList<Joint> Joints => joints;
 

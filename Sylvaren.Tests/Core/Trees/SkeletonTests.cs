@@ -12,6 +12,7 @@ public class SkeletonTests
     {
         var again = new Skeleton(7);
         Assert.Equal(trees[6].Joints, again.Joints);
+        Assert.Equal(trees[6].Twigs, again.Twigs);
         Assert.Equal(trees[6].RootPaths, again.RootPaths);
     }
 
@@ -29,6 +30,21 @@ public class SkeletonTests
     [Fact]
     public void NoBranchHasAHole() => Assert.All(trees, tree =>
         Assert.All(tree.Joints.Skip(1), joint => Assert.InRange(Vector3.Distance(joint.At, tree.Joints[joint.Parent].At), 0, 0.06f)));
+
+    [Fact]
+    public void TwigsEndTheBranches() => Assert.All(trees, tree =>
+    {
+        var bearing = tree.Joints.Select(joint => joint.Parent).ToHashSet();
+        Assert.Equal(Crown.TwigCount, tree.Twigs.Select(twig => twig.Last).Distinct().Count());
+        Assert.All(tree.Twigs, twig => Assert.True(twig.First <= twig.Last && !bearing.Contains(twig.Last)));
+    });
+
+    [Fact]
+    public void TheCrownSitsOverTheFoot() => Assert.All(trees, tree =>
+    {
+        var tips = tree.Twigs.Select(twig => tree.Joints[twig.Last].At).ToList();
+        Assert.InRange(new Vector2(tips.Average(tip => tip.X), tips.Average(tip => tip.Z)).Length(), 0, 0.15f);
+    });
 
     [Fact]
     public void TheTrunkStaysOverTheFoot() => Assert.All(trees, tree =>

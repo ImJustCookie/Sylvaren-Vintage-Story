@@ -25,7 +25,7 @@ public sealed record Casting(Spell? Spell, IReadOnlyList<string>? Variant, Hint?
         if (runes.Values.Any(r => r == null)) return Fails(Hint.Scribble);
         if (spell.VariantOf(runes.Values.Select(r => r!.Code)) is not { } variant) return Fails(Hint.NotTheSpell);
         foreach (var anchor in circle.Anchors)
-            if (!runes.TryGetValue(anchor.Place, out var rune) || !spell.Slots[anchor.Slot].Contains(rune!.Code)
+            if (anchor.Slot >= spell.Slots.Count || !runes.TryGetValue(anchor.Place, out var rune) || !spell.Slots[anchor.Slot].Contains(rune!.Code)
                 || circle.FigureAt(anchor.Place) != script.FigureOf(rune.Code).Turned(anchor.Turn))
                 return Fails(Hint.Sign);
         var faults = Bridges.Faults(circle);

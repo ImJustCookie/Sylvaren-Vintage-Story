@@ -19,12 +19,12 @@ public class WorldScriptTests
     [InlineData(1, "fael", 716, 8192u)]
     [InlineData(1, "luna", 713, 536576u)]
     [InlineData(1, "niraen", 3184, 524304u)]
-    [InlineData(1, "vasha", 2946, 16384u)]
+    [InlineData(1, "thal", 1928, 65540u)]
     [InlineData(-987654321, "eli", 1265, 8192u)]
     [InlineData(-987654321, "fael", 2145, 12288u)]
     [InlineData(-987654321, "luna", 3312, 513u)]
     [InlineData(-987654321, "niraen", 2595, 524288u)]
-    [InlineData(-987654321, "vasha", 1804, 786432u)]
+    [InlineData(-987654321, "thal", 3920, 16512u)]
     public void ExistingWorldsKeepTheirRunes(long seed, string code, int strokes, uint marks) =>
         Assert.Equal(new Figure((ushort)strokes, marks), new WorldScript(seed).FigureOf(code));
 

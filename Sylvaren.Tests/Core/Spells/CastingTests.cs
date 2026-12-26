@@ -40,13 +40,13 @@ public class CastingTests
         var casting = Casting.Read(Laid(), script, Candle);
         Assert.Null(casting.Failure);
         Assert.Equal(spirit, casting.Spell);
-        Assert.Equal(["eli", "fael", "niraen", "vasha"], casting.Variant);
+        Assert.Equal(["eli", "fael", "niraen", "thal"], casting.Variant);
         Assert.Equal([LightPlace], casting.Burnt);
     }
 
     [Fact]
     public void AnotherLightGivesAnotherVariant() =>
-        Assert.Equal(["eli", "luna", "niraen", "vasha"], Casting.Read(Laid("luna"), script, Candle).Variant);
+        Assert.Equal(["eli", "luna", "niraen", "thal"], Casting.Read(Laid("luna"), script, Candle).Variant);
 
     [Fact]
     public void ACircleWithoutASpellCastsNothing()
@@ -54,6 +54,14 @@ public class CastingTests
         var circle = Laid();
         circle.Choose(null, []);
         Assert.Equal(Hint.NoSpell, Failure(circle));
+    }
+
+    [Fact]
+    public void ACircleOlderThanItsSpellCastsNothing()
+    {
+        var circle = Laid();
+        circle.Choose("kindledspirit", [new Anchor(LightPlace, spirit.Slots.Count, 0)]);
+        Assert.Equal(Hint.Sign, Failure(circle));
     }
 
     [Fact]

@@ -8,21 +8,21 @@ public enum Trace
 {
     Remains,
     Fire,
-    Path,
+    Dark,
 }
 
 public readonly record struct Point(string Rune, (double X, double Y, double Z) At);
 
 public static class Vision
 {
-    public const double Together = 2, Apart = 6, MoonAway = 12, Cloudy = 0.3;
+    public const double Together = 2, Apart = 6, MoonAway = 12, Close = 2, Cloudy = 0.3;
     public const string Moon = "luna";
 
     public static string RuneOf(Trace trace) => trace switch
     {
         Trace.Remains => "eli",
         Trace.Fire => "fael",
-        _ => "vasha",
+        _ => "thal",
     };
 
     public static List<Point> Points((double X, double Y, double Z) centre, double range, int perRune, int total,
@@ -41,10 +41,17 @@ public static class Vision
     public static bool MoonVisible(double sunHeight, double moonHeight, bool open, double precipitation, double clouds) =>
         sunHeight < 0 && moonHeight > 0 && open && precipitation <= 0 && clouds < Cloudy;
 
+    // doors let daylight through, so only a room mostly under open sky or glass counts as lit by the sun
+    public static bool IsDark(int exits, int underSky, int underRoof, bool lit) => exits == 0 && underSky <= underRoof && !lit;
+
+    // near the middle of the room, but not in the face of whoever sits there
+    public static (double X, double Y, double Z) DarkSpot(IEnumerable<(double X, double Y, double Z)> room, (double X, double Y, double Z) middle, (double X, double Y, double Z) eyes) =>
+        room.OrderBy(at => Distance(at, eyes) < Close).ThenBy(at => Distance(at, middle)).First();
+
     public static bool CanReveal(string rune, IEnumerable<Point> shown, double secondsSince, double chargeSeconds) =>
         secondsSince >= chargeSeconds && shown.Any(point => point.Rune == rune);
 
-    // a path or a row of torches would otherwise show the same rune twice side by side
+    // a row of torches would otherwise show the same rune twice side by side
     static List<Point> Spread(IEnumerable<Point> nearestFirst, int count)
     {
         var kept = new List<Point>();

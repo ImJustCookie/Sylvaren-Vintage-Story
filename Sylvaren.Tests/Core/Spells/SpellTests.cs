@@ -29,15 +29,23 @@ public class SpellTests
 
     [Fact]
     public void AWritingIsReadInAnyOrder() =>
-        Assert.Equal(["eli", "fael", "niraen", "vasha"], Spirit.VariantOf(["vasha", "niraen", "eli", "fael"]));
+        Assert.Equal(["eli", "fael", "niraen", "thal"], Spirit.VariantOf(["thal", "niraen", "eli", "fael"]));
 
     [Theory]
     [InlineData("eli", "fael")]
-    [InlineData("eli", "fael", "niraen", "vasha", "vasha")]
+    [InlineData("eli", "fael", "niraen", "thal", "thal")]
     [InlineData("eli", "fael", "niraen")]
-    [InlineData("eli", "vasha", "fael")]
+    [InlineData("eli", "thal", "fael")]
     [InlineData("eli", "fael", "luna", "niraen")]
     public void AnythingElseIsNotTheSpell(params string[] written) => Assert.Null(Spirit.VariantOf(written));
+
+    [Theory]
+    [InlineData(true, "eli", "fael", "niraen", "thal")]
+    [InlineData(true, "eli", "fael", "luna", "niraen", "thal")]
+    [InlineData(false, "eli", "fael", "niraen")]
+    [InlineData(false, "eli", "fael", "niraen", "thal", "vasha")]
+    [InlineData(false)]
+    public void ASpellStaysSolvedOnlyWhileItsRunesHold(bool solved, params string[] runes) => Assert.Equal(solved, Spirit.IsSolvedBy(runes));
 
     [Fact]
     public void EverySpellCastsAtLeastOnce() => Assert.All(Spell.All, s => Assert.InRange(s.Uses, 1, 255));

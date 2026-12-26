@@ -8,7 +8,7 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 {
     public static readonly IReadOnlyList<Spell> All =
     [
-        new("kindledspirit", [["eli"], ["fael", "luna"], ["niraen"], ["vasha"]]) { Offerings = new Dictionary<int, string> { [1] = "game:candle" }, Uses = 3 },
+        new("kindledspirit", [["eli"], ["fael", "luna"], ["niraen"], ["thal"]]) { Offerings = new Dictionary<int, string> { [1] = "game:candle" }, Uses = 3 },
     ];
 
     // slot -> item code laid on that slot's rune
@@ -30,6 +30,9 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 
     // the runes of this spell among those, in the spell's own order
     public IReadOnlyList<string> InOrder(IEnumerable<string> runes) => Slots.SelectMany(slot => slot).Where(runes.Contains).Distinct().ToList();
+
+    // still true after an update: nothing foreign, nothing missing
+    public bool IsSolvedBy(IReadOnlyList<string> runes) => runes.All(code => Slots.Any(slot => slot.Contains(code))) && Slots.All(slot => slot.Any(runes.Contains));
 
     public IReadOnlyList<string>? VariantOf(IEnumerable<string> written)
     {

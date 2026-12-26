@@ -13,7 +13,6 @@ public static class Surroundings
     const double Above = 1.5;
 
     static readonly string[] remains = ["carcass-", "drycarcass-", "bonyremains-"];
-    static readonly string[] paths = ["stonepath", "woodenpath", "packeddirt"];
     static readonly string[] flames = ["lantern", "candle", "bunchocandles"];
 
     // blocks change rarely, so the caller keeps this and walks them again only now and then
@@ -29,7 +28,7 @@ public static class Surroundings
         return traces;
     }
 
-    public static List<Point> Of(ICoreServerAPI api, Vec3d centre, List<(Trace, (double, double, double))> blocks)
+    public static List<Point> Of(ICoreServerAPI api, IServerPlayer player, Vec3d centre, List<(Trace, (double, double, double))> blocks)
     {
         var world = api.World;
         int range = (int)SylvarenConfig.VisionRangeOf(world);
@@ -42,6 +41,7 @@ public static class Surroundings
             if (entity.Alive) creatures.Add((entity.Code.FirstCodePart(), top));
             else if (entity.GetBehavior<EntityBehaviorHarvestable>() is { IsHarvested: false }) traces.Add((Trace.Remains, top));
         }
+        if (Dark(world, player, centre) is { } dark) traces.Add((Trace.Dark, dark));
         return Vision.Points((centre.X, centre.Y, centre.Z), range, SylvarenConfig.VisionPerRuneOf(world), SylvarenConfig.VisionPointsOf(world),
             traces, creatures, Moon(api, centre));
     }
@@ -53,11 +53,35 @@ public static class Surroundings
         return block.Id != 0 && TraceOf(world, block, x, y, z) == trace.Trace;
     }
 
+    static (double, double, double)? Dark(IWorldAccessor world, IServerPlayer player, Vec3d centre)
+    {
+        var room = world.Api.ModLoader.GetModSystem<RoomRegistry>().GetRoomForPosition(centre.AsBlockPos);
+        if (!Vision.IsDark(room.ExitCount, room.SkylightCount, room.NonSkylightCount, Shines(player.Entity.LeftHandItemSlot) || Shines(player.Entity.RightHandItemSlot))) return null;
+        var blocks = world.BlockAccessor;
+        var free = new List<(double, double, double)>();
+        var at = new BlockPos(centre.AsBlockPos.dimension);
+        for (at.X = room.Location.X1; at.X <= room.Location.X2; at.X++)
+            for (at.Y = room.Location.Y1; at.Y <= room.Location.Y2; at.Y++)
+                for (at.Z = room.Location.Z1; at.Z <= room.Location.Z2; at.Z++)
+                {
+                    if (!room.Contains(at)) continue;
+                    var block = blocks.GetBlock(at);
+                    // our chalk glows, it would light every room it is drawn in
+                    if (block.Code?.Domain != "sylvaren" && block.GetLightHsv(blocks, at)[2] > 0) return null;
+                    if (block.Id == 0) free.Add((at.X + 0.5, at.Y + 0.5, at.Z + 0.5));
+                }
+        if (free.Count == 0) return null;
+        var (from, to) = (room.Location.Start, room.Location.End);
+        return Vision.DarkSpot(free, ((from.X + to.X + 1) / 2.0, (from.Y + to.Y + 1) / 2.0, (from.Z + to.Z + 1) / 2.0), (centre.X, centre.Y + Above, centre.Z));
+    }
+
+    static bool Shines(ItemSlot? hand) =>
+        hand?.Itemstack is { } held && held.Collectible.Code.Domain != "sylvaren" && held.Collectible.GetLightHsv(null, null, held) is { } light && light[2] > 0;
+
     static Trace? TraceOf(IWorldAccessor world, Block block, int x, int y, int z)
     {
         string path = block.Code?.Path ?? "";
         if (Starts(path, remains)) return Trace.Remains;
-        if (Starts(path, paths)) return Trace.Path;
         if (block.LightHsv[2] == 0) return null;
         if (path.StartsWith("torch-", StringComparison.Ordinal)) return block.Variant["state"] == "lit" ? Trace.Fire : null;
         if (Starts(path, flames)) return Trace.Fire;

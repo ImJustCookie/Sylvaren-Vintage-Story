@@ -1,0 +1,44 @@
+[
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-blood", texture: { base: "sylvaren:block/aethorn/tint/blood" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-bone", texture: { base: "sylvaren:block/aethorn/tint/bone" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-night", texture: { base: "sylvaren:block/aethorn/tint/night" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-bramble", texture: { base: "sylvaren:block/aethorn/tint/bramble" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-yew", texture: { base: "sylvaren:block/aethorn/tint/yew" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-cherry", texture: { base: "sylvaren:block/aethorn/tint/cherry" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    }
+]

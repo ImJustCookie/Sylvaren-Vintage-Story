@@ -1,0 +1,41 @@
+{
+    code: "aethornlog",
+    behaviors: [{ name: "Pillar" }],
+    variantgroups: [{ code: "rotation", states: ["ud", "ns", "we"] }],
+    creativeinventory: { "general": ["*-ud"], "flora": ["*-ud"], "construction": ["*-ud"] },
+    shape: { base: "game:block/basic/cube" },
+    drawtype: "cube",
+    texturesByType: {
+        "*-ud": {
+            all: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            up: { base: "block/aethorn/end/wood" },
+            down: { base: "block/aethorn/end/wood" }
+        },
+        "*-ns": {
+            all: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            east: { base: "block/aethorn/bark/1", rotation: 90, tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            west: { base: "block/aethorn/bark/1", rotation: 90, tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            north: { base: "block/aethorn/end/wood" },
+            south: { base: "block/aethorn/end/wood" }
+        },
+        "*-we": {
+            all: { base: "block/aethorn/bark/1", rotation: 90, tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            east: { base: "block/aethorn/end/wood" },
+            west: { base: "block/aethorn/end/wood" }
+        }
+    },
+    blockmaterial: "Wood",
+    requiredMiningTier: 1,
+    replaceable: 500,
+    resistance: 4.5,
+    materialDensity: 700,
+    combustibleProps: { burnTemperature: 800, burnDuration: 90 },
+    drops: [{ type: "block", code: "aethornlog-ud" }],
+    sounds: {
+        place: "game:block/planks",
+        walk: "game:walk/wood",
+        hit: "game:block/planks",
+        break: "game:block/planks",
+        byTool: { "Axe": { hit: "game:block/chop", break: "game:block/planks" } }
+    }
+}

@@ -7,7 +7,7 @@ namespace Sylvaren.Tree;
 // the game wants one picture per tile, we draw one per pattern
 public class TextureSheets : ModSystem
 {
-    const string Folder = "textures/block/magictree/";
+    const string Folder = "textures/block/aethorn/";
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Client;
 
@@ -30,6 +30,6 @@ public class TextureSheets : ModSystem
 
     static string Number(int i) => $"{i + 1}";
 
-    // north-east-south-west, as in the magicwood block
+    // north-east-south-west, as in the aethornwood block
     static string Faces(int i) => string.Join('-', new[] { 1, 2, 4, 8 }.Select(face => (i & face) != 0 ? "wood" : "bark"));
 }

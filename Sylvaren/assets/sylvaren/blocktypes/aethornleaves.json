@@ -1,5 +1,5 @@
 {
-    code: "magicleaves",
+    code: "aethornleaves",
     class: "BlockWithLeavesMotion",
     behaviors: [{ name: "RainDrip" }],
     variantgroups: [
@@ -8,7 +8,7 @@
     ],
     creativeinventory: { "general": ["*"], "flora": ["*"] },
     attributes: {
-        treeFellingGroupCode: "1magictree",
+        treeFellingGroupCode: "1aethorn",
         treeFellingGroupSpreadIndex: 0
     },
     shape: {
@@ -18,7 +18,7 @@
     },
     lod0ShapeByType: {
         "*-branchy-*": {
-            base: "block/magictree/leaves-branchy",
+            base: "block/aethorn/leaves-branchy",
             rotateY: 10,
             alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
         },
@@ -29,13 +29,13 @@
         }
     },
     shapeInventoryByType: {
-        "*-branchy-*": { base: "block/magictree/leaves-branchy" },
+        "*-branchy-*": { base: "block/aethorn/leaves-branchy" },
         "*": { base: "game:block/plant/leaves/normal-lod0" }
     },
     textures: {
-        largeleaves: { base: "block/magictree/leaves/large*" },
-        smallleaves: { base: "block/magictree/leaves/small*" },
-        branch: { base: "block/magictree/leaves/branch" }
+        largeleaves: { base: "block/aethorn/leaves/large*" },
+        smallleaves: { base: "block/aethorn/leaves/small*" },
+        branch: { base: "block/aethorn/leaves/branch" }
     },
     climateColorMap: "sylvaren-{color}",
     renderpass: "OpaqueNoCull",

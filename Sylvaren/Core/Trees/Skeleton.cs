@@ -7,7 +7,7 @@ namespace Sylvaren.Core.Trees;
 
 public sealed record Joint(Vector3 At, Vector3 Along, int Parent);
 
-// an old magic tree, 1 high, its foot at 0
+// an old aethorn, 1 high, its foot at 0
 public sealed class Skeleton
 {
     public const int TrunkSteps = 24;

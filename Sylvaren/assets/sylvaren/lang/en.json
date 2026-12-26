@@ -1,9 +1,9 @@
 {
     "block-circle": "Chalk circle",
     "block-chalk": "Chalk marks",
-    "block-magiclog-*": "Aethorn log",
-    "block-magicleaves-*": "Aethorn leaves",
-    "block-magicwood-*": "Aethorn",
+    "block-aethornlog-*": "Aethorn log",
+    "block-aethornleaves-*": "Aethorn leaves",
+    "block-aethornwood-*": "Aethorn",
     "chalkmode-fine": "Rub out fine lines",
     "chalkmode-broad": "Rub out broad strokes",
     "chalkmode-huge": "Wipe big patches",

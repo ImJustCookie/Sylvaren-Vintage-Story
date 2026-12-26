@@ -7,9 +7,9 @@
         "branch": [16,16]
     },
     "textures": {
-        "largeleaves": "sylvaren:block/magictree/leaves/large1",
-        "smallleaves": "sylvaren:block/magictree/leaves/small1",
-        "branch": "sylvaren:block/magictree/leaves/branch"
+        "largeleaves": "sylvaren:block/aethorn/leaves/large1",
+        "smallleaves": "sylvaren:block/aethorn/leaves/small1",
+        "branch": "sylvaren:block/aethorn/leaves/branch"
     },
     "elements": [
         {

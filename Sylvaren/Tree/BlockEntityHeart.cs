@@ -3,6 +3,7 @@ using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
@@ -55,7 +56,9 @@ public class BlockEntityHeart : BlockEntity
     {
         base.OnBlockRemoved();
         Renderer?.Remove(this);
-        Leaves?.Leave(this);
+        // once its leaves are gone
+        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
+        if (Api is ICoreServerAPI && Foot is { } foot) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, Height, Block.Variant["color"], foot);
     }
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;

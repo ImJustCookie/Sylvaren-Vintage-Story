@@ -44,17 +44,22 @@ static class Planting
     static void Place(ICoreServerAPI api, int seed, int height, BlockPos foot, Queue<((int X, int Y, int Z) At, int Block)> work)
     {
         long ticking = 0;
+        BlockPos? heart = null;
         ticking = api.Event.RegisterGameTickListener(_ =>
         {
             var world = api.World.BlockAccessor;
             var bulk = api.World.BulkBlockAccessor;
+            // killed before it was whole
+            if (heart != null && world.GetBlockEntity(heart) is not BlockEntityHeart) work.Clear();
             for (int n = 0; n < PerTick && work.TryDequeue(out var next); n++)
             {
                 var at = foot.AddCopy(next.At.X, next.At.Y, next.At.Z);
                 if (!GivesWay(world.GetBlock(at))) continue;
                 // in bulk, its light never reaches the players
                 (api.World.GetBlock(next.Block).LightHsv[2] > 0 ? world : bulk).SetBlock(next.Block, at);
-                if (world.GetBlockEntity(at) is BlockEntityHeart heart) heart.Begin(seed, height, foot);
+                if (world.GetBlockEntity(at) is not BlockEntityHeart placed) continue;
+                placed.Begin(seed, height, foot);
+                heart = at;
             }
             bulk.Commit();
             if (work.Count == 0) api.Event.UnregisterGameTickListener(ticking);

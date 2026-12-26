@@ -4,6 +4,7 @@ using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
+using Sylvaren.Tree;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Server;
@@ -32,6 +33,11 @@ public static class SylvarenCommands
             .BeginSubCommand("forget")
                 .WithDescription(Lang.Get("sylvaren:command-forget"))
                 .HandleWith(Forget)
+            .EndSubCommand()
+            .BeginSubCommand("tree")
+                .WithDescription(Lang.Get("sylvaren:command-tree"))
+                .WithArgs(api.ChatCommands.Parsers.Word("color"), api.ChatCommands.Parsers.OptionalIntRange("height", 10, 70, 28), api.ChatCommands.Parsers.OptionalInt("seed", -1))
+                .HandleWith(args => PlantTree(api, args))
             .EndSubCommand();
 
     // the world's script is a secret, it only goes to the admin who asked
@@ -90,6 +96,17 @@ public static class SylvarenCommands
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
         SpellBook.Forget(player);
         return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-forgotten"));
+    }
+
+    static TextCommandResult PlantTree(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        if (player.CurrentBlockSelection is not { } looked) return Error(args, "command-noground");
+        var (color, height, seed) = ((string)args[0], (int)args[1], (int)args[2]);
+        if (!AethornBlocks.Knows(api.World, color)) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-nocolor", color));
+        if (seed < 0) seed = api.World.Rand.Next(10000);
+        Planting.Plant(api, seed, height, color, looked.Position.UpCopy());
+        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-planting", seed, height));
     }
 
     static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));

@@ -1,0 +1,46 @@
+{
+    code: "aethornheart",
+    variantgroups: [
+        { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
+        { code: "size", states: ["small", "quad", "nine"] },
+        { code: "side", states: ["north", "west", "south", "east"] }
+    ],
+    attributes: {
+        handbook: { exclude: true },
+        treeFellingGroupCode: "aethorn",
+        treeFellingGroupSpreadIndex: 4,
+        treeFellingCanChop: false
+    },
+    shapeByType: {
+        "*-north": { base: "block/aethorn/heart-{size}" },
+        "*-west": { base: "block/aethorn/heart-{size}", rotateY: 90 },
+        "*-south": { base: "block/aethorn/heart-{size}", rotateY: 180 },
+        "*-east": { base: "block/aethorn/heart-{size}", rotateY: 270 }
+    },
+    textures: {
+        bark: { base: "block/aethorn/bark/10" },
+        rim: { base: "block/aethorn/heart/{size}" },
+        dark: { base: "block/aethorn/heart/dark" }
+    },
+    lightHsvByType: {
+        "*-blood-*": [1, 2, 11],
+        "*-bone-*": [7, 1, 11],
+        "*-night-*": [50, 1, 11],
+        "*-bramble-*": [60, 2, 11],
+        "*-yew-*": [24, 1, 11],
+        "*-cherry-*": [61, 2, 11]
+    },
+    lightAbsorption: 0,
+    blockmaterial: "Wood",
+    requiredMiningTier: 1,
+    replaceable: 500,
+    resistance: 40,
+    materialDensity: 700,
+    drops: [],
+    sounds: {
+        place: "game:block/planks",
+        walk: "game:walk/wood",
+        hit: "game:block/chop1",
+        break: "game:block/planks"
+    }
+}

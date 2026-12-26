@@ -20,4 +20,11 @@ public class LeafShadeTests
 
     [Fact]
     public void NeighboursAreClose() => Assert.True(cells.Average(cell => Math.Abs(At(cell) - At((cell.X + 1, cell.Y, cell.Z)))) < 0.1);
+
+    [Fact]
+    public void TheTopIsLighterThanTheFoot()
+    {
+        float foot = cells.Average(cell => LeafShade.At(cell.X, cell.Y, cell.Z, 0, 0)), top = cells.Average(cell => LeafShade.At(cell.X, cell.Y, cell.Z, 1, 0));
+        Assert.True(top > foot + 0.3f);
+    }
 }

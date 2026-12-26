@@ -2,13 +2,14 @@ using System;
 
 namespace Sylvaren.Core.Trees;
 
-// how light one leaf block is, 0 deep to 1 clear: patches a few blocks wide, a little grain
+// how light one leaf block is, 0 deep to 1 clear: dark low in the crown, light on top, patches a few blocks wide, a little grain
 public static class LeafShade
 {
-    public static float At(int x, int y, int z)
+    // up goes from the top of the trunk to the top of the tree, aside is how far out, both 0 to 1
+    public static float At(int x, int y, int z, float up = 0.5f, float aside = 0.5f)
     {
         float patch = 0.65f * Smooth(x / 7f, y / 5f, z / 7f, 1) + 0.35f * Smooth(x / 3f, y / 2.5f, z / 3f, 2);
-        return Math.Clamp(0.5f + 0.9f * (patch - 0.5f) + 0.1f * (Cell.Noise(0, x, y, z, 3) - 0.5f), 0, 1);
+        return Math.Clamp(0.16f + 0.5f * up + 0.16f * aside + 0.9f * (patch - 0.5f) + 0.1f * (Cell.Noise(0, x, y, z, 3) - 0.5f), 0, 1);
     }
 
     static float Smooth(float x, float y, float z, int salt)

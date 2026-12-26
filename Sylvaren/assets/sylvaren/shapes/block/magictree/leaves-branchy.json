@@ -1,0 +1,88 @@
+{
+    "textureWidth": 32,
+    "textureHeight": 32,
+    "textureSizes": {
+        "smallleaves": [16,16],
+        "largeleaves": [32,32],
+        "branch": [16,16]
+    },
+    "textures": {
+        "largeleaves": "sylvaren:block/magictree/leaves/large1",
+        "smallleaves": "sylvaren:block/magictree/leaves/small1",
+        "branch": "sylvaren:block/magictree/leaves/branch"
+    },
+    "elements": [
+        {
+            "name": "Cube1",
+            "from": [ 0.0, 0.0, 0.0 ],
+            "to": [ 16.0, 16.0, 16.0 ],
+            "shade": false,
+            "gradientShade": true,
+            "renderPass": 1,
+            "faces": {
+                "north": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+                "east": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+                "south": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+                "west": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+                "up": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] },
+                "down": { "texture": "#smallleaves", "uv": [ 0.0, 0.0, 16.0, 16.0 ] }
+            },
+            "children": [
+                {
+                    "name": "BranchN",
+                    "climateColorMap": "none",
+                    "from": [ -4.0, -3.0, 8.0 ],
+                    "to": [ 20.0, 17.0, 8.0 ],
+                    "rotationOrigin": [ 8.0, 7.0, 8.0 ],
+                    "rotationX": 0.7,
+                    "rotationY": 45.0,
+                    "rotationZ": -0.54,
+                    "faces": {
+                        "north": { "texture": "#branch", "uv": [ 0.0, 0.0, 16.0, 16.0 ], "autoUv": false }
+                    }
+                },
+                {
+                    "name": "BranchS",
+                    "climateColorMap": "none",
+                    "from": [ -4.0, -3.0, 8.0 ],
+                    "to": [ 20.0, 17.0, 8.0 ],
+                    "rotationOrigin": [ 8.0, 5.0, 8.0 ],
+                    "rotationX": 0.51,
+                    "rotationY": -45.0,
+                    "rotationZ": -0.43,
+                    "faces": {
+                        "north": { "texture": "#branch", "uv": [ 0.0, 0.0, 16.0, 16.0 ], "autoUv": false }
+                    }
+                },
+                {
+                    "name": "Cube6",
+                    "from": [ -8.0, -8.0, 8.0 ],
+                    "to": [ 24.0, 24.0, 8.0 ],
+                    "shade": false,
+                    "gradientShade": true,
+                    "rotationOrigin": [ 8.0, 8.0, 8.0 ],
+                    "rotationX": 0.57,
+                    "rotationY": -67.5,
+                    "rotationZ": -0.32,
+                    "faces": {
+                        "south": { "texture": "#largeleaves", "uv": [ 0.0, 0.0, 32.0, 32.0 ] }
+                    }
+                },
+                {
+                    "name": "Cube7",
+                    "from": [ -8.0, -8.0, 8.0 ],
+                    "to": [ 24.0, 24.0, 8.0 ],
+                    "shade": false,
+                    "gradientShade": true,
+                    "rotationOrigin": [ 8.0, 8.0, 8.0 ],
+                    "rotationX": 0.21,
+                    "rotationY": 22.5,
+                    "rotationZ": -0.63,
+                    "faces": {
+                        "south": { "texture": "#largeleaves", "uv": [ 0.0, 0.0, 32.0, 32.0 ] }
+                    }
+                }
+            ]
+        }
+    ]
+}

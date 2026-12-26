@@ -1,0 +1,75 @@
+{
+    code: "magicleaves",
+    class: "BlockWithLeavesMotion",
+    behaviors: [{ name: "RainDrip" }],
+    variantgroups: [
+        { code: "type", states: ["plain", "branchy", "lit"] },
+        { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] }
+    ],
+    creativeinventory: { "general": ["*"], "flora": ["*"] },
+    attributes: {
+        treeFellingGroupCode: "1magictree",
+        treeFellingGroupSpreadIndex: 0
+    },
+    shape: {
+        base: "game:block/plant/leaves/normal",
+        rotateY: 10,
+        alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+    },
+    lod0ShapeByType: {
+        "*-branchy-*": {
+            base: "block/magictree/leaves-branchy",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*": {
+            base: "game:block/plant/leaves/normal-lod0",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        }
+    },
+    shapeInventoryByType: {
+        "*-branchy-*": { base: "block/magictree/leaves-branchy" },
+        "*": { base: "game:block/plant/leaves/normal-lod0" }
+    },
+    textures: {
+        largeleaves: { base: "block/magictree/leaves/large*" },
+        smallleaves: { base: "block/magictree/leaves/small*" },
+        branch: { base: "block/magictree/leaves/branch" }
+    },
+    climateColorMap: "sylvaren-{color}",
+    renderpass: "OpaqueNoCull",
+    faceCullMode: "CollapseMaterial",
+    vertexFlags: { zOffset: 4, windMode: "Leaves", glowLevel: 145 },
+    lightHsvByType: {
+        "*-lit-blood": [1, 2, 14],
+        "*-lit-bone": [7, 1, 14],
+        "*-lit-night": [50, 1, 14],
+        "*-lit-bramble": [60, 2, 14],
+        "*-lit-yew": [24, 1, 14],
+        "*-lit-cherry": [61, 2, 14]
+    },
+    lightAbsorption: 1,
+    sideopaque: { all: false },
+    sidesolid: { all: false },
+    sideao: { all: true },
+    emitSideAo: { all: false },
+    collisionbox: null,
+    snowCoverage: true,
+    blockmaterial: "Leaves",
+    replaceable: 4000,
+    resistance: 0.5,
+    materialDensity: 300,
+    combustibleProps: { burnTemperature: 600, burnDuration: 10 },
+    dropsByType: {
+        "*-branchy-*": [{ type: "item", code: "game:stick", quantity: { avg: 0.8, var: 0 } }],
+        "*": [{ type: "item", code: "game:stick", quantity: { avg: 0.02, var: 0 } }]
+    },
+    sounds: {
+        break: "game:block/plant",
+        place: "game:block/plant",
+        hit: "game:block/plant",
+        walk: "game:walk/grass",
+        inside: "game:walk/inside/leafy/bushrustle*"
+    }
+}

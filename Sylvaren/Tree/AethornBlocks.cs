@@ -9,8 +9,6 @@ namespace Sylvaren.Tree;
 // the blocks one colour of aethorn is made of
 sealed class AethornBlocks
 {
-    static readonly string[] sizes = ["small", "quad", "nine"];
-
     readonly IWorldAccessor world;
     readonly string color;
     readonly int[] trunk;
@@ -40,7 +38,7 @@ sealed class AethornBlocks
     public int Trunk(IReadOnlySet<(int X, int Y, int Z)> logs, (int X, int Y, int Z) at) =>
         trunk[BlockFacing.ALLFACES.Where(face => logs.Contains(Cell.Beside(at, (face.Normali.X, face.Normali.Y, face.Normali.Z)))).Sum(face => face.Flag)];
 
-    public int Heart(HeartPlace place) => Id($"aethornheart-{color}-{sizes[place.Width - 1]}-{BlockFacing.FromNormal(new Vec3i(place.Side.X, place.Side.Y, place.Side.Z)).Code}");
+    public int Heart(HeartPlace place) => Id($"aethornheart-{color}-{BlockHeart.Sizes[place.Width - 1]}-{BlockFacing.FromNormal(new Vec3i(place.Side.X, place.Side.Y, place.Side.Z)).Code}");
 
     int Id(string code) => world.GetBlock(new AssetLocation("sylvaren", code))!.Id;
 }

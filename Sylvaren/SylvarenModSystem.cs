@@ -34,6 +34,8 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockEntityClass("sylvaren.ChalkMold", typeof(BlockEntityChalkMold));
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
+        api.RegisterBlockClass("sylvaren.Heart", typeof(Tree.BlockHeart));
+        api.RegisterBlockEntityClass("sylvaren.Heart", typeof(Tree.BlockEntityHeart));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));

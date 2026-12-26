@@ -1,5 +1,7 @@
 {
     code: "aethornheart",
+    class: "sylvaren.Heart",
+    entityClass: "sylvaren.Heart",
     variantgroups: [
         { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
         { code: "size", states: ["small", "quad", "nine"] },

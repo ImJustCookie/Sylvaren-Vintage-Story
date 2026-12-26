@@ -1,5 +1,6 @@
 {
     code: "aethornheartpart",
+    class: "sylvaren.Heart",
     attributes: {
         handbook: { exclude: true },
         treeFellingGroupCode: "aethorn",

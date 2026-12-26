@@ -22,7 +22,7 @@ static class Planting
         TyronThreadPool.QueueTask(() =>
         {
             var work = InOrder(blocks, seed, height);
-            api.Event.EnqueueMainThreadTask(() => Place(api, foot, work), "sylvaren-plant");
+            api.Event.EnqueueMainThreadTask(() => Place(api, seed, height, foot, work), "sylvaren-plant");
         }, "sylvaren-plant");
     }
 
@@ -41,7 +41,7 @@ static class Planting
 
     static double Far((int X, int Y, int Z) at) => Math.Sqrt(at.X * at.X + at.Y * at.Y + at.Z * at.Z);
 
-    static void Place(ICoreServerAPI api, BlockPos foot, Queue<((int X, int Y, int Z) At, int Block)> work)
+    static void Place(ICoreServerAPI api, int seed, int height, BlockPos foot, Queue<((int X, int Y, int Z) At, int Block)> work)
     {
         long ticking = 0;
         ticking = api.Event.RegisterGameTickListener(_ =>
@@ -54,6 +54,7 @@ static class Planting
                 if (!GivesWay(world.GetBlock(at))) continue;
                 // in bulk, its light never reaches the players
                 (api.World.GetBlock(next.Block).LightHsv[2] > 0 ? world : bulk).SetBlock(next.Block, at);
+                if (world.GetBlockEntity(at) is BlockEntityHeart heart) heart.Begin(seed, height, foot);
             }
             bulk.Commit();
             if (work.Count == 0) api.Event.UnregisterGameTickListener(ticking);

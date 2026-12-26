@@ -11,7 +11,15 @@
         handbook: { exclude: true },
         treeFellingGroupCode: "aethorn",
         treeFellingGroupSpreadIndex: 4,
-        treeFellingCanChop: false
+        treeFellingCanChop: false,
+        tints: {
+            blood: [0.80, 0.18, 0.20],
+            bone: [0.94, 0.92, 0.86],
+            night: [0.52, 0.38, 0.62],
+            bramble: [0.72, 0.30, 0.46],
+            yew: [0.32, 0.56, 0.44],
+            cherry: [0.94, 0.68, 0.74]
+        }
     },
     shapeByType: {
         "*-north": { base: "block/aethorn/heart-{size}" },

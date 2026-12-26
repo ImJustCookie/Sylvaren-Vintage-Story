@@ -15,6 +15,12 @@ public class BlockEntityHeart : BlockEntity
 
     public BlockPos? Foot { get; private set; }
 
+    public BlockFacing Side { get; private set; } = BlockFacing.NORTH;
+
+    public int Width { get; private set; } = 1;
+
+    public float[] Tint { get; private set; } = [1, 1, 1];
+
     public IEnumerable<BlockPos> Blocks => ((BlockHeart)Block).PlaceAt((0, 0, 0)).Blocks.Select(part => Pos.AddCopy(part.X, part.Y, part.Z));
 
     // the heart any of its blocks belongs to
@@ -26,6 +32,30 @@ public class BlockEntityHeart : BlockEntity
                     if (world.BlockAccessor.GetBlockEntity(pos.AddCopy(x, y, z)) is BlockEntityHeart heart && heart.Blocks.Contains(pos)) return heart;
         return null;
     }
+
+    public override void Initialize(ICoreAPI api)
+    {
+        base.Initialize(api);
+        if (api.Side != EnumAppSide.Client) return;
+        Side = BlockFacing.FromCode(Block.Variant["side"]);
+        Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
+        Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
+        Renderer?.Add(this);
+    }
+
+    public override void OnBlockUnloaded()
+    {
+        base.OnBlockUnloaded();
+        Renderer?.Remove(this);
+    }
+
+    public override void OnBlockRemoved()
+    {
+        base.OnBlockRemoved();
+        Renderer?.Remove(this);
+    }
+
+    HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
 
     public void Begin(int seed, int height, BlockPos foot)
     {

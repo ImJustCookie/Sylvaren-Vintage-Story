@@ -60,6 +60,33 @@ public static class SpellBook
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 
+    // an update may have dropped a rune or changed a spell since this player last came
+    public static void Refresh(IServerPlayer player, WorldScript script)
+    {
+        if (Of(player.Entity) is not { } book) return;
+        bool changed = false;
+        foreach (var code in Known(book).ToList())
+        {
+            bool exists = Rune.All.Any(rune => rune.Code == code);
+            if (exists && FigureOf(book, code) == script.FigureOf(code)) continue;
+            changed = true;
+            if (exists) WriteFigure(book, code, script);
+            else
+            {
+                book.GetTreeAttribute("runes").RemoveAttribute(code);
+                book.GetTreeAttribute("runenotes")?.RemoveAttribute(code);
+            }
+        }
+        if (book.GetTreeAttribute("solved") is { } solved)
+            foreach (var code in solved.Select(spell => spell.Key).ToList())
+            {
+                if (Spell.All.FirstOrDefault(spell => spell.Code == code)?.IsSolvedBy(Solved(book, code)) == true) continue;
+                changed = true;
+                solved.RemoveAttribute(code);
+            }
+        if (changed) player.Entity.WatchedAttributes.MarkPathDirty(Key);
+    }
+
     static void WriteFigure(ITreeAttribute book, string code, WorldScript script)
     {
         var figure = script.FigureOf(code);

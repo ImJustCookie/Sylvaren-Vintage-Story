@@ -92,11 +92,11 @@ public static class EditCircle
             return 0;
         }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
-        if (!circle.IsBlank || circle.Spell != null || mod.Edition is not { } edition || mod.Picks is not { } picks || mod.Script is not { } script) return null;
+        if (!circle.IsBlank || circle.Spell != null || mod.World is not { } world || mod.Script is not { } script) return null;
         if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
-        if (!edition.Patterns.TryGetValue(choice.Code, out var patterns) || !picks.Patterns.TryGetValue(choice.Code, out int pick)) return null;
+        if (!world.Spells.TryGetValue(choice.Code, out var saved)) return null;
         var at = player.Entity.Pos;
-        circle.Choose(choice.Code, patterns[pick].Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
+        circle.Choose(choice.Code, saved.Pattern.Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
         foreach (var anchor in circle.Anchors) circle.Write(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]), anchor.Turn, 0, ink);
         return 0;
     }

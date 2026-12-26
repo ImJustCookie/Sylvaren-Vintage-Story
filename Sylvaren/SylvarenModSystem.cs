@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
@@ -13,13 +12,11 @@ namespace Sylvaren;
 public class SylvarenModSystem : ModSystem
 {
     public const string Channel = "sylvaren";
-    const string PicksKey = "sylvaren:spellpicks";
+    const string SaveKey = "sylvaren:world";
 
     public WorldScript? Script { get; private set; }
 
-    public Edition? Edition { get; private set; }
-
-    public SpellPicks? Picks { get; private set; }
+    public WorldSave? World { get; private set; }
 
     HarmonyLib.Harmony? harmony;
 
@@ -62,6 +59,10 @@ public class SylvarenModSystem : ModSystem
             SylvarenConfig.Load(api);
             LoadSpells(api);
         };
+        api.Event.PlayerNowPlaying += player =>
+        {
+            if (Script is { } script) Book.SpellBook.Refresh(player, script);
+        };
         var focus = new Focus(api);
         var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         var visions = new Meditation.Visions(api, focus, channel);
@@ -74,11 +75,10 @@ public class SylvarenModSystem : ModSystem
     void LoadSpells(ICoreServerAPI api)
     {
         var editions = Edition.Parse(api.Assets.Get(new AssetLocation("sylvaren", "config/editions.json")).ToText());
-        var saved = api.WorldManager.SaveGame.GetData(PicksKey) is { } bytes ? JsonSerializer.Deserialize<SpellPicks>(bytes) : null;
-        Picks = SpellPicks.For(api.World.Seed, editions, saved);
-        api.WorldManager.SaveGame.StoreData(PicksKey, JsonSerializer.SerializeToUtf8Bytes(Picks));
-        Edition = editions[Picks.Edition];
-        Script = new WorldScript(api.World.Seed, Edition.Exits);
+        var saved = api.WorldManager.SaveGame.GetData(SaveKey) is { } bytes ? WorldSave.Read(bytes) : null;
+        World = WorldSave.For(api.World.Seed, editions, saved);
+        api.WorldManager.SaveGame.StoreData(SaveKey, World.Write());
+        Script = new WorldScript(api.World.Seed, editions[World.Edition].Exits, World.Figures);
     }
 
     public override void Dispose() => harmony?.UnpatchAll(Mod.Info.ModID);

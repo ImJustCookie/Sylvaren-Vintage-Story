@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using SkiaSharp;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -17,11 +16,11 @@ public class LeafTint : ModSystem, IRenderer
 {
     const int Moments = 32, Shades = 8;
 
-    // pixels of one beat in a made tint, which holds two so that it can slide
-    const int Turn = 48;
-
     // a distance has to fit in a byte
     const int StepsPerBlock = 3;
+
+    // degrees where the frost is whole, it starts at 0
+    const float WhiteAt = -6;
 
     const string Folder = "textures/block/aethorn/tint/";
 
@@ -35,6 +34,7 @@ public class LeafTint : ModSystem, IRenderer
     Harmony? harmony;
     ColorMap[] maps = [];
     int moment;
+    float cold, frost;
 
     public double RenderOrder => 0;
     public int RenderRange => 0;
@@ -44,19 +44,7 @@ public class LeafTint : ModSystem, IRenderer
     public override void AssetsLoaded(ICoreAPI api)
     {
         foreach (var tint in api.Assets.GetLocations(Folder, "sylvaren"))
-            MadePicture.Add(api.Assets, new("sylvaren", $"{Folder}beat/{tint.GetName()}"), tint, Beating);
-    }
-
-    // a tint goes from tired to bright, a made one follows the beat
-    static SKBitmap Beating(SKBitmap tint)
-    {
-        var made = new SKBitmap(2 * Turn, tint.Height);
-        for (int x = 0; x < made.Width; x++)
-        {
-            int from = (int)MathF.Round(Beat.At(-x / (float)Turn) * (tint.Width - 1));
-            for (int y = 0; y < made.Height; y++) made.SetPixel(x, y, tint.GetPixel(from, y));
-        }
-        return made;
+            MadePicture.Add(api.Assets, new("sylvaren", $"{Folder}beat/{tint.GetName()}"), tint, LivingTint.Make);
     }
 
     public override void StartClientSide(ICoreClientAPI api)
@@ -132,19 +120,26 @@ public class LeafTint : ModSystem, IRenderer
         vars.ColorMapData = new ColorMapData(was.SeasonMapIndex, was.ClimateMapIndex, steps, (int)(255 * LeafShade.At(vars.posX, vars.posY, vars.posZ, up, aside)), false);
     }
 
-    void Season(float dt) => moment = Math.Min((int)(api.World.Calendar.GetSeasonRel(api.World.Player.Entity.Pos.AsBlockPos) * Moments), Moments - 1);
+    void Season(float dt)
+    {
+        var here = api.World.Player.Entity.Pos.AsBlockPos;
+        moment = Math.Min((int)(api.World.Calendar.GetSeasonRel(here) * Moments), Moments - 1);
+        cold = Math.Clamp((api.World.BlockAccessor.GetClimateAt(here, EnumGetClimateMode.NowValues)?.Temperature ?? 0) / WhiteAt, 0, 1);
+    }
 
     // a tint has 32 moments of the year from top to bottom, 8 shades in each
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         float turn = 1 - api.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds / Beat.Seconds;
+        frost += (cold - frost) * Math.Min(1, deltaTime / 2);
+        int veil = (int)MathF.Round(frost * (LivingTint.Frosts - 1));
         var rects = api.Render.ShaderUniforms.ColorMapRects4;
         foreach (var map in maps)
         {
             var spot = api.BlockTextureAtlas.Positions[map.BlockAtlasTextureSubId];
-            float wide = (spot.x2 - spot.x1) / 2, row = (spot.y2 - spot.y1) / (Moments * Shades);
+            float wide = (spot.x2 - spot.x1) / LivingTint.Frosts / 2, row = (spot.y2 - spot.y1) / (Moments * Shades);
             int at = (map.RectIndex & 63) * 4;
-            rects[at] = spot.x1 + wide * turn;
+            rects[at] = spot.x1 + wide * (2 * veil + turn);
             rects[at + 1] = spot.y1 + row * (moment * Shades + 0.5f);
             rects[at + 2] = wide * 255 / StepsPerBlock / Beat.Reach;
             rects[at + 3] = row * (Shades - 1);

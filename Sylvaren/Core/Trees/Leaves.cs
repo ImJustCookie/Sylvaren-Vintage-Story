@@ -113,18 +113,5 @@ public sealed class Leaves
         if (!Taken(block)) blocks.Add(block);
     }
 
-    // the same for the same tree and block, 0 to 1
-    float Noise(int x, int y, int z, int salt)
-    {
-        unchecked
-        {
-            uint h = (uint)(wood.Seed * 73856093 ^ x * 19349663 ^ y * 83492791 ^ z * 1640531527 ^ salt * 961748941);
-            h ^= h >> 15;
-            h *= 2246822519;
-            h ^= h >> 13;
-            h *= 3266489917;
-            h ^= h >> 16;
-            return h / (float)uint.MaxValue;
-        }
-    }
+    float Noise(int x, int y, int z, int salt) => Cell.Noise(wood.Seed, x, y, z, salt);
 }

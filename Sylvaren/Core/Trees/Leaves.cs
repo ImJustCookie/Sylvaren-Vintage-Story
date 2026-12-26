@@ -10,8 +10,6 @@ public sealed class Leaves
     // nobody sees deeper into the crown
     const float Thickness = 2.6f;
 
-    static readonly (int X, int Y, int Z)[] sides = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
-
     readonly Wood wood;
     readonly HashSet<(int X, int Y, int Z)> blocks = [];
 
@@ -31,8 +29,8 @@ public sealed class Leaves
     void AlongTwigs()
     {
         foreach (var twig in wood.Twigs)
-            for (int i = 0; i < sides.Length; i++)
-                if (Noise(twig.X, twig.Y, twig.Z, 10 + i) < 0.28f) blocks.Add(Beside(twig, sides[i]));
+            for (int i = 0; i < Cell.Sides.Count; i++)
+                if (Noise(twig.X, twig.Y, twig.Z, 10 + i) < 0.28f) blocks.Add(Cell.Beside(twig, Cell.Sides[i]));
     }
 
     void Tufts()
@@ -45,11 +43,11 @@ public sealed class Leaves
     // round, flat, and open below so the wood shows
     void Tuft(Dictionary<(int X, int Y, int Z), float> depths, Vector3 tip, float radius)
     {
-        var (tx, ty, tz) = Block(tip);
+        var (tx, ty, tz) = Cell.Of(tip);
         float r = radius * (0.85f + 0.3f * Noise(tx, ty, tz, 3)), up = r * 0.75f, down = r * 0.45f;
         var middle = tip + Vector3.UnitY * 0.25f * r;
-        var low = Block(middle - new Vector3(r + 1, down + 1, r + 1));
-        var high = Block(middle + new Vector3(r + 1, up + 1, r + 1));
+        var low = Cell.Of(middle - new Vector3(r + 1, down + 1, r + 1));
+        var high = Cell.Of(middle + new Vector3(r + 1, up + 1, r + 1));
         for (int x = low.X; x <= high.X; x++)
             for (int y = low.Y; y <= high.Y; y++)
                 for (int z = low.Z; z <= high.Z; z++)
@@ -71,7 +69,7 @@ public sealed class Leaves
         float rim = wood.Tips.Max(tip => Out(tip.At));
         foreach (var (at, grown) in wood.Tips)
         {
-            var (x, y, z) = Block(at);
+            var (x, y, z) = Cell.Of(at);
             float edge = Out(at) / rim;
             if (grown > 0.4f && Noise(x, y, z, 20) < 0.1f + 0.6f * edge * edge) HangFrom(at, edge);
         }
@@ -79,8 +77,8 @@ public sealed class Leaves
 
     void HangFrom(Vector3 tip, float edge)
     {
-        var (tx, ty, tz) = Block(tip);
-        var (x, y, z) = Block(tip + wood.Tuft * new Vector3(Noise(tx, 0, 0, 21) - 0.5f, 0, Noise(0, 0, tz, 22) - 0.5f));
+        var (tx, ty, tz) = Cell.Of(tip);
+        var (x, y, z) = Cell.Of(tip + wood.Tuft * new Vector3(Noise(tx, 0, 0, 21) - 0.5f, 0, Noise(0, 0, tz, 22) - 0.5f));
         while (y > tip.Y - 5 && Taken((x, y, z))) y--;
         if (!Taken((x, y + 1, z))) return;
 
@@ -90,9 +88,9 @@ public sealed class Leaves
             Add((x, y - down, z));
             // wide at the top, one leaf at the end
             if (down > length * 0.45f) continue;
-            foreach (var side in sides.Where(side => side.Y == 0))
+            foreach (var side in Cell.Sides.Where(side => side.Y == 0))
             {
-                var leaf = Beside((x, y - down, z), side);
+                var leaf = Cell.Beside((x, y - down, z), side);
                 if (Noise(leaf.X, y, leaf.Z, 24) < 0.75f && Taken((leaf.X, leaf.Y + 1, leaf.Z))) Add(leaf);
             }
         }
@@ -103,8 +101,8 @@ public sealed class Leaves
         var held = new HashSet<(int X, int Y, int Z)>();
         var next = new Queue<(int X, int Y, int Z)>(wood.Logs.Concat(wood.Twigs));
         while (next.TryDequeue(out var block))
-            foreach (var side in sides)
-                if (Beside(block, side) is var leaf && blocks.Contains(leaf) && held.Add(leaf)) next.Enqueue(leaf);
+            foreach (var near in Cell.Around(block))
+                if (blocks.Contains(near) && held.Add(near)) next.Enqueue(near);
         blocks.IntersectWith(held);
     }
 
@@ -129,8 +127,4 @@ public sealed class Leaves
             return h / (float)uint.MaxValue;
         }
     }
-
-    static (int X, int Y, int Z) Beside((int X, int Y, int Z) block, (int X, int Y, int Z) side) => (block.X + side.X, block.Y + side.Y, block.Z + side.Z);
-
-    static (int X, int Y, int Z) Block(Vector3 at) => ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y), (int)MathF.Floor(at.Z));
 }

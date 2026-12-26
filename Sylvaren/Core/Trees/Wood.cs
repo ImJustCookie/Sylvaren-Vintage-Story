@@ -124,7 +124,7 @@ public sealed class Wood
 
     void Ball(Vector3 middle, float radius)
     {
-        var (low, high) = (Block(middle - new Vector3(radius)), Block(middle + new Vector3(radius)));
+        var (low, high) = (Cell.Of(middle - new Vector3(radius)), Cell.Of(middle + new Vector3(radius)));
         for (int x = low.X; x <= high.X; x++)
             for (int y = low.Y; y <= high.Y; y++)
                 for (int z = low.Z; z <= high.Z; z++)
@@ -135,16 +135,14 @@ public sealed class Wood
     static IEnumerable<(int X, int Y, int Z)> Line(Vector3 a, Vector3 b)
     {
         int steps = Math.Max(1, (int)(Vector3.Distance(a, b) * 8));
-        var last = Block(a);
+        var last = Cell.Of(a);
         yield return last;
         for (int s = 1; s <= steps; s++)
         {
-            var next = Block(Vector3.Lerp(a, b, s / (float)steps));
+            var next = Cell.Of(Vector3.Lerp(a, b, s / (float)steps));
             if (next.X != last.X) yield return last = (next.X, last.Y, last.Z);
             if (next.Z != last.Z) yield return last = (last.X, last.Y, next.Z);
             if (next.Y != last.Y) yield return last = next;
         }
     }
-
-    static (int X, int Y, int Z) Block(Vector3 at) => ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y), (int)MathF.Floor(at.Z));
 }

@@ -127,9 +127,14 @@ public static class SylvarenCommands
     static TextCommandResult Wild(ICoreServerAPI api, TextCommandCallingArgs args)
     {
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
-        if (api.ModLoader.GetModSystem<WildTrees>().Nearest(player.Entity.Pos.AsBlockPos) is not { } nearest) return Error(args, "wild-none");
-        var spawn = api.World.DefaultSpawnPosition;
-        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:wild-nearest", nearest.X - (int)spawn.X, nearest.Z - (int)spawn.Z));
+        string lang = args.LanguageCode;
+        api.ModLoader.GetModSystem<WildTrees>().FindNearest(player.Entity.Pos.AsBlockPos, found =>
+        {
+            var spawn = api.World.DefaultSpawnPosition;
+            string text = found is { } at ? Lang.GetL(lang, "sylvaren:wild-nearest", at.X - (int)spawn.X, at.Z - (int)spawn.Z) : Lang.GetL(lang, "sylvaren:wild-none");
+            player.SendMessage(GlobalConstants.GeneralChatGroup, text, EnumChatType.CommandSuccess);
+        });
+        return TextCommandResult.Success(Lang.GetL(lang, "sylvaren:wild-looking"));
     }
 
     static TextCommandResult Tell(ICoreServerAPI api, TextCommandCallingArgs args, int months)

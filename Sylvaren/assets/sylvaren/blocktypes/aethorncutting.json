@@ -3,7 +3,7 @@
     class: "BlockPlant",
     entityClass: "sylvaren.Cutting",
     variantgroups: [
-        { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
+        { code: "color", states: ["blood", "bone", "night", "oak", "yew", "birch", "silver"] },
         { code: "cover", states: ["free", "snow"] }
     ],
     creativeinventory: { "general": ["*-free"], "flora": ["*-free"] },
@@ -24,9 +24,10 @@
         "*-blood-*": [1, 2, 5],
         "*-bone-*": [7, 1, 5],
         "*-night-*": [50, 1, 5],
-        "*-bramble-*": [60, 2, 5],
-        "*-yew-*": [24, 1, 5],
-        "*-cherry-*": [61, 2, 5]
+        "*-oak-*": [20, 1, 5],
+        "*-yew-*": [20, 1, 5],
+        "*-birch-*": [7, 2, 5],
+        "*-silver-*": [42, 1, 5]
     },
     lightAbsorption: 0,
     sideopaque: { all: false },

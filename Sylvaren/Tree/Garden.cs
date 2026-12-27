@@ -68,7 +68,7 @@ static class Garden
 
     static bool IsNear(BlockPos foot, int reach, int x, int z) => (x - foot.X) * (x - foot.X) + (z - foot.Z) * (z - foot.Z) <= reach * reach;
 
-    static (Life, string)? LifeOf(Block block)
+    public static (Life, string)? LifeOf(Block block)
     {
         if (block.Code.Domain == "sylvaren") return null;
         string first = block.FirstCodePart(), second = block.FirstCodePart(1) ?? first;

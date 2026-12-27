@@ -3,7 +3,7 @@
     class: "sylvaren.Heart",
     entityClass: "sylvaren.Heart",
     variantgroups: [
-        { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
+        { code: "color", states: ["blood", "bone", "night", "oak", "yew", "birch", "silver"] },
         { code: "size", states: ["small", "quad", "nine", "sixteen"] },
         { code: "side", states: ["north", "west", "south", "east"] }
     ],
@@ -16,9 +16,10 @@
             blood: [0.80, 0.18, 0.20],
             bone: [0.94, 0.92, 0.86],
             night: [0.52, 0.38, 0.62],
-            bramble: [0.72, 0.30, 0.46],
-            yew: [0.32, 0.56, 0.44],
-            cherry: [0.94, 0.68, 0.74]
+            oak: [0.50, 0.66, 0.30],
+            yew: [0.44, 0.56, 0.28],
+            birch: [0.88, 0.66, 0.28],
+            silver: [0.76, 0.82, 0.92]
         }
     },
     shapeByType: {
@@ -36,9 +37,10 @@
         "*-blood-*": [1, 2, 11],
         "*-bone-*": [7, 1, 11],
         "*-night-*": [50, 1, 11],
-        "*-bramble-*": [60, 2, 11],
-        "*-yew-*": [24, 1, 11],
-        "*-cherry-*": [61, 2, 11]
+        "*-oak-*": [20, 1, 11],
+        "*-yew-*": [20, 1, 11],
+        "*-birch-*": [7, 2, 11],
+        "*-silver-*": [42, 1, 11]
     },
     lightAbsorption: 0,
     blockmaterial: "Wood",

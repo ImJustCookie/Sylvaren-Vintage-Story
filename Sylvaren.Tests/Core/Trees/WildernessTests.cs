@@ -25,13 +25,25 @@ public class WildernessTests
 
     [Theory]
     [InlineData(12, 0.6f, 1, true, true)]
-    [InlineData(-3, 0.6f, 1, true, false)]
-    [InlineData(28, 0.6f, 1, true, false)]
-    [InlineData(12, 0.1f, 1, true, false)]
-    [InlineData(12, 0.6f, 9, true, false)]
+    [InlineData(-40, 0.6f, 1, true, false)]
+    [InlineData(45, 0.6f, 1, true, false)]
+    [InlineData(10, 0.1f, 1, true, false)]
+    [InlineData(12, 0.6f, 7, true, false)]
+    [InlineData(-16, 0.6f, 7, true, true)]
     [InlineData(12, 0.6f, 1, false, false)]
-    public void OnlyMildLandSuitsIt(float temperature, float rain, int slope, bool isFertile, bool suits) =>
-        Assert.Equal(suits, Wilderness.Suits(temperature, rain, slope, isFertile));
+    public void NotEveryLandSuitsIt(float temperature, float rain, int slope, bool isGround, bool suits) =>
+        Assert.Equal(suits, Wilderness.Suits(temperature, rain, slope, isGround));
+
+    [Theory]
+    [InlineData(26, 0.1f, "bone")]
+    [InlineData(20, 0.3f, "blood")]
+    [InlineData(12, 0.5f, "oak")]
+    [InlineData(12, 0.8f, "birch")]
+    [InlineData(2, 0.5f, "yew")]
+    [InlineData(-10, 0.5f, "yew")]
+    [InlineData(-16, 0.5f, "night")]
+    [InlineData(-22, 0.5f, "silver")]
+    public void EachLandHasItsColor(float temperature, float rain, string color) => Assert.Equal(color, Wilderness.ColorOf(temperature, rain));
 
     [Fact]
     public void NoneNearSpawnNorNearAnother()

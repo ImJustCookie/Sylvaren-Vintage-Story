@@ -24,7 +24,7 @@
         op: "add",
         path: "/0",
         side: "Client",
-        value: { code: "sylvaren-bramble", texture: { base: "sylvaren:block/aethorn/tint/beat/bramble" }, loadIntoBlockTextureAtlas: true },
+        value: { code: "sylvaren-oak", texture: { base: "sylvaren:block/aethorn/tint/beat/oak" }, loadIntoBlockTextureAtlas: true },
         file: "game:config/colormaps.json"
     },
     {
@@ -38,7 +38,14 @@
         op: "add",
         path: "/0",
         side: "Client",
-        value: { code: "sylvaren-cherry", texture: { base: "sylvaren:block/aethorn/tint/beat/cherry" }, loadIntoBlockTextureAtlas: true },
+        value: { code: "sylvaren-birch", texture: { base: "sylvaren:block/aethorn/tint/beat/birch" }, loadIntoBlockTextureAtlas: true },
+        file: "game:config/colormaps.json"
+    },
+    {
+        op: "add",
+        path: "/0",
+        side: "Client",
+        value: { code: "sylvaren-silver", texture: { base: "sylvaren:block/aethorn/tint/beat/silver" }, loadIntoBlockTextureAtlas: true },
         file: "game:config/colormaps.json"
     }
 ]

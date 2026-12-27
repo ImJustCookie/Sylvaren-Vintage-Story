@@ -11,15 +11,30 @@ public static class Wilderness
     public const int Apart = 2500, FromSpawn = 1250;
 
     // one chunk column in so many, where the land suits it
-    public const int OneIn = 100;
+    public const int OneIn = 40;
 
-    const float Cold = 4, Hot = 22, Dry = 0.35f;
-    const int Steep = 4;
+    // on average over the year; the snow stays under Snowy
+    const float Coldest = -30, Frozen = -19, Snowy = -14, Cold = 6, Warm = 14, Hottest = 40;
+    const float VeryDry = 0.17f, Dry = 0.35f, Wet = 0.6f;
+    const int Steep = 4, SteepInTheSnow = 8;
 
     static readonly (int Height, double Share)[] sizes = [(10, 0.08), (18, 0.24), (28, 0.36), (40, 0.24), (54, 0.065), (70, 0.015)];
 
-    public static bool Suits(float temperature, float rain, int slope, bool isFertile) =>
-        temperature is >= Cold and <= Hot && rain >= Dry && slope <= Steep && isFertile;
+    public static bool Suits(float temperature, float rain, int slope, bool isGround) =>
+        isGround && slope <= (temperature < Snowy ? SteepInTheSnow : Steep) && temperature is >= Coldest and <= Hottest && ColorOf(temperature, rain) != null;
+
+    // one for each land, null where none grows
+    public static string? ColorOf(float temperature, float rain) => (temperature, rain) switch
+    {
+        ( < Frozen, _) => "silver",
+        ( < Snowy, _) => "night",
+        ( < Cold, _) => "yew",
+        ( >= Warm, < VeryDry) => "bone",
+        ( >= Warm, < Dry) => "blood",
+        (_, < Dry) => null,
+        (_, < Wet) => "oak",
+        _ => "birch",
+    };
 
     public static bool IsFarEnough((int X, int Z) at, (int X, int Z) spawn, IEnumerable<(int X, int Z)> others) =>
         Distance(at, spawn) >= FromSpawn && others.All(other => Distance(at, other) >= Apart);

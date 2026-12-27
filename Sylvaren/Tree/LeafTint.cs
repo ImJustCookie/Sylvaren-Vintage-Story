@@ -22,6 +22,8 @@ public class LeafTint : ModSystem, IRenderer
     // degrees where the frost is whole, it starts at 0
     const float WhiteAt = -6;
 
+    const int NearTree = 70;
+
     const string Folder = "textures/block/aethorn/tint/";
 
     sealed record Tree(string Map, int X, int Y, int Z, float Tall);
@@ -30,6 +32,7 @@ public class LeafTint : ModSystem, IRenderer
     static volatile Tree[] trees = [];
 
     readonly Dictionary<BlockEntityHeart, Tree> followed = [];
+    readonly Dictionary<string, (int Moment, Vec3f Tint)> plain = [];
     ICoreClientAPI api = null!;
     Harmony? harmony;
     ColorMap[] maps = [];
@@ -79,6 +82,26 @@ public class LeafTint : ModSystem, IRenderer
         followed[heart] = tree;
         trees = [.. followed.Values];
         Redraw(foot, heart.Height);
+    }
+
+    public bool IsNearATree(Vec3d eye)
+    {
+        foreach (var tree in trees)
+            if (Math.Abs(eye.X - tree.X) < NearTree && Math.Abs(eye.Z - tree.Z) < NearTree) return true;
+        return false;
+    }
+
+    // the plain colour of its leaves in this season, null for any other block
+    public Vec3f? TintOf(Block block)
+    {
+        if (!Ours(block) || block.BlockMaterial != EnumBlockMaterial.Leaves) return null;
+        string color = block.Variant["color"];
+        if (plain.TryGetValue(color, out var known) && known.Moment == moment) return known.Tint;
+        using var picture = api.Assets.Get(new AssetLocation("sylvaren", $"{Folder}{color}.png")).ToBitmap(api);
+        var pixel = picture.GetPixel(picture.Width * 3 / 4, moment * Shades + Shades / 2);
+        var tint = new Vec3f(pixel.Red / 255f, pixel.Green / 255f, pixel.Blue / 255f);
+        plain[color] = (moment, tint);
+        return tint;
     }
 
     public void Leave(BlockEntityHeart heart)

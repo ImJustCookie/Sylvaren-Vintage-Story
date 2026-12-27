@@ -24,11 +24,12 @@ public class Aura
     {
         if (api is ICoreClientAPI capi)
         {
-            if (capi.World.Player?.Entity is { } me) Touch(me, dt);
+            if (capi.World.Player?.Entity is { SidedProperties: not null } me) Touch(me, dt);
             return;
         }
+        // someone still joining has no behaviors yet
         foreach (var player in api.World.AllOnlinePlayers)
-            if (player.Entity is { } entity) Touch(entity, dt);
+            if (player.Entity is { SidedProperties: not null } entity) Touch(entity, dt);
     }
 
     void Touch(EntityPlayer player, float dt)

@@ -74,6 +74,8 @@ public class LeafTint : ModSystem, IRenderer
         var fork = new Skeleton(heart.Seed).Fork * heart.Height;
         var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y);
         if (followed.TryGetValue(heart, out var was) && was == tree) return;
+        // a tree that grew has moved its heart
+        foreach (var before in followed.Keys.Where(other => other != heart && foot.Equals(other.Foot)).ToList()) followed.Remove(before);
         followed[heart] = tree;
         trees = [.. followed.Values];
         Redraw(foot, heart.Height);

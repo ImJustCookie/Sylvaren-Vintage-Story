@@ -24,7 +24,7 @@ public sealed class Room
     readonly Dictionary<(int X, int Y, int Z), Site> seen = [];
     readonly HashSet<(int X, int Y, int Z)> standing = [];
 
-    public Room(Wood wood, Leaves leaves, Func<(int X, int Y, int Z), Site> look)
+    public Room(Wood wood, Leaves leaves, (int X, int Y, int Z) facing, Func<(int X, int Y, int Z), Site> look)
     {
         this.look = look;
         if (HasRoomForWood((0, 0, 0))) standing.Add((0, 0, 0));
@@ -36,7 +36,7 @@ public sealed class Room
 
         Wood = new Wood(wood, standing);
         Leaves = new Leaves(leaves, standing);
-        Heart = HeartPlace.Find(Wood, Leaves).FirstOrDefault(IsInTheOpen);
+        Heart = HeartPlace.Facing(facing, Wood, Leaves).FirstOrDefault(IsInTheOpen);
         IsTight = Heart == null || IsTrunkBlocked(wood) || standing.Count < CrownLeft * (wood.Logs.Count + wood.Twigs.Count + leaves.Blocks.Count);
     }
 

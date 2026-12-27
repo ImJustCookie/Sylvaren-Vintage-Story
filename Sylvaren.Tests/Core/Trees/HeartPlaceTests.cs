@@ -42,4 +42,28 @@ public class HeartPlaceTests
 
     [Fact]
     public void TheSameTreeHasTheSamePlaces() => Assert.Equal(trees[5].Places, Grow(1, 70).Item4);
+
+    [Fact]
+    public void ItSeldomTurnsAsTheTreeGrows()
+    {
+        var turns = Enumerable.Range(1, 12).Select(seed =>
+        {
+            var tree = new Skeleton(seed);
+            var facing = HeartPlace.FacingOf(tree);
+            var sides = Growth.Heights.Select(height => new Wood(tree, height)).Select(wood => HeartPlace.Facing(facing, wood, new Leaves(wood)).First().Side).ToList();
+            return sides.Zip(sides.Skip(1)).Count(pair => pair.First != pair.Second);
+        }).ToList();
+        Assert.True(turns.Average() < 1);
+        Assert.True(turns.Count(turn => turn == 0) >= 8);
+    }
+
+    [Theory]
+    [InlineData(28, 2)]
+    [InlineData(54, 3)]
+    [InlineData(70, 4)]
+    public void ItIsStillBigEnough(int height, int width) => Assert.All(Enumerable.Range(3, 6), seed =>
+    {
+        var wood = new Wood(new Skeleton(seed), height);
+        Assert.True(HeartPlace.Facing(HeartPlace.FacingOf(new Skeleton(seed)), wood, new Leaves(wood)).First().Width >= width);
+    });
 }

@@ -13,7 +13,7 @@ readonly record struct Step((int X, int Y, int Z) At, int Was, int Block);
 sealed class Shape
 {
     // light has to be there before the leaves it falls on
-    const int LightAhead = 7;
+    const int LightAhead = 1;
 
     // the trunk up to a little above its heart changes at once
     const int AboveHeart = 3;
@@ -35,7 +35,7 @@ sealed class Shape
         if (from > 0) old = CellsOf(tree, from);
         var whole = new Wood(tree, height);
         if (isWild) through = whole.Logs;
-        var room = new Room(whole, new Leaves(whole), SiteAt);
+        var room = new Room(whole, new Leaves(whole), current?.Side ?? HeartPlace.FacingOf(tree), SiteAt);
         IsTight = current == null && room.IsTight;
         if (IsTight) return;
 

@@ -34,6 +34,8 @@ sealed class AethornBlocks
 
     public static bool Knows(IWorldAccessor world, string color) => world.GetBlock(new AssetLocation("sylvaren", $"aethornleaves-plain-{color}")) != null;
 
+    public bool Owns(Block block) => block.Id == HeartPart || trunk.Contains(block.Id) || block.Code?.Domain == "sylvaren" && block.FirstCodePart() is "aethornleaves" or "aethornheart" && block.Variant["color"] == color;
+
     // bare wood on the faces that touch more wood
     public int Trunk(IReadOnlySet<(int X, int Y, int Z)> logs, (int X, int Y, int Z) at) =>
         trunk[BlockFacing.ALLFACES.Where(face => logs.Contains(Cell.Beside(at, (face.Normali.X, face.Normali.Y, face.Normali.Z)))).Sum(face => face.Flag)];

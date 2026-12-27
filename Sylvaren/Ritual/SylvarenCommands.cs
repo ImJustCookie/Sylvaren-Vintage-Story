@@ -129,6 +129,7 @@ public static class SylvarenCommands
         string lang = args.LanguageCode, age = heart.Age.ToString("0.0"), pace = garden.Pace.ToString("0.00");
         int grown = Growth.HeightAt(heart.Age, garden.Richness, heart.Height);
         string next = Growth.After(heart.Height) is not { } after ? Lang.GetL(lang, "sylvaren:garden-giant")
+            : heart.IsTight ? Lang.GetL(lang, "sylvaren:garden-tight", after.Height)
             : grown > heart.Height ? Lang.GetL(lang, "sylvaren:garden-ready", grown)
             : Lang.GetL(lang, "sylvaren:garden-next", after.Height, after.Age, after.Richness);
         return TextCommandResult.Success(string.Join("\n",

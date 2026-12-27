@@ -12,9 +12,17 @@ namespace Sylvaren.Tree;
 // knows the tree it lives in
 public class BlockEntityHeart : BlockEntity
 {
-    const int WatchEvery = 30000;
+    const int WatchEvery = 30000, WorkEvery = 50, PerWork = 100, WaitForSomeone = 2000;
 
+    // a wounded tree gets back a fiftieth of itself a day
+    const int HealShare = 50, LeastHealed = 40;
+
+    // the size it is growing from, itself when it is being planted, 0 once whole
+    int from;
     double counted;
+    bool isShaping, isMoving;
+    Queue<Step>? work;
+    long working;
 
     public int Seed { get; private set; }
 
@@ -22,6 +30,9 @@ public class BlockEntityHeart : BlockEntity
 
     // in months of a fine garden
     public double Age { get; private set; }
+
+    // no room for its next size when it last tried
+    public bool IsTight { get; private set; }
 
     public BlockPos? Foot { get; private set; }
 
@@ -71,18 +82,29 @@ public class BlockEntityHeart : BlockEntity
         Renderer?.Remove(this);
         // once its leaves are gone
         if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
-        if (Api is ICoreServerAPI && Foot is { } foot) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, Height, Block.Variant["color"], foot);
+        if (isMoving || Api is not ICoreServerAPI || Foot is not { } foot) return;
+        foreach (int height in (int[])[Height, from])
+            if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
 
     LeafTint? Leaves => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<LeafTint>() : null;
 
-    public void Begin(int seed, int height, BlockPos foot)
+    internal void Begin(int seed, int height, BlockPos foot, IEnumerable<Step> rest)
     {
-        (Seed, Height, Foot) = (seed, height, foot.Copy());
+        (Seed, Height, Foot, from) = (seed, height, foot.Copy(), height);
         (Age, counted) = (Growth.AgeOf(height), Api.World.Calendar.TotalDays);
         MarkDirty();
+        Work(rest);
+    }
+
+    void GoOnFrom(BlockEntityHeart before, int height, IEnumerable<Step> rest)
+    {
+        (Seed, Height, Foot, from) = (before.Seed, height, before.Foot, before.Height);
+        (Age, counted) = (before.Age, before.counted);
+        MarkDirty();
+        Work(rest);
     }
 
     // its garden is counted once a day, its animals are watched in between
@@ -90,24 +112,90 @@ public class BlockEntityHeart : BlockEntity
     {
         if (Foot is not { } foot || !Land.IsLoaded(Api.World.BlockAccessor, foot, Grove.Reach(Height))) return;
         Garden.Watch(Api.World, foot, Height);
+        if (isShaping || work != null) return;
+        // stopped before it was whole
+        if (from > 0)
+        {
+            Find(Height, from == Height ? 0 : from, Place(foot), shape => Work(shape.Rest));
+            return;
+        }
         double days = Api.World.Calendar.TotalDays - counted;
         if (days is >= 0 and < 1) return;
         counted += days;
-        GetOlder(Math.Max(0, days) / Api.World.Calendar.DaysPerMonth, Garden.Around(Api.World, foot, Height));
+        Save();
+        Find(Height, 0, Place(foot), shape =>
+        {
+            int healed = Math.Max(LeastHealed, shape.Size / HealShare) * (int)Math.Clamp(days, 1, HealShare);
+            // a wounded tree does not get older
+            if (shape.Rest.Count <= healed) GetOlder(Math.Max(0, days) / Api.World.Calendar.DaysPerMonth, Garden.Around(Api.World, foot, Height));
+            if (!isShaping) Work(shape.Rest.Take(healed));
+        });
     }
 
     public void GetOlder(double months, Grove garden)
     {
         Age = Growth.Older(Age, months, garden.Pace, Height);
-        // saved, but nothing the players see has changed
-        Api.World.BlockAccessor.GetChunkAtBlockPos(Pos)?.MarkModified();
+        Save();
+        if (Growth.HeightAt(Age, garden.Richness, Height) > Height && Growth.After(Height) is { } next && from == 0 && !isShaping && work == null) Find(next.Height, Height, null, shape => Grow(next.Height, shape));
     }
+
+    void Grow(int height, Shape shape)
+    {
+        IsTight = shape.IsTight || !Planting.IsStillFree(Api.World, Foot!, shape);
+        if (IsTight) return;
+        if (Planting.IsSomeoneIn(Api.World, Foot!, shape))
+        {
+            isShaping = true;
+            RegisterDelayedCallback(_ =>
+            {
+                isShaping = false;
+                Grow(height, shape);
+            }, WaitForSomeone);
+            return;
+        }
+        isMoving = true;
+        Api.World.BlockAccessor.SetBlock(0, Pos);
+        Planting.SetTrunk(Api.World, Foot!, shape).GoOnFrom(this, height, shape.Rest);
+    }
+
+    void Find(int height, int before, HeartPlace? heart, System.Action<Shape> then)
+    {
+        isShaping = true;
+        Shape.Find(Api, new AethornBlocks(Api.World, Block.Variant["color"]), Foot!, Seed, height, before, heart, shape =>
+        {
+            isShaping = false;
+            // killed or unloaded meanwhile
+            if (Api.World.BlockAccessor.GetBlockEntity(Pos) == this) then(shape);
+        });
+    }
+
+    void Work(IEnumerable<Step> steps)
+    {
+        work = new(steps);
+        working = RegisterGameTickListener(_ =>
+        {
+            for (int n = 0; n < PerWork && work.TryDequeue(out var step); n++) Planting.Take(Api.World, Foot!, step);
+            Api.World.BulkBlockAccessor.Commit();
+            if (work.Count > 0) return;
+            UnregisterGameTickListener(working);
+            work = null;
+            // land that went away has kept its old blocks
+            if (Land.IsLoaded(Api.World.BlockAccessor, Foot!, Grove.Reach(Height))) from = 0;
+            Save();
+        }, WorkEvery);
+    }
+
+    HeartPlace Place(BlockPos foot) => ((BlockHeart)Block).PlaceAt((Pos.X - foot.X, Pos.Y - foot.Y, Pos.Z - foot.Z));
+
+    // nothing the players see has changed
+    void Save() => Api.World.BlockAccessor.GetChunkAtBlockPos(Pos)?.MarkModified();
 
     public override void ToTreeAttributes(ITreeAttribute tree)
     {
         base.ToTreeAttributes(tree);
         tree.SetInt("seed", Seed);
         tree.SetInt("height", Height);
+        tree.SetInt("from", from);
         tree.SetDouble("age", Age);
         tree.SetDouble("counted", counted);
         if (Foot != null) tree.SetBlockPos("foot", Foot);
@@ -118,6 +206,7 @@ public class BlockEntityHeart : BlockEntity
         base.FromTreeAttributes(tree, worldAccessForResolve);
         Seed = tree.GetInt("seed");
         Height = tree.GetInt("height");
+        from = tree.GetInt("from");
         Age = tree.GetDouble("age", Growth.AgeOf(Height));
         counted = tree.GetDouble("counted", worldAccessForResolve.Calendar?.TotalDays ?? 0);
         Foot = tree.GetBlockPos("foot");

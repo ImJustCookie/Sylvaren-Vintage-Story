@@ -114,6 +114,7 @@
     "garden-families": "Trees {0}, plants {1}, water {2}, animals {3}, 100 each at most.",
     "garden-next": "To be {0} blocks high it needs {1} months and {2} points.",
     "garden-ready": "It is ready to be {0} blocks high.",
+    "garden-tight": "It had no room to be {0} blocks high when it last tried.",
     "garden-giant": "It is as high as it gets.",
     "spells-offering": "[offering: {0}]",
     "role-subject": "subject",

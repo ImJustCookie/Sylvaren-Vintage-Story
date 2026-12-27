@@ -28,20 +28,6 @@ static class Land
         return isWild ? Site.Free : Site.Built;
     }
 
-    // to be read away from the main thread
-    public static System.Func<(int X, int Y, int Z), Site> Around(IWorldAccessor world, BlockPos foot)
-    {
-        var blocks = world.GetBlockAccessor(false, false, false);
-        var known = new Dictionary<int, Site>();
-        var at = foot.Copy();
-        return cell =>
-        {
-            var block = blocks.GetBlock(at.Set(foot.X + cell.X, foot.Y + cell.Y, foot.Z + cell.Z));
-            if (!known.TryGetValue(block.Id, out var site)) known[block.Id] = site = SiteOf(block);
-            return site;
-        };
-    }
-
     public static bool IsLoaded(IBlockAccessor blocks, BlockPos foot, int wide)
     {
         const int size = GlobalConstants.ChunkSize;

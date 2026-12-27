@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
-using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -70,13 +69,5 @@ public class DyingTrees : ModSystem
     }
 
     // the land under its whole crown
-    bool IsLoaded(DeadTree tree)
-    {
-        const int size = GlobalConstants.ChunkSize;
-        int wide = tree.Height * 2 / 3 + 1;
-        for (int x = (tree.X - wide) / size; x <= (tree.X + wide) / size; x++)
-            for (int z = (tree.Z - wide) / size; z <= (tree.Z + wide) / size; z++)
-                if (api.World.BlockAccessor.GetChunk(x, tree.Y / size, z) == null) return false;
-        return true;
-    }
+    bool IsLoaded(DeadTree tree) => Land.IsLoaded(api.World.BlockAccessor, tree.Foot, tree.Height * 2 / 3 + 1);
 }

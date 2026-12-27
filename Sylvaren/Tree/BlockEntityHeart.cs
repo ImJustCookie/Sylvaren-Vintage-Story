@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
@@ -10,9 +12,16 @@ namespace Sylvaren.Tree;
 // knows the tree it lives in
 public class BlockEntityHeart : BlockEntity
 {
+    const int WatchEvery = 30000;
+
+    double counted;
+
     public int Seed { get; private set; }
 
     public int Height { get; private set; }
+
+    // in months of a fine garden
+    public double Age { get; private set; }
 
     public BlockPos? Foot { get; private set; }
 
@@ -37,7 +46,11 @@ public class BlockEntityHeart : BlockEntity
     public override void Initialize(ICoreAPI api)
     {
         base.Initialize(api);
-        if (api.Side != EnumAppSide.Client) return;
+        if (api.Side == EnumAppSide.Server)
+        {
+            RegisterGameTickListener(_ => Tend(), WatchEvery);
+            return;
+        }
         Side = BlockFacing.FromCode(Block.Variant["side"]);
         Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
@@ -68,7 +81,26 @@ public class BlockEntityHeart : BlockEntity
     public void Begin(int seed, int height, BlockPos foot)
     {
         (Seed, Height, Foot) = (seed, height, foot.Copy());
+        (Age, counted) = (Growth.AgeOf(height), Api.World.Calendar.TotalDays);
         MarkDirty();
+    }
+
+    // its garden is counted once a day, its animals are watched in between
+    void Tend()
+    {
+        if (Foot is not { } foot || !Land.IsLoaded(Api.World.BlockAccessor, foot, Grove.Reach(Height))) return;
+        Garden.Watch(Api.World, foot, Height);
+        double days = Api.World.Calendar.TotalDays - counted;
+        if (days is >= 0 and < 1) return;
+        counted += days;
+        GetOlder(Math.Max(0, days) / Api.World.Calendar.DaysPerMonth, Garden.Around(Api.World, foot, Height));
+    }
+
+    public void GetOlder(double months, Grove garden)
+    {
+        Age = Growth.Older(Age, months, garden.Pace, Height);
+        // saved, but nothing the players see has changed
+        Api.World.BlockAccessor.GetChunkAtBlockPos(Pos)?.MarkModified();
     }
 
     public override void ToTreeAttributes(ITreeAttribute tree)
@@ -76,6 +108,8 @@ public class BlockEntityHeart : BlockEntity
         base.ToTreeAttributes(tree);
         tree.SetInt("seed", Seed);
         tree.SetInt("height", Height);
+        tree.SetDouble("age", Age);
+        tree.SetDouble("counted", counted);
         if (Foot != null) tree.SetBlockPos("foot", Foot);
     }
 
@@ -84,6 +118,8 @@ public class BlockEntityHeart : BlockEntity
         base.FromTreeAttributes(tree, worldAccessForResolve);
         Seed = tree.GetInt("seed");
         Height = tree.GetInt("height");
+        Age = tree.GetDouble("age", Growth.AgeOf(Height));
+        counted = tree.GetDouble("counted", worldAccessForResolve.Calendar?.TotalDays ?? 0);
         Foot = tree.GetBlockPos("foot");
         Leaves?.Follow(this);
     }

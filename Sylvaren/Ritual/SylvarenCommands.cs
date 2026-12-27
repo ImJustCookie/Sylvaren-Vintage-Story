@@ -115,7 +115,8 @@ public static class SylvarenCommands
         var (color, height, seed) = ((string)args[0], (int)args[1], (int)args[2]);
         if (!AethornBlocks.Knows(api.World, color)) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-nocolor", color));
         if (seed < 0) seed = api.World.Rand.Next(10000);
-        Planting.Plant(api, seed, height, color, looked.Position.UpCopy());
+        string tight = Lang.GetL(args.LanguageCode, "sylvaren:command-tight");
+        Planting.Plant(api, seed, height, color, looked.Position.UpCopy(), () => player.SendMessage(GlobalConstants.GeneralChatGroup, tight, EnumChatType.CommandError));
         return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-planting", seed, height));
     }
 

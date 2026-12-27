@@ -16,22 +16,27 @@ static class Planting
     // light has to be there before the leaves it falls on
     const int LightAhead = 7;
 
-    public static void Plant(ICoreServerAPI api, int seed, int height, string color, BlockPos foot)
+    public static void Plant(ICoreServerAPI api, int seed, int height, string color, BlockPos foot, Action onTooTight)
     {
         var blocks = new AethornBlocks(api.World, color);
+        var land = Land.Around(api.World, foot);
         TyronThreadPool.QueueTask(() =>
         {
-            var work = InOrder(blocks, seed, height);
-            api.Event.EnqueueMainThreadTask(() => Place(api, seed, height, foot, work), "sylvaren-plant");
+            var wood = new Wood(new Skeleton(seed), height);
+            var room = new Room(wood, new Leaves(wood), land);
+            var work = room.IsTight ? null : InOrder(blocks, room);
+            api.Event.EnqueueMainThreadTask(() =>
+            {
+                if (work == null) onTooTight();
+                else Place(api, seed, height, foot, work);
+            }, "sylvaren-plant");
         }, "sylvaren-plant");
     }
 
-    static Queue<((int X, int Y, int Z) At, int Block)> InOrder(AethornBlocks blocks, int seed, int height)
+    static Queue<((int X, int Y, int Z) At, int Block)> InOrder(AethornBlocks blocks, Room room)
     {
-        var wood = new Wood(new Skeleton(seed), height);
-        var leaves = new Leaves(wood);
+        var (wood, leaves, place) = (room.Wood, room.Leaves, room.Heart!);
         var glow = new Glow(wood, leaves);
-        var place = HeartPlace.Find(wood, leaves)[0];
         var heart = place.Blocks.ToDictionary(at => at, at => at == place.At ? blocks.Heart(place) : blocks.HeartPart);
         var all = wood.Logs.Select(at => (At: at, Block: heart.TryGetValue(at, out int part) ? part : blocks.Trunk(wood.Logs, at)))
             .Concat(wood.Twigs.Select(at => (At: at, Block: blocks.Branchy)))
@@ -54,7 +59,7 @@ static class Planting
             for (int n = 0; n < PerTick && work.TryDequeue(out var next); n++)
             {
                 var at = foot.AddCopy(next.At.X, next.At.Y, next.At.Z);
-                if (!GivesWay(world.GetBlock(at))) continue;
+                if (Land.SiteOf(world.GetBlock(at)) != Site.Free) continue;
                 // in bulk, its light never reaches the players
                 (api.World.GetBlock(next.Block).LightHsv[2] > 0 ? world : bulk).SetBlock(next.Block, at);
                 if (world.GetBlockEntity(at) is not BlockEntityHeart placed) continue;
@@ -65,6 +70,4 @@ static class Planting
             if (work.Count == 0) api.Event.UnregisterGameTickListener(ticking);
         }, Interval);
     }
-
-    static bool GivesWay(Block block) => block.Id == 0 || block.Replaceable >= 6000 && !block.IsLiquid();
 }

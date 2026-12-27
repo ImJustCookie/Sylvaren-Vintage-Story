@@ -105,6 +105,7 @@
     "command-noground": "Look at the ground where it should stand.",
     "command-nocolor": "There is no {0} aethorn.",
     "command-planting": "Planting aethorn {0}, {1} blocks high.",
+    "command-tight": "It has no room to stand here.",
     "command-garden": "Tell what lives around the aethorn whose heart you look at",
     "command-age": "Make the aethorn whose heart you look at some months older",
     "command-noheart": "Look at the heart of an aethorn.",

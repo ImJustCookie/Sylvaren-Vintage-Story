@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -15,6 +16,9 @@ public static class Growth
         stages.SkipWhile(stage => stage.Height <= height).TakeWhile(stage => stage.Age <= age && stage.Richness <= richness).LastOrDefault((height, 0, 0)).Height;
 
     public static double AgeOf(int height) => stages.LastOrDefault(stage => stage.Height <= height).Age;
+
+    // months go by; it never gets older than its next size, so that one is not skipped once the garden is rich enough
+    public static double Older(double age, double months, double pace, int height) => Math.Min(age + months * pace, After(height)?.Age ?? age);
 
     // the next size and what it asks for, null for a giant
     public static (int Height, double Age, int Richness)? After(int height) => stages.Where(stage => stage.Height > height).Select(stage => ((int, double, int)?)stage).FirstOrDefault();

@@ -50,4 +50,17 @@ public class GrowthTests
         Assert.Equal((28, 9, 60), Growth.After(18));
         Assert.Null(Growth.After(70));
     }
+
+    [Fact]
+    public void MonthsCountForMoreInAFineGarden()
+    {
+        Assert.Equal(6, Growth.Older(4, 2, 1, 18), 6);
+        Assert.Equal(5, Growth.Older(4, 2, 0.5, 18), 6);
+    }
+
+    [Fact]
+    public void ALongWaitDoesNotSkipASize() => Assert.Equal(9, Growth.Older(4, 500, 1, 18), 6);
+
+    [Fact]
+    public void AGiantStopsAgeing() => Assert.Equal(36, Growth.Older(36, 500, 1, 70), 6);
 }

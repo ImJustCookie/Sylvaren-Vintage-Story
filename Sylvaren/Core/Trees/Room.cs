@@ -31,7 +31,7 @@ public sealed class Room
         Spread(wood.Logs, HasRoomForWood);
         Spread(wood.Twigs, HasRoomForLeaf);
         // a leaf goes with the branch it hangs from
-        var bearers = Bearers(wood, leaves);
+        var bearers = Bearers(wood.Logs.Concat(wood.Twigs), leaves.Blocks.Contains);
         Spread(leaves.Blocks.Where(leaf => standing.Contains(bearers[leaf])).ToHashSet(), HasRoomForLeaf);
 
         Wood = new Wood(wood, standing);
@@ -61,13 +61,14 @@ public sealed class Room
                 }
     }
 
-    static Dictionary<(int X, int Y, int Z), (int X, int Y, int Z)> Bearers(Wood wood, Leaves leaves)
+    // the nearest wood each hanging block is held by
+    internal static Dictionary<(int X, int Y, int Z), (int X, int Y, int Z)> Bearers(IEnumerable<(int X, int Y, int Z)> wood, Func<(int X, int Y, int Z), bool> hangs)
     {
-        var bearers = wood.Logs.Concat(wood.Twigs).ToDictionary(block => block);
+        var bearers = wood.ToDictionary(block => block);
         var next = new Queue<(int X, int Y, int Z)>(bearers.Keys);
         while (next.TryDequeue(out var block))
             foreach (var near in Cell.Around(block))
-                if (leaves.Blocks.Contains(near) && bearers.TryAdd(near, bearers[block])) next.Enqueue(near);
+                if (hangs(near) && bearers.TryAdd(near, bearers[block])) next.Enqueue(near);
         return bearers;
     }
 

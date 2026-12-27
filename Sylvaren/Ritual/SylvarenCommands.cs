@@ -3,6 +3,7 @@ using Sylvaren.Book;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
+using Sylvaren.Core.Trees;
 using Sylvaren.FloorCircle;
 using Sylvaren.Tree;
 using Vintagestory.API.Common;
@@ -38,6 +39,15 @@ public static class SylvarenCommands
                 .WithDescription(Lang.Get("sylvaren:command-tree"))
                 .WithArgs(api.ChatCommands.Parsers.Word("color"), api.ChatCommands.Parsers.OptionalIntRange("height", 10, 70, 28), api.ChatCommands.Parsers.OptionalInt("seed", -1))
                 .HandleWith(args => PlantTree(api, args))
+            .EndSubCommand()
+            .BeginSubCommand("garden")
+                .WithDescription(Lang.Get("sylvaren:command-garden"))
+                .HandleWith(args => Tell(api, args, 0))
+            .EndSubCommand()
+            .BeginSubCommand("age")
+                .WithDescription(Lang.Get("sylvaren:command-age"))
+                .WithArgs(api.ChatCommands.Parsers.IntRange("months", 1, 500))
+                .HandleWith(args => Tell(api, args, (int)args[0]))
             .EndSubCommand();
 
     // the world's script is a secret, it only goes to the admin who asked
@@ -107,6 +117,24 @@ public static class SylvarenCommands
         if (seed < 0) seed = api.World.Rand.Next(10000);
         Planting.Plant(api, seed, height, color, looked.Position.UpCopy());
         return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-planting", seed, height));
+    }
+
+    static TextCommandResult Tell(ICoreServerAPI api, TextCommandCallingArgs args, int months)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        if (player.CurrentBlockSelection is not { } looked || BlockEntityHeart.At(api.World, looked.Position) is not { Foot: { } foot } heart) return Error(args, "command-noheart");
+        var garden = Garden.Around(api.World, foot, heart.Height);
+        if (months > 0) heart.GetOlder(months, garden);
+        string lang = args.LanguageCode, age = heart.Age.ToString("0.0"), pace = garden.Pace.ToString("0.00");
+        int grown = Growth.HeightAt(heart.Age, garden.Richness, heart.Height);
+        string next = Growth.After(heart.Height) is not { } after ? Lang.GetL(lang, "sylvaren:garden-giant")
+            : grown > heart.Height ? Lang.GetL(lang, "sylvaren:garden-ready", grown)
+            : Lang.GetL(lang, "sylvaren:garden-next", after.Height, after.Age, after.Richness);
+        return TextCommandResult.Success(string.Join("\n",
+            Lang.GetL(lang, "sylvaren:garden-tree", heart.Height, age, pace),
+            Lang.GetL(lang, "sylvaren:garden-worth", Grove.Reach(heart.Height), garden.Richness),
+            Lang.GetL(lang, "sylvaren:garden-families", garden.Points(Family.Trees), garden.Points(Family.Plants), garden.Points(Family.Water), garden.Points(Family.Animals)),
+            next));
     }
 
     static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));

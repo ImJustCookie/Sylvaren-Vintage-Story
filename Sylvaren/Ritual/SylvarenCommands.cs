@@ -40,6 +40,10 @@ public static class SylvarenCommands
                 .WithArgs(api.ChatCommands.Parsers.Word("color"), api.ChatCommands.Parsers.OptionalIntRange("height", 10, 70, 28), api.ChatCommands.Parsers.OptionalInt("seed", -1))
                 .HandleWith(args => PlantTree(api, args))
             .EndSubCommand()
+            .BeginSubCommand("wild")
+                .WithDescription(Lang.Get("sylvaren:command-wild"))
+                .HandleWith(args => Wild(api, args))
+            .EndSubCommand()
             .BeginSubCommand("garden")
                 .WithDescription(Lang.Get("sylvaren:command-garden"))
                 .HandleWith(args => Tell(api, args, 0))
@@ -118,6 +122,14 @@ public static class SylvarenCommands
         string tight = Lang.GetL(args.LanguageCode, "sylvaren:command-tight");
         Planting.Plant(api, seed, height, color, looked.Position.UpCopy(), () => player.SendMessage(GlobalConstants.GeneralChatGroup, tight, EnumChatType.CommandError));
         return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-planting", seed, height));
+    }
+
+    static TextCommandResult Wild(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
+        if (api.ModLoader.GetModSystem<WildTrees>().Nearest(player.Entity.Pos.AsBlockPos) is not { } nearest) return Error(args, "wild-none");
+        var spawn = api.World.DefaultSpawnPosition;
+        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:wild-nearest", nearest.X - (int)spawn.X, nearest.Z - (int)spawn.Z));
     }
 
     static TextCommandResult Tell(ICoreServerAPI api, TextCommandCallingArgs args, int months)

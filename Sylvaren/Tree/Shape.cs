@@ -23,14 +23,18 @@ sealed class Shape
     readonly BlockPos foot, at;
     readonly HashSet<(int X, int Y, int Z)> old = [];
 
+    // where the land is still nobody's, its wood goes through the game's trees
+    readonly IReadOnlySet<(int X, int Y, int Z)>? through;
+
     // from: the height it grows from, 0 when it has its size
     // current: its heart when that one stays, null to look for a new place
-    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current)
+    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, bool isWild = false)
     {
         (this.blocks, this.world, this.foot, at) = (blocks, world, foot, foot.Copy());
         var tree = new Skeleton(seed);
         if (from > 0) old = CellsOf(tree, from);
         var whole = new Wood(tree, height);
+        if (isWild) through = whole.Logs;
         var room = new Room(whole, new Leaves(whole), SiteAt);
         IsTight = current == null && room.IsTight;
         if (IsTight) return;
@@ -59,6 +63,8 @@ sealed class Shape
 
     // in blocks, once whole
     public int Size { get; }
+
+    public static Shape InTheWild(AethornBlocks blocks, IBlockAccessor land, BlockPos foot, int seed, int height) => new(blocks, land, foot, seed, height, 0, null, true);
 
     // takes a while, so away from the main thread and back
     public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, System.Action<Shape> then)
@@ -95,7 +101,8 @@ sealed class Shape
     {
         var block = BlockAt(cell);
         bool isCutting = cell == (0, 0, 0) && block.FirstCodePart() == "aethorncutting";
-        return isCutting || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
+        bool isInTheWay = through?.Contains(cell) == true && block.BlockMaterial == EnumBlockMaterial.Wood && Land.SiteOf(block) == Site.Natural;
+        return isCutting || isInTheWay || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
     }
 
     Step Change((int X, int Y, int Z) cell, int block) => new(cell, BlockAt(cell).Id, block);

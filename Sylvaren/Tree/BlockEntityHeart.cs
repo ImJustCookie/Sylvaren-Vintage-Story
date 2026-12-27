@@ -106,6 +106,10 @@ public class BlockEntityHeart : BlockEntity
         Work(rest);
     }
 
+    // made with the land, before there is a world around it
+    internal void BeWild(int seed, int height, BlockPos foot, double today) =>
+        (Seed, Height, Foot, Age, counted) = (seed, height, foot.Copy(), Growth.AgeOf(height), today);
+
     void GoOnFrom(BlockEntityHeart before, int height, IEnumerable<Step> rest)
     {
         (Seed, Height, Foot, from) = (before.Seed, height, before.Foot, before.Height);

@@ -34,6 +34,8 @@ public class BlockEntityHeart : BlockEntity
     // no room for its next size when it last tried
     public bool IsTight { get; private set; }
 
+    public bool IsWhole => from == 0;
+
     public BlockPos? Foot { get; private set; }
 
     public BlockFacing Side { get; private set; } = BlockFacing.NORTH;
@@ -60,6 +62,7 @@ public class BlockEntityHeart : BlockEntity
         if (api.Side == EnumAppSide.Server)
         {
             RegisterGameTickListener(_ => Tend(), WatchEvery);
+            Felling?.Add(this);
             return;
         }
         Side = BlockFacing.FromCode(Block.Variant["side"]);
@@ -72,6 +75,7 @@ public class BlockEntityHeart : BlockEntity
     public override void OnBlockUnloaded()
     {
         base.OnBlockUnloaded();
+        Felling?.Remove(this);
         Renderer?.Remove(this);
         Leaves?.Leave(this);
     }
@@ -79,6 +83,7 @@ public class BlockEntityHeart : BlockEntity
     public override void OnBlockRemoved()
     {
         base.OnBlockRemoved();
+        Felling?.Remove(this);
         Renderer?.Remove(this);
         // once its leaves are gone
         if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
@@ -86,6 +91,8 @@ public class BlockEntityHeart : BlockEntity
         foreach (int height in (int[])[Height, from])
             if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }
+
+    Felling? Felling => Api?.Side == EnumAppSide.Server ? Api.ModLoader.GetModSystem<Felling>() : null;
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
 

@@ -1,5 +1,6 @@
 {
     code: "aethornwood",
+    class: "sylvaren.AethornWood",
     variantgroups: [
         { code: "north", states: ["bark", "wood"] },
         { code: "east", states: ["bark", "wood"] },

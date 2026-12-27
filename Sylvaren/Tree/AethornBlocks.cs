@@ -34,6 +34,8 @@ sealed class AethornBlocks
 
     public static bool Knows(IWorldAccessor world, string color) => world.GetBlock(new AssetLocation("sylvaren", $"aethornleaves-plain-{color}")) != null;
 
+    public bool IsWood(Block block) => trunk.Contains(block.Id) || block is BlockHeart;
+
     public bool Owns(Block block) => block.Id == HeartPart || trunk.Contains(block.Id) || block.Code?.Domain == "sylvaren" && block.FirstCodePart() is "aethornleaves" or "aethornheart" && block.Variant["color"] == color;
 
     // bare wood on the faces that touch more wood

@@ -15,7 +15,7 @@ static class Land
         "packeddirt", "drypackeddirt", "stonepath", "stonepathfullblock", "stonepathslab", "stonepathstairs", "woodenpath",
         "crop", "deadcrop", "pumpkin", "pineapple", "sapling", "fruitingbush", "fruitingbushcutting", "bigberrybush", "smallberrybush", "fruittree",
         "bamboo", "ferntree", "saguarocactus", "wildbeehive", "carcass", "drycarcass", "bonyremains", "seashell",
-        "aethornwood", "aethornleaves", "aethornheart", "aethornheartpart",
+        "aethornwood", "aethornleaves", "aethornheart", "aethornheartpart", "aethorncutting",
     ];
 
     public static Site SiteOf(Block block)

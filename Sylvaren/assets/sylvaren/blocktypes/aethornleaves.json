@@ -62,7 +62,10 @@
     materialDensity: 300,
     combustibleProps: { burnTemperature: 600, burnDuration: 10 },
     dropsByType: {
-        "*-branchy-*": [{ type: "item", code: "game:stick", quantity: { avg: 0.8, var: 0 } }],
+        "*-branchy-*": [
+            { type: "block", code: "aethorncutting-{color}-free", quantity: { avg: 0.04, var: 0 } },
+            { type: "item", code: "game:stick", quantity: { avg: 0.8, var: 0 } }
+        ],
         "*": [{ type: "item", code: "game:stick", quantity: { avg: 0.02, var: 0 } }]
     },
     sounds: {

@@ -16,9 +16,9 @@ static class Planting
             else SetTrunk(api.World, foot, shape).Begin(seed, height, foot, shape.Rest);
         });
 
-    // nobody built where the heart goes since it was looked for
+    // nobody built where the heart goes since it was looked for, nor took the cutting away
     public static bool IsStillFree(IWorldAccessor world, BlockPos foot, Shape shape) =>
-        shape.Heart.All(part => world.BlockAccessor.GetBlock(foot.AddCopy(part.At.X, part.At.Y, part.At.Z)).Id == part.Was);
+        shape.Heart.Concat(shape.Trunk.Where(step => step.At == (0, 0, 0))).All(part => world.BlockAccessor.GetBlock(foot.AddCopy(part.At.X, part.At.Y, part.At.Z)).Id == part.Was);
 
     public static bool IsSomeoneIn(IWorldAccessor world, BlockPos foot, Shape shape) =>
         world.AllOnlinePlayers.Any(player => player.Entity is { } entity && shape.Trunk.Concat(shape.Heart).Any(step =>

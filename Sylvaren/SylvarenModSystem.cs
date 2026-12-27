@@ -37,6 +37,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockClass("sylvaren.Heart", typeof(Tree.BlockHeart));
         api.RegisterBlockClass("sylvaren.AethornWood", typeof(Tree.BlockAethornWood));
         api.RegisterBlockEntityClass("sylvaren.Heart", typeof(Tree.BlockEntityHeart));
+        api.RegisterBlockEntityClass("sylvaren.Cutting", typeof(Tree.BlockEntityCutting));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));

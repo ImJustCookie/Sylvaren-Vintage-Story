@@ -94,7 +94,8 @@ sealed class Shape
     Site SiteAt((int X, int Y, int Z) cell)
     {
         var block = BlockAt(cell);
-        return old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
+        bool isCutting = cell == (0, 0, 0) && block.FirstCodePart() == "aethorncutting";
+        return isCutting || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
     }
 
     Step Change((int X, int Y, int Z) cell, int block) => new(cell, BlockAt(cell).Id, block);

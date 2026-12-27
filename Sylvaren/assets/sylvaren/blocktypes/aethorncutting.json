@@ -1,0 +1,46 @@
+{
+    code: "aethorncutting",
+    class: "BlockPlant",
+    entityClass: "sylvaren.Cutting",
+    variantgroups: [
+        { code: "color", states: ["blood", "bone", "night", "bramble", "yew", "cherry"] },
+        { code: "cover", states: ["free", "snow"] }
+    ],
+    creativeinventory: { "general": ["*-free"], "flora": ["*-free"] },
+    shape: { base: "block/aethorn/cutting" },
+    textures: {
+        bark: { base: "block/aethorn/bark/1" },
+        leaves: { base: "block/aethorn/leaves/large1" }
+    },
+    climateColorMap: "sylvaren-{color}",
+    drawtypeByType: {
+        "*-snow": "JSONAndSnowLayer",
+        "*": "JSON"
+    },
+    renderpass: "OpaqueNoCull",
+    faceCullMode: "NeverCull",
+    vertexFlags: { glowLevel: 145 },
+    lightHsvByType: {
+        "*-blood-*": [1, 2, 5],
+        "*-bone-*": [7, 1, 5],
+        "*-night-*": [50, 1, 5],
+        "*-bramble-*": [60, 2, 5],
+        "*-yew-*": [24, 1, 5],
+        "*-cherry-*": [61, 2, 5]
+    },
+    lightAbsorption: 0,
+    sideopaque: { all: false },
+    sidesolid: { all: false },
+    sideao: { all: false },
+    collisionbox: null,
+    selectionbox: { x1: 0.2, y1: 0, z1: 0.2, x2: 0.8, y2: 0.8, z2: 0.8 },
+    blockmaterial: "Plant",
+    replaceable: 900,
+    resistance: 0.3,
+    drops: [{ type: "block", code: "aethorncutting-{color}-free" }],
+    sounds: {
+        place: "game:block/plant",
+        break: "game:block/plant",
+        hit: "game:block/plant"
+    }
+}

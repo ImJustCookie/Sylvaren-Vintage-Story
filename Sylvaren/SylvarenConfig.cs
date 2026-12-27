@@ -10,6 +10,7 @@ public class SylvarenConfig
     const string File = "sylvaren.json";
     const string Calm = "sylvaren:calm", Breath = "sylvaren:breath", AuraRange = "sylvaren:aurarange", Reach = "sylvaren:perchreach";
     const string VisionRange = "sylvaren:visionrange", VisionPerRune = "sylvaren:visionperrune", VisionPoints = "sylvaren:visionpoints", Reveal = "sylvaren:revealseconds";
+    const string Wither = "sylvaren:cuttingswither";
     static readonly SylvarenConfig defaults = new();
 
     public double CalmShare { get; set; } = 0.5;
@@ -20,6 +21,7 @@ public class SylvarenConfig
     public int VisionPointsPerRune { get; set; } = 2;
     public int VisionPointsInAll { get; set; } = 8;
     public double RevealSeconds { get; set; } = 3;
+    public bool CuttingsWither { get; set; } = true;
 
     // world config goes to clients on join
     public static void Load(ICoreServerAPI api)
@@ -44,6 +46,7 @@ public class SylvarenConfig
         world.SetInt(VisionPerRune, GameMath.Clamp(config.VisionPointsPerRune, 1, 8));
         world.SetInt(VisionPoints, GameMath.Clamp(config.VisionPointsInAll, 1, 32));
         world.SetDouble(Reveal, GameMath.Clamp(config.RevealSeconds, 0.5, 30));
+        world.SetBool(Wither, config.CuttingsWither);
     }
 
     public static double CalmOf(IWorldAccessor world) => world.Config.GetDouble(Calm, defaults.CalmShare);
@@ -61,4 +64,6 @@ public class SylvarenConfig
     public static int VisionPointsOf(IWorldAccessor world) => world.Config.GetInt(VisionPoints, defaults.VisionPointsInAll);
 
     public static double RevealSecondsOf(IWorldAccessor world) => world.Config.GetDouble(Reveal, defaults.RevealSeconds);
+
+    public static bool CuttingsWitherIn(IWorldAccessor world) => world.Config.GetBool(Wither, defaults.CuttingsWither);
 }

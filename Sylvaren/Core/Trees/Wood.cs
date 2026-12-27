@@ -32,6 +32,14 @@ public sealed class Wood
         twigs.ExceptWith(logs);
     }
 
+    // what is left of it
+    internal Wood(Wood whole, IReadOnlySet<(int X, int Y, int Z)> standing)
+    {
+        (tree, height, size, many, load, tips) = (whole.tree, whole.height, whole.size, whole.many, whole.load, whole.tips);
+        logs = [.. whole.logs.Where(standing.Contains)];
+        twigs = [.. whole.twigs.Where(standing.Contains)];
+    }
+
     public IReadOnlySet<(int X, int Y, int Z)> Logs => logs;
 
     // branches too thin for a log

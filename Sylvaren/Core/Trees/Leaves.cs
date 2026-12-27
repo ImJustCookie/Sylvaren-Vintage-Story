@@ -24,6 +24,9 @@ public sealed class Leaves
         DropLoose();
     }
 
+    // what is left of them
+    internal Leaves(Leaves whole, IReadOnlySet<(int X, int Y, int Z)> standing) => (wood, blocks) = (whole.wood, [.. whole.blocks.Where(standing.Contains)]);
+
     public IReadOnlySet<(int X, int Y, int Z)> Blocks => blocks;
 
     void AlongTwigs()

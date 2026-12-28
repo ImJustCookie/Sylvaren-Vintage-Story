@@ -1,0 +1,4 @@
+[
+    { op: "add", path: "/behaviorsByType/*/-", value: { name: "sylvaren.Engrave" }, file: "game:itemtypes/tool/chisel.json" },
+    { op: "add", path: "/behaviorsByType/@(.*-steel|.*-meteoriciron|.*-iron)/-", value: { name: "sylvaren.Engrave" }, file: "game:itemtypes/tool/chisel.json" }
+]

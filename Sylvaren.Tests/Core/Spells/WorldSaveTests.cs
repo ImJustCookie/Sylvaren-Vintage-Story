@@ -65,6 +65,15 @@ public class WorldSaveTests
     }
 
     [Fact]
+    public void NamesAreKept()
+    {
+        var saved = Fresh(1);
+        saved.Names!["bob"] = new Figure(63, 1);
+        Assert.Equal(saved.Names, WorldSave.For(1, editions, Reloaded(saved)).Names);
+        Assert.Empty(WorldSave.For(1, editions, saved with { Names = null }).Names!);
+    }
+
+    [Fact]
     public void OnlyAChangedSpellGetsANewPuzzle()
     {
         var saved = Reloaded(Fresh(1));

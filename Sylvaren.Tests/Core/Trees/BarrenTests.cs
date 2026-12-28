@@ -4,9 +4,9 @@ namespace Sylvaren.Tests.Core.Trees;
 
 public class BarrenTests
 {
-    static readonly int reach = Barren.Reach(40);
+    static readonly int reach = DeathWave.Reach(40);
 
-    static readonly (int X, int Z)[] land = [.. from x in Enumerable.Range(-30, 61) from z in Enumerable.Range(-30, 61) select (x, z)];
+    static readonly (int X, int Z)[] land = [.. from x in Enumerable.Range(-36, 73) from z in Enumerable.Range(-36, 73) select (x, z)];
 
     [Fact]
     public void TheTrunkStandsOnThePoorestGround()

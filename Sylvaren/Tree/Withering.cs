@@ -19,7 +19,7 @@ sealed class Withering
 
     public Withering(IWorldAccessor world, DeadTree tree)
     {
-        (this.world, this.tree, foot, reach) = (world, tree, tree.Foot, Barren.Reach(tree.Height));
+        (this.world, this.tree, foot, reach) = (world, tree, tree.Foot, DeathWave.Reach(tree.Height));
         claims = ClaimsAt(foot);
         left = new(from x in Enumerable.Range(-reach, 2 * reach + 1)
                    from z in Enumerable.Range(-reach, 2 * reach + 1)
@@ -29,11 +29,15 @@ sealed class Withering
                    select (x, z));
     }
 
-    public int Left => left.Count;
+    public bool IsOver => left.Count == 0;
 
-    public void Spread(IBulkBlockAccessor bulk, int many)
+    public void SpreadTo(IBulkBlockAccessor bulk, float front)
     {
-        for (int n = 0; n < many && left.TryDequeue(out var next); n++) Wither(bulk, next.X, next.Z);
+        while (left.TryPeek(out var next) && next.X * next.X + next.Z * next.Z <= front * front)
+        {
+            left.Dequeue();
+            Wither(bulk, next.X, next.Z);
+        }
     }
 
     void Wither(IBulkBlockAccessor bulk, int x, int z)

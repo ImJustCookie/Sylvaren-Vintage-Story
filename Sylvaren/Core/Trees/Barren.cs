@@ -5,13 +5,11 @@ namespace Sylvaren.Core.Trees;
 // the ground a dead tree leaves: bare at the trunk, as before further out, in patches
 public static class Barren
 {
-    const float Uneven = 0.5f, PoorestTo = 0.5f, PoorTo = 0.95f;
+    const float Nearest = 0.65f, Uneven = 0.7f, Patchy = 0.35f, Fingers = 3.2f, PoorestTo = 0.5f, PoorTo = 0.95f;
     const float PlantsAtTrunk = 1.1f, PlantsAtEdge = 0.2f;
 
     // the wild soils, poorest first: what is richer was brought by a player
     static readonly string[] soils = ["verylow", "low", "medium"];
-
-    public static int Reach(int height) => 5 + height / 4;
 
     public static string SoilAt(int seed, int x, int z, int reach, string soil)
     {
@@ -24,7 +22,13 @@ public static class Barren
     public static bool Kills(int seed, int x, int z, int reach) =>
         Far(seed, x, z, reach) is < 1 and var far && Cell.Noise(seed, x, 0, z, 12) < PlantsAtTrunk + (PlantsAtEdge - PlantsAtTrunk) * far;
 
-    // 0 at the trunk, 1 at a ragged edge
-    static float Far(int seed, int x, int z, int reach) =>
-        MathF.Sqrt(x * x + z * z) / reach * (1 + Uneven * Cell.Noise(seed, x / 3, 0, z / 3, 11));
+    // 0 at the trunk, 1 at the edge: it runs out in fingers
+    static float Far(int seed, int x, int z, int reach)
+    {
+        float blocks = MathF.Sqrt(x * x + z * z);
+        if (blocks == 0) return 0;
+        if (blocks >= reach) return 1;
+        float finger = Cell.Smooth(seed, x / blocks * Fingers, z / blocks * Fingers, 11), patch = Cell.Smooth(seed, x / 4f, z / 4f, 13);
+        return blocks / reach * (Nearest + Uneven * finger + Patchy * patch);
+    }
 }

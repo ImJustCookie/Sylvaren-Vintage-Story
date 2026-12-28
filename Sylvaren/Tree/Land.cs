@@ -31,6 +31,23 @@ static class Land
     // the ground itself in the far cold, not what fell on it
     public static bool IsDeepSnow(Block block) => block.FirstCodePart() == "snowblock";
 
+    public static bool IsWater(Block block) => block.IsLiquid() && block.BlockMaterial == EnumBlockMaterial.Water;
+
+    // what a cut tree can still stand on
+    public static bool Holds(Block block) => IsGround(block) || SiteOf(block) == Site.Built;
+
+    static bool IsGround(Block block) => IsDeepSnow(block)
+        || SiteOf(block) == Site.Natural && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Stone or EnumBlockMaterial.Ore or EnumBlockMaterial.Ice;
+
+    // out of the hill, or down through the grass
+    public static BlockPos Surface(IBlockAccessor blocks, BlockPos at)
+    {
+        var foot = at.Copy();
+        while (IsGround(blocks.GetBlock(foot)) && foot.Y < blocks.MapSizeY - 1) foot.Up();
+        while (SiteOf(blocks.GetBlock(foot.DownCopy())) == Site.Free && foot.Y > 1) foot.Down();
+        return foot;
+    }
+
     // under and around the foot of a tree, whatever grows there
     public static System.Func<int, int, int?> GroundUnder(IBlockAccessor blocks, BlockPos foot)
     {
@@ -41,11 +58,9 @@ static class Land
             {
                 var block = blocks.GetBlock(at.Set(foot.X + x, foot.Y + y, foot.Z + z));
                 if (block.Id == 0) continue;
-                if (IsDeepSnow(block)) return y + 1;
-                var site = SiteOf(block);
+                if (IsGround(block)) return y + 1;
                 // it keeps to the foot beside a house
-                if (site == Site.Built) return 0;
-                if (site == Site.Natural && (block.IsLiquid() || block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Stone or EnumBlockMaterial.Ore or EnumBlockMaterial.Ice)) return y + 1;
+                if (SiteOf(block) == Site.Built) return 0;
             }
             return null;
         };

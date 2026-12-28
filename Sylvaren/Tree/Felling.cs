@@ -45,55 +45,79 @@ public class Felling : ModSystem
     void Settled()
     {
         Drop(owed, cut);
-        bool drops = owed > 0;
-        foreach (var tree in hurt) Find(tree.Seed, tree.Height, new AethornBlocks(api.World, tree.Color), tree.Foot, [.. cut], drops);
+        Find([.. cut], [.. hurt], owed > 0);
         hurt.Clear();
         cut.Clear();
         owed = 0;
     }
 
-    void Find(int seed, int height, AethornBlocks blocks, BlockPos foot, List<BlockPos> cut, bool drops)
+    // a dead tree falls the same, it only has no leaves left
+    void Find(List<BlockPos> cut, List<(int Seed, int Height, string Color, BlockPos Foot)> trees, bool drops)
     {
         var world = api.World.GetBlockAccessor(false, false, false);
         TyronThreadPool.QueueTask(() =>
         {
-            var wood = new Wood(new Skeleton(seed), height).On(Land.GroundUnder(world, foot));
-            var at = foot.Copy();
-            var standing = wood.Logs.Where(log => blocks.IsWood(world.GetBlock(at.Set(foot.X + log.X, foot.Y + log.Y, foot.Z + log.Z)))).ToHashSet();
-            var here = cut.Select(pos => (pos.X - foot.X, pos.Y - foot.Y, pos.Z - foot.Z)).Where(wood.Logs.Contains).ToHashSet();
-            var fall = new Fall(wood, new Leaves(wood), standing, here);
-            api.Event.EnqueueMainThreadTask(() => BringDown(fall, blocks, foot, drops), "sylvaren-fell");
+            var at = new BlockPos(cut[0].dimension);
+            Block BlockAt((int X, int Y, int Z) cell) => world.GetBlock(at.Set(cell.X, cell.Y, cell.Z));
+            var here = cut.Select(pos => (pos.X, pos.Y, pos.Z)).ToHashSet();
+            var logs = Fall.Logs(here, cell => IsWood(BlockAt(cell)), cell => Land.Holds(BlockAt(cell)));
+            here.UnionWith(logs);
+            var leaves = trees.Select(tree =>
+            {
+                var foot = tree.Foot;
+                var wood = new Wood(new Skeleton(tree.Seed), tree.Height).On(Land.GroundUnder(world, foot));
+                var gone = here.Select(log => (log.X - foot.X, log.Y - foot.Y, log.Z - foot.Z)).ToHashSet();
+                return (tree.Color, Foot: foot, Blocks: Fall.Leaves(wood, new Leaves(wood), gone));
+            }).ToList();
+            api.Event.EnqueueMainThreadTask(() =>
+            {
+                BringDown(logs, drops);
+                foreach (var tree in leaves) Shed(new AethornBlocks(api.World, tree.Color), tree.Foot, tree.Blocks);
+            }, "sylvaren-fell");
         }, "sylvaren-fell");
     }
 
-    void BringDown(Fall fall, AethornBlocks blocks, BlockPos foot, bool drops)
+    static bool IsWood(Block block) => block is BlockAethornWood or BlockHeart;
+
+    void BringDown(IReadOnlyList<(int X, int Y, int Z)> loose, bool drops)
     {
-        var (logs, leaves) = (new Queue<(int X, int Y, int Z)>(fall.Logs), new Queue<(int X, int Y, int Z)>(fall.Leaves));
-        if (logs.Count >= LoudFrom) api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), foot.X, foot.Y + logs.Peek().Y / 2, foot.Z, null, false, 64);
-        int batch = leaves.Count / LeafSteps + 1;
+        if (loose.Count >= LoudFrom) api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), loose[^1].X, loose[loose.Count / 2].Y, loose[^1].Z, null, false, 64);
+        Slowly(loose, LogsAtOnce, logs =>
+        {
+            var fallen = new List<BlockPos>();
+            foreach (var log in logs)
+            {
+                var at = new BlockPos(log.X, log.Y, log.Z, 0);
+                var block = api.World.BlockAccessor.GetBlock(at);
+                if (!IsWood(block)) continue;
+                if (block is BlockAethornWood) fallen.Add(at);
+                api.World.BlockAccessor.SetBlock(0, at);
+            }
+            if (drops) Drop(fallen.Count, fallen);
+        });
+    }
+
+    void Shed(AethornBlocks blocks, BlockPos foot, IReadOnlyList<(int X, int Y, int Z)> loose) => Slowly(loose, loose.Count / LeafSteps + 1, leaves =>
+    {
+        foreach (var leaf in leaves)
+        {
+            var at = foot.AddCopy(leaf.X, leaf.Y, leaf.Z);
+            var block = api.World.BlockAccessor.GetBlock(at);
+            // in bulk, the players would keep its light
+            if (blocks.Owns(block) && !IsWood(block)) (block.LightHsv[2] > 0 ? api.World.BlockAccessor : api.World.BulkBlockAccessor).SetBlock(0, at);
+        }
+        api.World.BulkBlockAccessor.Commit();
+    });
+
+    void Slowly(IReadOnlyList<(int X, int Y, int Z)> all, int atOnce, System.Action<IEnumerable<(int X, int Y, int Z)>> take)
+    {
+        if (all.Count == 0) return;
+        int done = 0;
         long ticking = 0;
         ticking = api.Event.RegisterGameTickListener(_ =>
         {
-            var world = api.World.BlockAccessor;
-            var fallen = new List<BlockPos>();
-            for (int n = 0; n < LogsAtOnce && logs.TryDequeue(out var log); n++)
-            {
-                var at = foot.AddCopy(log.X, log.Y, log.Z);
-                var block = world.GetBlock(at);
-                if (!blocks.IsWood(block)) continue;
-                if (block is BlockAethornWood) fallen.Add(at);
-                world.SetBlock(0, at);
-            }
-            if (drops) Drop(fallen.Count, fallen);
-            for (int n = 0; n < batch && leaves.TryDequeue(out var leaf); n++)
-            {
-                var at = foot.AddCopy(leaf.X, leaf.Y, leaf.Z);
-                var block = world.GetBlock(at);
-                // in bulk, the players would keep its light
-                if (blocks.Owns(block) && !blocks.IsWood(block)) (block.LightHsv[2] > 0 ? world : api.World.BulkBlockAccessor).SetBlock(0, at);
-            }
-            api.World.BulkBlockAccessor.Commit();
-            if (logs.Count + leaves.Count == 0) api.Event.UnregisterGameTickListener(ticking);
+            take(all.Skip(done).Take(atOnce));
+            if ((done += atOnce) >= all.Count) api.Event.UnregisterGameTickListener(ticking);
         }, Interval);
     }
 

@@ -1,38 +1,44 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Sylvaren.Core.Trees;
 
-// what comes down with a cut: only what that cut has loosened, a piece left hanging before stays
-public sealed class Fall
+// what comes down with a cut: every piece beside it that no longer stands on anything
+public static class Fall
 {
-    public Fall(Wood wood, Leaves leaves, IReadOnlySet<(int X, int Y, int Z)> standing, IReadOnlySet<(int X, int Y, int Z)> cut)
+    // from the top down
+    public static IReadOnlyList<(int X, int Y, int Z)> Logs(IReadOnlySet<(int X, int Y, int Z)> cut, Func<(int X, int Y, int Z), bool> isWood, Func<(int X, int Y, int Z), bool> isGround)
     {
-        var logs = new HashSet<(int X, int Y, int Z)>();
-        var held = new HashSet<(int X, int Y, int Z)>();
-        foreach (var start in cut.SelectMany(Cell.Around).Where(standing.Contains))
+        var seen = new HashSet<(int X, int Y, int Z)>(cut);
+        var loose = new List<(int X, int Y, int Z)>();
+        foreach (var start in cut.SelectMany(Cell.Around))
         {
-            if (logs.Contains(start) || held.Contains(start)) continue;
-            var piece = PieceOf(start, standing);
-            (piece.Any(log => log.Y <= 0) ? held : logs).UnionWith(piece);
+            if (seen.Contains(start) || !isWood(start)) continue;
+            var piece = PieceOf(start, seen, isWood);
+            if (!piece.Any(log => isGround((log.X, log.Y - 1, log.Z)))) loose.AddRange(piece);
         }
-        Logs = [.. logs.OrderByDescending(log => log.Y)];
-        var bearers = Room.Bearers(wood.Logs, block => wood.Twigs.Contains(block) || leaves.Blocks.Contains(block));
-        Leaves = [.. wood.Twigs.Concat(leaves.Blocks).Where(leaf => bearers.TryGetValue(leaf, out var log) && (cut.Contains(log) || logs.Contains(log))).OrderByDescending(leaf => leaf.Y)];
+        return [.. loose.OrderByDescending(log => log.Y)];
     }
 
-    // from the top down
-    public IReadOnlyList<(int X, int Y, int Z)> Logs { get; }
-
-    public IReadOnlyList<(int X, int Y, int Z)> Leaves { get; }
-
-    static HashSet<(int X, int Y, int Z)> PieceOf((int X, int Y, int Z) start, IReadOnlySet<(int X, int Y, int Z)> standing)
+    // the leaves that hung from what is gone
+    public static IReadOnlyList<(int X, int Y, int Z)> Leaves(Wood wood, Leaves leaves, IReadOnlySet<(int X, int Y, int Z)> gone)
     {
-        var piece = new HashSet<(int X, int Y, int Z)> { start };
-        var next = new Queue<(int X, int Y, int Z)>(piece);
-        while (next.TryDequeue(out var log))
-            foreach (var near in Cell.Around(log))
-                if (standing.Contains(near) && piece.Add(near)) next.Enqueue(near);
+        var bearers = Room.Bearers(wood.Logs, block => wood.Twigs.Contains(block) || leaves.Blocks.Contains(block));
+        return [.. wood.Twigs.Concat(leaves.Blocks).Where(leaf => bearers.TryGetValue(leaf, out var log) && gone.Contains(log)).OrderByDescending(leaf => leaf.Y)];
+    }
+
+    static List<(int X, int Y, int Z)> PieceOf((int X, int Y, int Z) start, HashSet<(int X, int Y, int Z)> seen, Func<(int X, int Y, int Z), bool> isWood)
+    {
+        seen.Add(start);
+        var piece = new List<(int X, int Y, int Z)> { start };
+        for (int n = 0; n < piece.Count; n++)
+            foreach (var near in Cell.Around(piece[n]))
+                if (!seen.Contains(near) && isWood(near))
+                {
+                    seen.Add(near);
+                    piece.Add(near);
+                }
         return piece;
     }
 }

@@ -22,6 +22,7 @@ sealed class Shape
     readonly IBlockAccessor world;
     readonly BlockPos foot, at;
     readonly HashSet<(int X, int Y, int Z)> old = [];
+    readonly IReadOnlySet<(int X, int Y, int Z)> logs;
 
     // where the land is still nobody's, the game's trees are cut to make room
     readonly bool isWild;
@@ -35,6 +36,7 @@ sealed class Shape
         var ground = Land.GroundUnder(world, foot);
         if (from > 0) old = CellsOf(new Wood(tree, from).On(ground));
         var whole = new Wood(tree, height).On(ground);
+        logs = whole.Logs;
         var room = new Room(whole, new Leaves(whole), current?.Side ?? HeartPlace.FacingOf(tree), SiteAt);
         IsTight = current == null && room.IsTight;
         if (IsTight) return;
@@ -106,6 +108,8 @@ sealed class Shape
     Site SiteAt((int X, int Y, int Z) cell)
     {
         var block = BlockAt(cell);
+        // its trunk goes down to the bed
+        if (Land.IsWater(block) && logs.Contains(cell)) return Site.Free;
         bool isCutting = cell == (0, 0, 0) && block.FirstCodePart() == "aethorncutting";
         bool isInTheWay = isWild && block.BlockMaterial == EnumBlockMaterial.Wood && Land.SiteOf(block) == Site.Natural;
         // under the tree it is the ground, higher up it may be an igloo

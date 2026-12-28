@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sylvaren.Core.Runes;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -23,10 +24,19 @@ public class HeartRenderer : ModSystem, IRenderer
     // how much of a change of its magic is caught up in a second
     const float CatchUp = 0.5f;
 
-    // how full the lamp looks, and how long its wax has drifted
+    // seconds: a rest, the name carved, the wood that opens; and all of it closing again
+    const float Rest = 0.4f, Write = 3.6f, Wake = 4, Close = 1.5f, Forget = 0.8f;
+
+    // a heart that comes with its name has had it for long
+    const float Settle = 1;
+
+    // how full the lamp looks, how long its wax has drifted, how awake it is, and its name being written
     sealed class Lamp
     {
-        public float Full, Drift;
+        public float Full, Drift, Awake, Seen, Held, Ink;
+        public Figure Name;
+        public Vec2f Middle = new();
+        public float[] Turns = new float[12 * 4];
     }
 
     readonly Dictionary<BlockEntityHeart, Lamp> hearts = [];
@@ -74,6 +84,8 @@ public class HeartRenderer : ModSystem, IRenderer
         bool drawing = false;
         foreach (var (heart, lamp) in hearts)
         {
+            Rouse(heart, lamp, deltaTime);
+            if (lamp.Ink <= 0) continue;
             lamp.Full += (heart.Fullness - lamp.Full) * Math.Min(1, deltaTime * CatchUp);
             lamp.Drift += deltaTime * (Slowest + (1 - Slowest) * lamp.Full);
             var face = heart.Side.Normalf;
@@ -87,7 +99,7 @@ public class HeartRenderer : ModSystem, IRenderer
             {
                 drawing = true;
                 program.Use();
-                render.GlToggleBlend(false);
+                render.GlToggleBlend(true);
                 render.GlDisableCullFace();
                 program.UniformMatrix("projection", render.CurrentProjectionMatrix);
                 program.UniformMatrix("view", render.CameraMatrixOriginf);
@@ -101,13 +113,53 @@ public class HeartRenderer : ModSystem, IRenderer
             program.Uniform("tint", tint);
             program.Uniform("full", lamp.Full);
             program.Uniform("drift", lamp.Drift);
+            program.Uniform("awake", lamp.Awake);
+            program.Uniform("strokes", (int)lamp.Name.Strokes);
+            program.Uniform("marks", (int)lamp.Name.Marks);
+            program.Uniform("middle", lamp.Middle);
+            program.Uniform("ink", lamp.Ink);
+            program.Uniform("written", GameMath.Clamp((lamp.Held - Rest) / Write, -1, 1));
+            program.Uniforms4("turns", 12, lamp.Turns);
             program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
             render.RenderMesh(quad);
         }
         if (!drawing) return;
         program.Stop();
         render.GlEnableCullFace();
-        render.GlToggleBlend(true);
+    }
+
+    // the heart of a free tree sleeps, only its wood shows
+    void Rouse(BlockEntityHeart heart, Lamp lamp, float deltaTime)
+    {
+        lamp.Seen += deltaTime;
+        if (heart.Name.IsEmpty)
+        {
+            lamp.Awake = Math.Max(0, lamp.Awake - deltaTime / Close);
+            if (lamp.Awake <= 0) lamp.Ink = Math.Max(0, lamp.Ink - deltaTime / Forget);
+            if (lamp.Ink <= 0) (lamp.Full, lamp.Name) = (0, default);
+            return;
+        }
+        if (lamp.Name != heart.Name) Learn(lamp, heart.Name);
+        if (lamp.Seen < Settle) (lamp.Held, lamp.Awake) = (Rest + Write, 1);
+        lamp.Ink = 1;
+        lamp.Held += deltaTime;
+        // it fills as it wakes
+        if (lamp.Awake <= 0) lamp.Full = 0;
+        if (lamp.Awake >= 1 || lamp.Held < Rest + Write) return;
+        lamp.Awake = Math.Min(1, lamp.Awake + deltaTime / Wake);
+    }
+
+    static void Learn(Lamp lamp, Figure name)
+    {
+        var (x, y) = TrueName.CentreOf(name);
+        (lamp.Name, lamp.Held, lamp.Middle) = (name, 0, new((float)x, (float)y));
+        var strokes = TrueName.Written(name);
+        for (int n = 0; n < strokes.Count; n++)
+        {
+            int at = Figure.StrokeIndex(strokes[n].From, strokes[n].To)!.Value;
+            // when it starts, how long it takes, and whether it goes the other way
+            (lamp.Turns[at * 4], lamp.Turns[at * 4 + 1], lamp.Turns[at * 4 + 2]) = ((float)n / strokes.Count, 1f / strokes.Count, Figure.StrokeEnds(at).A == strokes[n].From ? 0 : 1);
+        }
     }
 
     public override void Dispose()

@@ -15,6 +15,13 @@ uniform float time;
 uniform float fade;
 uniform float full;
 uniform float drift;
+uniform float awake;
+uniform int strokes;  // arcs 0-5, spokes 6-11
+uniform int marks;    // three bits a dot
+uniform vec2 middle;
+uniform float ink;
+uniform float written;
+uniform vec4 turns[12];  // start, length, backwards
 
 in vec2 at;
 in vec3 ray;
@@ -22,8 +29,12 @@ in vec4 cam;
 
 const int blobs = 3;
 
-// smaller pixels in smaller hearts
-float px = size > 1.0 ? 1.0 / 32.0 : size > 0.5 ? 1.0 / 48.0 : 1.0 / 96.0;
+// smaller pixels in the lamp of a small heart
+float px = size > 0.5 ? 1.0 / 48.0 : 1.0 / 96.0;
+
+// the name is written in the pixels of the blocks' own textures
+const float texel = 1.0 / 32.0;
+float wide = size > 1.0 ? 2.0 : 1.0, dots = size > 1.5 ? 3.0 : size > 1.0 ? 2.0 : 1.0;
 
 vec2 snap(vec2 p, float s) { return (floor(p / s) + 0.5) * s; }
 
@@ -71,10 +82,138 @@ float wax(vec3 q)
     return d;
 }
 
+// the seven dots of a name: up, aside, and half up
+vec3 grid = size > 1.5 ? vec3(32.0, 28.0, 16.0) : size > 1.0 ? vec3(22.0, 19.0, 11.0) : size > 0.5 ? vec3(14.0, 12.0, 7.0) : vec3(8.0, 7.0, 4.0);
+
+vec2 spot(int n) { return n == 6 ? vec2(0.0) : n == 0 ? vec2(0.0, grid.x) : n == 3 ? vec2(0.0, -grid.x) : vec2(n < 3 ? grid.y : -grid.y, n == 1 || n == 5 ? grid.z : -grid.z); }
+
+// ties go one way, the same on both sides
+bool line(vec2 p, vec2 a, vec2 b)
+{
+    vec2 d = b - a, o = p - a;
+    bool flatter = abs(d.x) >= abs(d.y);
+    float t = flatter ? o.x / d.x : o.y / d.y, off = flatter ? o.y - t * d.y : (o.x - t * d.x) * (p.x + a.x + b.x < 0.0 ? -1.0 : 1.0);
+    return t >= 0.0 && t <= 1.0 && off > -0.5 && off <= wide - 0.5;
+}
+
+// is the chisel past this point of a stroke; t: 0 to 1 along it
+bool past(int i, float t) { t = clamp(t, 0.0, 1.0); return written >= turns[i].x + turns[i].y * (turns[i].z > 0.5 ? 1.0 - t : t) - 0.001; }
+
+// a mark comes with the first stroke that ends on it
+bool there(int n)
+{
+    float first = 9.0;
+    for (int i = 0; i < 12; i++)
+    {
+        if ((strokes >> i & 1) == 0) continue;
+        bool from = n == i % 6, to = n == (i < 6 ? (i + 1) % 6 : 6);
+        if (from || to) first = min(first, turns[i].x + (from == turns[i].z > 0.5 ? turns[i].y : 0.0));
+    }
+    return written >= min(first, 1.0) - 0.001;
+}
+
+// near: how far the closest stroke is, as far as it is written
+bool inked(vec2 on, out float near)
+{
+    float r, turn;
+    vec2 p = floor(on / texel) + floor(middle * grid.x + 0.5);
+    bool found = false;
+    near = 99.0;
+    r = length(p);
+    turn = mod(atan(p.x, p.y) / 1.0471976 + 6.0, 6.0);
+    for (int i = 0; i < 12; i++)
+    {
+        if ((strokes >> i & 1) == 0) continue;
+        int m = i % 6;
+        vec2 a = spot(m), b = i < 6 ? spot((m + 1) % 6) : vec2(0.0);
+        float done = clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0), d = length(p - a - (b - a) * done);
+        if (i < 6)
+        {
+            float t = mod(turn - float(m) + 3.0, 6.0) - 3.0;
+            done = t;
+            bool along = t > -0.05 && t < 1.05;
+            d = along ? abs(r - grid.x - 0.1) : min(length(p - a), length(p - b));
+            if (along && d <= 0.52 * wide && past(i, t)) found = true;
+        }
+        else if (line(p, a, b) && past(i, dot(p - a, b - a) / dot(b - a, b - a))) found = true;
+        if (past(i, done)) near = min(near, d);
+    }
+    for (int n = 0; n < 7; n++)
+    {
+        int kind = marks >> n * 3 & 7;
+        if (kind == 0) continue;
+        vec2 from = abs(p - spot(n)), o = floor(from / dots + 0.5);
+        float side = max(o.x, o.y), sum = o.x + o.y;
+        // always a gap around
+        if (kind == 1 ? side <= 2.0 : side <= 3.0 && sum <= 4.0) found = false;
+        if (kind == 1 ? side <= 1.0 : side <= 2.0 && sum <= 3.0 && (kind == 2 || side > 1.0 || kind == 4 && side < 0.5)) found = there(n);
+        if (there(n)) near = min(near, max(0.0, kind == 1 ? max(from.x, from.y) - 1.5 * dots + 0.5 : length(from) - 2.6 * dots));
+    }
+    near *= texel;
+    return found;
+}
+
+const float chunk = 1.0 / 16.0;
+
+// half the width of the groove
+float groove = texel * (wide + 0.1);
+
+// where the wood is gone: a groove along the strokes, then voxel after voxel
+bool isOpen(vec2 p)
+{
+    float near;
+    inked(p, near);
+    if (near <= groove) return true;
+    if (awake <= 0.0) return false;
+    ivec2 c = ivec2(floor(p / chunk));
+    uint n = uint(c.x + 64) * 374761393u + uint(c.y + 64) * 668265263u;
+    n = (n ^ n >> 13) * 1274126177u;
+    inked(snap(p, chunk), near);
+    return awake > 0.03 + 0.72 * min(1.0, near / (0.7 * size)) + 0.23 * float(n >> 16 & 1023u) / 1023.0;
+}
+
 void main(void)
 {
     // the same round of pixels as the frame
     if (length(snap(at, 1.0 / 16.0)) > size || dither() >= fade * 1.25) discard;
+
+    // the lamp and the name lie under a layer of wood
+    vec3 eye = normalize(ray);
+    vec2 lean = vec2(dot(eye, right), eye.y) / max(0.12, -dot(eye, facing));
+    lean /= 1.0 + 0.35 * length(lean);
+    float deep = min(groove, chunk), away;
+    bool name = inked(at + lean * deep, away);
+#if SSAOLEVEL > 0
+    outGNormal = vec4(0.0, 0.0, 1.0, 1.0);
+    outGPosition = vec4(cam.xyz, 1.0);
+#endif
+    outGlow = vec4(0.0, 0.0, 0.0, 1.0);
+    if (awake < 1.0)
+    {
+        if (!isOpen(at))
+        {
+            // the edge above a hole is a little darker
+            if (!isOpen(at - vec2(0.0, 0.5 * texel))) discard;
+            outColor = vec4(0.0, 0.0, 0.0, 0.3 * ink);
+            return;
+        }
+        for (int i = 1; i <= 8; i++)
+        {
+            vec2 p = at + lean * deep * float(i) / 8.0;
+            if (isOpen(p)) continue;
+            // the cut side is the wood behind, in the shade
+            bool level = isOpen(vec2(p.x, at.y));
+            float shade = !level ? 0.45 : lean.y > 0.0 ? 0.60 : 0.25;
+            outColor = vec4(0.0, 0.0, 0.0, (shade + 0.025 * float(i)) * ink);
+            return;
+        }
+    }
+    if (name)
+    {
+        outGlow.r = 0.4 * ink * fade;
+        outColor = vec4(1.0, 1.0, 1.0, ink);
+        return;
+    }
 
     vec2 pixel = snap(at, px);
     vec3 look = normalize(ray + right * (pixel.x - at.x) + vec3(0.0, pixel.y - at.y, 0.0));
@@ -99,10 +238,8 @@ void main(void)
     }
     else light = (0.19 + 0.10 * b) * exp(-near * 8.0) + 0.05 * (0.2 - q.y);
 
-    outColor = vec4(ramp(light * mix(0.75, 1.0, smoothstep(0.0, 0.7, full))), 1.0);
-    outGlow = vec4(0.0, 0.0, 0.0, 1.0);
-#if SSAOLEVEL > 0
-    outGNormal = vec4(0.0, 0.0, 1.0, 1.0);
-    outGPosition = vec4(cam.xyz, 1.0);
-#endif
+    vec3 colour = ramp(light * mix(0.75, 1.0, smoothstep(0.0, 0.7, full)));
+
+    // darker around the name, so that it reads
+    outColor = vec4(colour * (1.0 - 0.55 * exp(-away * 26.0)), awake > 0.0 ? 1.0 : ink);
 }

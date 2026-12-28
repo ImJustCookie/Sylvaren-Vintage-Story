@@ -5,6 +5,7 @@ using Cairo;
 using Sylvaren.Core.Book;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
+using Sylvaren.Tree;
 using Vintagestory.API.Client;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
@@ -19,7 +20,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
     readonly Dictionary<(string Rune, string Spell), string> sent = [];
     int selected, spread;
     string? rune;
-    bool writing, runesOpen, fromSpell;
+    bool writing, runesOpen, fromSpell, nameOpen = true;
     (int X, int Y)? dragFrom;
 
     // the last three are placeholders until those spells exist
@@ -29,22 +30,21 @@ public sealed class GuiDialogSpellBook : GuiDialog
 
     public override bool PrefersUngrabbedMouse => true;
 
-    public GuiDialogSpellBook(ICoreClientAPI capi) : base(capi)
+    public GuiDialogSpellBook(ICoreClientAPI capi, float[] tint) : base(capi)
     {
-        art = new BookArt(capi);
+        art = new BookArt(capi, tint);
         var dialog = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
         bookBounds = ElementBounds.Fixed(0, 0, BookPainter.Width, BookPainter.Height);
         dialog.WithChild(bookBounds);
         SingleComposer = capi.Gui.CreateCompo("sylvaren-spellbook", dialog).AddDynamicCustomDraw(bookBounds, Draw, "book").Compose();
-        note.Set(Stored(("", Code)));
     }
 
     string Code => pages[selected];
 
     ITreeAttribute? Book => SpellBook.Of(capi.World.Player.Entity);
 
-    // whose notes are open: a rune's or a spell's, none on the list of runes
-    (string Rune, string Spell)? Target => runesOpen ? (rune == null ? null : (rune, "")) : ("", Code);
+    // whose notes are open: a rune's or a spell's, none on the name or the list of runes
+    (string Rune, string Spell)? Target => nameOpen ? null : runesOpen ? (rune == null ? null : (rune, "")) : ("", Code);
 
     // the server's copy may not be back yet
     string Stored((string Rune, string Spell) at) => sent.TryGetValue(at, out var text) ? text
@@ -66,13 +66,18 @@ public sealed class GuiDialogSpellBook : GuiDialog
         var text = new BookText(Lang.Get("sylvaren:book-spells"), Lang.Get("sylvaren:book-runes"), Lang.Get("sylvaren:book-notes"),
             Lang.Get("sylvaren:book-notes-empty"), Lang.Get("sylvaren:book-runes-empty"), Lang.Get("sylvaren:book-present-in"));
         int? caret = writing ? note.Caret : null;
-        if (!runesOpen)
+        if (nameOpen)
+        {
+            BookPainter.Frame(ctx, art, text, null, false, true);
+            if (Bonds.Of(capi.World.Player.Entity) is var (_, name)) BookPainter.Name(ctx, name);
+        }
+        else if (!runesOpen)
         {
             int first = selected / BookPainter.Rows * BookPainter.Rows;
             var contents = pages.Skip(first).Take(BookPainter.Rows)
                 .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.Of(first + i), first + i == selected)).ToList();
             var runes = SpellRunes();
-            BookPainter.Frame(ctx, art, text, false, selected > 0, selected < pages.Length - 1);
+            BookPainter.Frame(ctx, art, text, false, true, selected < pages.Length - 1);
             BookPainter.Spells(ctx, art, text, contents, new SpellPage(Lang.Get("sylvaren:spell-" + Code), SpellRiddle(), runes, runes.Count > 0, note.Text, caret));
         }
         else if (rune != null && SpellBook.FigureOf(Book, rune) is { } figure)
@@ -123,8 +128,12 @@ public sealed class GuiDialogSpellBook : GuiDialog
             return;
         }
         if (BookPainter.Move.Contains(x, y)) dragFrom = (args.X, args.Y);
-        else if (BookPainter.SpellsRibbon.Contains(x, y)) Go(() => runesOpen = false);
-        else if (BookPainter.RunesRibbon.Contains(x, y)) Go(() => runesOpen = true);
+        else if (BookPainter.SpellsRibbon.Contains(x, y)) Go(() => runesOpen = nameOpen = false);
+        else if (BookPainter.RunesRibbon.Contains(x, y)) Go(() => (runesOpen, nameOpen) = (true, false));
+        else if (nameOpen)
+        {
+            if (BookPainter.Next.Contains(x, y)) Go(() => nameOpen = false);
+        }
         else if (!runesOpen) OnSpell(x, y);
         else if (rune != null) OnRune(x, y);
         else OnList(x, y);
@@ -139,7 +148,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
         int hit = Enumerable.Range(0, runes.Count).FirstOrDefault(i => BookPainter.RuneArea(art, SpellRiddle(), i, runes.Count).Contains(x, y), -1);
         if (row >= 0 && first + row < pages.Length) Go(() => selected = first + row);
         else if (hit >= 0) Go(() => (runesOpen, rune, fromSpell) = (true, runes[hit].Code, true));
-        else if (BookPainter.Back.Contains(x, y) && selected > 0) Go(() => selected--);
+        else if (BookPainter.Back.Contains(x, y)) Go(() => (selected, nameOpen) = (Math.Max(0, selected - 1), selected == 0));
         else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) Go(() => selected++);
     }
 

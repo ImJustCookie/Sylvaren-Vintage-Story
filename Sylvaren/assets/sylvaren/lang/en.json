@@ -131,6 +131,7 @@
     "command-bond": "Bond with the aethorn you look at, without the knife",
     "command-unbond": "Free your aethorn, which lives on",
     "carve-taken": "This tree answers to someone else.",
+    "book-nobond": "You have no tree to give you a book.",
     "focus-nobond": "Nothing answers. You have no tree.",
     "kindle-nobond": "Nothing answers. You have no tree.",
     "blockhelp-carve": "Carve a rune, from dot to dot",

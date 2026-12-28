@@ -52,12 +52,16 @@ public class SylvarenModSystem : ModSystem
     {
         _ = new FocusClient(api);
         _ = new Familiar.PerchClient(api);
-        _ = new Book.BookClient(api);
+        var book = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
         _ = new Meditation.VisionGears(api, new Meditation.VisionScreen(api));
         var mourning = new Tree.Mourning(api);
         var vision = new Meditation.VisionRenderer(api);
-        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.TreeDied>(_ => mourning.Begin());
+        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.TreeDied>(_ =>
+        {
+            book.Close();
+            mourning.Begin();
+        });
     }
 
     public override void StartServerSide(ICoreServerAPI api)

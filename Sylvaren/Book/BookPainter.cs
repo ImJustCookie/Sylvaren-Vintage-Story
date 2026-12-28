@@ -59,10 +59,10 @@ public static class BookPainter
         return new(cx - cell / 2, top, cell, RuneRow);
     }
 
-    public static void Frame(Context ctx, BookArt art, BookText text, bool runesOpen, bool back, bool next)
+    public static void Frame(Context ctx, BookArt art, BookText text, bool? runesOpen, bool back, bool next)
     {
-        Ribbon(ctx, art, art.RunesRibbon, RunesRibbon, text.Runes, runesOpen);
-        Ribbon(ctx, art, art.Ribbon, SpellsRibbon, text.Spells, !runesOpen);
+        Ribbon(ctx, art, art.RunesRibbon, RunesRibbon, text.Runes, runesOpen == true);
+        Ribbon(ctx, art, art.Ribbon, SpellsRibbon, text.Spells, runesOpen == false);
         Mark(ctx, art.SmallRibbon, art.Move, Move);
         Mark(ctx, art.SmallRibbon, art.Close, Close);
         Blit(ctx, art.Book, 0, Top);
@@ -87,6 +87,10 @@ public static class BookPainter
             }
         NotesPart(ctx, art, text, page.Note, page.Caret);
     }
+
+    // the first page: the name its player gave their tree, and nothing said about it
+    public static void Name(Context ctx, Figure name) =>
+        Glyph(ctx, name, RightX + RightW / 2, Top + (Height - Top - BigRune) / 2, BigRune, Grain, 6, LetterCircle.Bold);
 
     // one spread of the runes the player knows
     public static void RuneList(Context ctx, BookArt art, BookText text, IReadOnlyList<(string Code, Figure Figure)> runes)

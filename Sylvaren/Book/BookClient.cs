@@ -1,3 +1,4 @@
+using Sylvaren.Tree;
 using Vintagestory.API.Client;
 using Vintagestory.API.Config;
 
@@ -9,6 +10,7 @@ public sealed class BookClient
 
     readonly ICoreClientAPI capi;
     GuiDialogSpellBook? book;
+    string? colour;
 
     public BookClient(ICoreClientAPI capi)
     {
@@ -17,9 +19,23 @@ public sealed class BookClient
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
     }
 
+    // it goes with the tree
+    public void Close() => book?.TryClose();
+
     bool Toggle()
     {
-        book ??= new GuiDialogSpellBook(capi);
-        return book.IsOpened() ? book.TryClose() : book.TryOpen();
+        if (book?.IsOpened() == true) return book.TryClose();
+        if (Bonds.Of(capi.World.Player.Entity) is not var (color, _))
+        {
+            capi.TriggerIngameError(this, "book", Lang.Get("sylvaren:book-nobond"));
+            return true;
+        }
+        if (color != colour)
+        {
+            book?.Dispose();
+            book = new GuiDialogSpellBook(capi, BlockHeart.TintOf(capi.World, color));
+            colour = color;
+        }
+        return book!.TryOpen();
     }
 }

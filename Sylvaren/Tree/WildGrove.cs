@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -8,54 +9,101 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// more of what already grows there around a wild tree: what a player's own garden could be
-static class WildGrove
+// what already grows there, much thicker around a wild tree, and a few of its own: what a player's garden could be
+sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockPos foot, int height)
 {
     const int Size = GlobalConstants.ChunkSize;
 
     // the columns around, no further
     const int Widest = 46;
-    const int Around = 6, FewestInTuft = 4, MostInTuft = 10;
 
-    public static void Sow(IWorldGenBlockAccessor land, BlockPos foot, int height, LCGRandom random)
+    // the snow melts near the trunk, then only under the flowers, then not at all
+    const double Thawed = 0.22, Frozen = 0.45;
+
+    const double MushroomChance = 0.1, CactusChance = 0.2;
+
+    static readonly Dictionary<string, string[]> own = new()
     {
-        var plants = Growing(land, foot);
-        if (plants.Count == 0) return;
-        int reach = Math.Min(Widest, Grove.Reach(height));
-        for (int tufts = height + Around; tufts > 0; tufts--)
-        {
-            // as many of a rare kind as of a common one
-            var (plant, ground) = plants[random.NextInt(plants.Count)];
-            double turn = random.NextDouble() * Math.Tau, far = reach * Math.Sqrt(random.NextDouble());
-            int x = foot.X + (int)(Math.Cos(turn) * far), z = foot.Z + (int)(Math.Sin(turn) * far);
-            for (int left = random.NextInt(MostInTuft - FewestInTuft) + FewestInTuft; left > 0; left--)
+        ["oak"] = ["flower-wilddaisy-free", "flower-bluebell-free"],
+        ["birch"] = ["flower-goldenpoppy-free", "flower-lilyofthevalley-free"],
+        ["yew"] = ["flower-forgetmenot-free", "flower-lilyofthevalley-free"],
+        ["blood"] = ["flower-orangemallow-free", "flower-goldenpoppy-free"],
+        ["bone"] = ["flower-westerngorse-free", "barrelcactus-normal"],
+        ["night"] = ["flower-heather-free", "flower-edelweiss-free"],
+        ["silver"] = ["flower-edelweiss-free", "flower-forgetmenot-free"],
+    };
+
+    readonly int reach = Math.Min(Widest, Grove.Reach(height));
+
+    public void Sow(string color, int seed)
+    {
+        var mine = own[color].Select(BlockOf).OfType<Block>().ToList();
+        var found = Growing();
+        var mushrooms = found.Where(IsMushroom).ToList();
+        var plants = found.Where(plant => !IsMushroom(plant)).OrderBy(plant => plant.Id).ToList();
+        if (plants.Count == 0) plants = mine;
+        double circle = Undergrowth.CircleOf(reach);
+        var (grass, thawed) = (BlockOf("tallgrass-veryshort-free"), BlockOf("soil-low-none"));
+        for (int x = -reach; x <= reach; x++)
+            for (int z = -reach; z <= reach; z++)
             {
-                var at = Surface(land, foot, x + random.NextInt(5) - 2, z + random.NextInt(5) - 2);
-                if (at == null || land.GetBlock(at.DownCopy()).FirstCodePart() != ground || !GivesWay(land.GetBlock(at)) || land.GetBlock(at, BlockLayersAccess.Fluid).Id != 0) continue;
-                land.SetBlock(plant.Id, at);
+                double far = Math.Sqrt(x * x + z * z);
+                if (far >= reach || Surface(x, z) is not { } at) continue;
+                var there = land.GetBlock(at);
+                bool isGrass = there.FirstCodePart() == "tallgrass";
+                if (there.Id != 0 && !isGrass || land.GetBlock(at, BlockLayersAccess.Fluid).Id != 0) continue;
+                var sown = Undergrowth.IsOnCircle(seed, x, z, reach) ? OnCircle(x, z)
+                    : Undergrowth.HasFlower(seed, x, z, far / reach) ? Pick(far < circle ? mine : plants, x, z) : null;
+                var under = at.DownCopy();
+                if (Land.IsDeepSnow(land.GetBlock(under)))
+                {
+                    if (thawed == null || far > reach * (sown == null ? Thawed : Frozen)) continue;
+                    land.SetBlock(thawed.Id, under);
+                }
+                if (sown != null && CanGrow(sown, land.GetBlock(under))) land.SetBlock(sown.Id, at);
+                // long grass would hide them
+                else if (isGrass && grass != null) land.SetBlock(grass.Id, at);
             }
+
+        Block? OnCircle(int x, int z)
+        {
+            double luck = Cell.Noise(seed, x, 1, z, 9);
+            if (mushrooms.Count > 0 && luck < MushroomChance) return Pick(mushrooms, x, z);
+            var plant = Pick(plants, x, z);
+            return IsCactus(plant) && luck > CactusChance ? null : plant;
         }
+
+        Block Pick(List<Block> kinds, int x, int z) => kinds[Undergrowth.KindOf(seed, x, z, kinds.Count)];
     }
 
-    // each kind once, with the ground it was on
-    static List<(Block Plant, string Ground)> Growing(IWorldGenBlockAccessor land, BlockPos foot)
+    static bool IsMushroom(Block plant) => plant.FirstCodePart() == "mushroom";
+
+    static bool IsCactus(Block plant) => plant.FirstCodePart() is "barrelcactus" or "silvertorchcactus";
+
+    // on poor ground only what was already found on it
+    bool CanGrow(Block plant, Block ground) => (IsCactus(plant) ? ground.BlockMaterial == EnumBlockMaterial.Sand : ground.Fertility > 0) || grounds.TryGetValue(plant.Id, out string? known) && known == ground.FirstCodePart();
+
+    readonly Dictionary<int, string> grounds = [];
+
+    List<Block> Growing()
     {
-        var kinds = new Dictionary<int, (Block, string)>();
+        var kinds = new List<Block>();
         for (int x = -Widest; x <= Widest; x++)
             for (int z = -Widest; z <= Widest; z++)
             {
-                if (Surface(land, foot, foot.X + x, foot.Z + z) is not { } at) continue;
+                if (Surface(x, z) is not { } at) continue;
                 var block = land.GetBlock(at);
-                if (block.EntityClass == null && Garden.LifeOf(block) is (Life.Flower or Life.WildPlant, _)) kinds.TryAdd(block.Id, (block, land.GetBlock(at.DownCopy()).FirstCodePart()));
+                if (block.EntityClass == null && (IsCactus(block) || Garden.LifeOf(block) is (Life.Flower or Life.WildPlant, _)) && grounds.TryAdd(block.Id, land.GetBlock(at.DownCopy()).FirstCodePart())) kinds.Add(block);
             }
-        return [.. kinds.Values];
+        return kinds;
     }
 
-    static BlockPos? Surface(IWorldGenBlockAccessor land, BlockPos foot, int x, int z)
+    Block? BlockOf(string code) => world.GetBlock(new AssetLocation(code));
+
+    BlockPos? Surface(int x, int z)
     {
-        if (Math.Abs(x - foot.X) > Widest || Math.Abs(z - foot.Z) > Widest || land.GetMapChunk(x / Size, z / Size) is not { } map) return null;
-        return new BlockPos(x, map.WorldGenTerrainHeightMap[z % Size * Size + x % Size] + 1, z, foot.dimension);
+        var (atX, atZ) = (foot.X + x, foot.Z + z);
+        if (land.GetMapChunk(atX / Size, atZ / Size) is not { } map) return null;
+        return new BlockPos(atX, map.WorldGenTerrainHeightMap[atZ % Size * Size + atX % Size] + 1, atZ, foot.dimension);
     }
-
-    static bool GivesWay(Block block) => block.Id == 0 || block.FirstCodePart() == "tallgrass";
 }

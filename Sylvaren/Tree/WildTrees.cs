@@ -107,29 +107,65 @@ public class WildTrees : ModSystem
 
     void OnColumn(IChunkColumnGenerateRequest request)
     {
+        Plant(request);
+        // the game has just put its own trees and flowers in this column
+        foreach (var (x, z) in Known)
+            if (Math.Abs(x / Size - request.ChunkX) <= 1 && Math.Abs(z / Size - request.ChunkZ) <= 1) Clear(x / Size, z / Size);
+    }
+
+    void Clear(int chunkX, int chunkZ)
+    {
+        if (Draw(chunkX, chunkZ) is not { } random || ColumnAt(chunkX, chunkZ) is not { } chunks || FootIn(chunks, chunkX, chunkZ) is not ({ } foot, { } color)) return;
+        var (height, seed) = TreeOf(random);
+        WildClearing.Cut(land, foot, height);
+        new WildGrove(api.World, land, foot, height).Sow(color, seed);
+    }
+
+    static (int Height, int Seed) TreeOf(LCGRandom random) => (Wilderness.HeightOf(random.NextDouble()), random.NextInt(int.MaxValue));
+
+    void Plant(IChunkColumnGenerateRequest request)
+    {
         if (Draw(request.ChunkX, request.ChunkZ) is not { } random) return;
 
         if (FootIn(request.Chunks, request.ChunkX, request.ChunkZ) is not ({ } foot, { } color)) return;
-        int height = Wilderness.HeightOf(random.NextDouble()), seed = random.NextInt(int.MaxValue);
+        var (height, seed) = TreeOf(random);
         if (!Wilderness.IsFarEnough((foot.X, foot.Z), Spawn, Known) || foot.Y + height + 4 >= api.WorldManager.MapSizeY) return;
 
         var shape = Shape.InTheWild(new AethornBlocks(api.World, color), land, foot, seed, height);
         if (shape.IsTight) return;
+        WildClearing.Cut(land, foot, height);
         foreach (var step in shape.Trunk.Concat(shape.Rest).Concat(shape.Heart)) Set(foot.AddCopy(step.At.X, step.At.Y, step.At.Z), step.Block);
-        // some of the land around has had its light already
-        for (int x = -1; x <= 1; x++)
-            for (int z = -1; z <= 1; z++) land.RunScheduledBlockLightUpdates(request.ChunkX + x, request.ChunkZ + z);
+        Light(request.ChunkX, request.ChunkZ, foot.Y + height);
         var (at, _, heart) = shape.Heart[^1];
         var place = foot.AddCopy(at.X, at.Y, at.Z);
         land.SpawnBlockEntity(api.World.GetBlock(heart).EntityClass, place);
-        (land.GetBlockEntity(place) as BlockEntityHeart)?.BeWild(seed, height, foot, api.World.Calendar?.TotalDays ?? 0);
-        WildGrove.Sow(land, foot, height, random);
+        (land.GetBlockEntity(place) as BlockEntityHeart)?.BeWild(seed, height, foot, shape, api.World.Calendar?.TotalDays ?? 0);
         lock (known) known.Add((foot.X, foot.Z));
         api.Logger.Notification("Sylvaren: a wild aethorn, {0}, {1} blocks high, at {2}", color, height, foot);
     }
 
+    // some of the land around has had its light already
+    void Light(int chunkX, int chunkZ, int top)
+    {
+        for (int x = chunkX - 1; x <= chunkX + 1; x++)
+            for (int z = chunkZ - 1; z <= chunkZ + 1; z++)
+            {
+                if (ColumnAt(x, z) is not { } chunks) continue;
+                var map = chunks[0].MapChunk;
+                map.YMax = (ushort)Math.Max(map.YMax, top);
+                api.WorldManager.SunFloodChunkColumnForWorldGen(chunks, x, z);
+                land.RunScheduledBlockLightUpdates(x, z);
+            }
+    }
+
+    IServerChunk[]? ColumnAt(int chunkX, int chunkZ)
+    {
+        var chunks = Enumerable.Range(0, api.WorldManager.MapSizeY / Size).Select(y => land.GetChunk(chunkX, y, chunkZ)).OfType<IServerChunk>().ToArray();
+        return chunks.Length == api.WorldManager.MapSizeY / Size ? chunks : null;
+    }
+
     // where something grows, bare rock and gravel would leave it alone
-    static bool IsGround(Block block) => Land.SiteOf(block) == Site.Natural && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand;
+    static bool IsGround(Block block) => Land.IsDeepSnow(block) || Land.SiteOf(block) == Site.Natural && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand;
 
     void Set(BlockPos at, int block)
     {

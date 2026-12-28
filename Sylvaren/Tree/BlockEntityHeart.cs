@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sylvaren.Core.Runes;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
@@ -36,6 +37,13 @@ public class BlockEntityHeart : BlockEntity
 
     public bool IsWhole => from == 0;
 
+    // spent to heal, filled by its garden
+    public double Magic { get; private set; }
+
+    public float Fullness => (float)(Magic / Reserve.Most(Height));
+
+    public HeartRunes Runes { get; } = new();
+
     public BlockPos? Foot { get; private set; }
 
     public BlockFacing Side { get; private set; } = BlockFacing.NORTH;
@@ -59,16 +67,17 @@ public class BlockEntityHeart : BlockEntity
     public override void Initialize(ICoreAPI api)
     {
         base.Initialize(api);
+        Side = BlockFacing.FromCode(Block.Variant["side"]);
+        Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
         if (api.Side == EnumAppSide.Server)
         {
             RegisterGameTickListener(_ => Tend(), WatchEvery);
             Felling?.Add(this);
             return;
         }
-        Side = BlockFacing.FromCode(Block.Variant["side"]);
-        Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
         Renderer?.Add(this);
+        BarkRunes?.Add(this);
         Leaves?.Follow(this);
     }
 
@@ -77,6 +86,7 @@ public class BlockEntityHeart : BlockEntity
         base.OnBlockUnloaded();
         Felling?.Remove(this);
         Renderer?.Remove(this);
+        BarkRunes?.Remove(this);
         Leaves?.Leave(this);
     }
 
@@ -85,6 +95,7 @@ public class BlockEntityHeart : BlockEntity
         base.OnBlockRemoved();
         Felling?.Remove(this);
         Renderer?.Remove(this);
+        BarkRunes?.Remove(this);
         // once its leaves are gone
         if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
         if (isMoving || Api is not ICoreServerAPI || Foot is not { } foot) return;
@@ -96,26 +107,71 @@ public class BlockEntityHeart : BlockEntity
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
 
+    RuneRenderer? BarkRunes => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<RuneRenderer>() : null;
+
+    WorldScript? Script => Api?.ModLoader.GetModSystem<SylvarenModSystem>().Script;
+
     LeafTint? Leaves => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<LeafTint>() : null;
 
-    internal void Begin(int seed, int height, BlockPos foot, IEnumerable<Step> rest)
+    internal void Begin(int seed, int height, BlockPos foot, Shape shape)
     {
         (Seed, Height, Foot, from) = (seed, height, foot.Copy(), height);
         (Age, counted) = (Growth.AgeOf(height), Api.World.Calendar.TotalDays);
+        (Magic, Runes.Places) = (Reserve.Most(height) * Reserve.Planted, shape.Runes);
         MarkDirty();
-        Work(rest);
+        Work(shape.Rest);
     }
 
     // made with the land, before there is a world around it
-    internal void BeWild(int seed, int height, BlockPos foot, double today) =>
-        (Seed, Height, Foot, Age, counted) = (seed, height, foot.Copy(), Growth.AgeOf(height), today);
+    internal void BeWild(int seed, int height, BlockPos foot, Shape shape, double today) =>
+        (Seed, Height, Foot, Age, counted, Magic, Runes.Places) = (seed, height, foot.Copy(), Growth.AgeOf(height), today, Reserve.Most(height), shape.Runes);
 
-    void GoOnFrom(BlockEntityHeart before, int height, IEnumerable<Step> rest)
+    void GoOnFrom(BlockEntityHeart before, int height, Shape shape)
     {
         (Seed, Height, Foot, from) = (before.Seed, height, before.Foot, before.Height);
-        (Age, counted) = (before.Age, before.counted);
+        (Age, counted, Magic) = (before.Age, before.counted, before.Magic);
+        Runes.Take(before.Runes);
+        Runes.Places = shape.Runes;
         MarkDirty();
-        Work(rest);
+        Work(shape.Rest);
+    }
+
+    public Grove Count()
+    {
+        var garden = Garden.Around(Api.World, Foot!, Height);
+        Runes.Count(garden);
+        return garden;
+    }
+
+    // of what fills the reserve, 0 to 1
+    public double Share => Reserve.Share(Runes.Lit, Runes.Points, Height);
+
+    public void Carve(int place, Figure figure)
+    {
+        if (Script is not { } script || Foot == null) return;
+        Runes.Carve(place, figure, script);
+        Count();
+        MarkDirty();
+    }
+
+    public void SetMagic(double magic)
+    {
+        Magic = Math.Clamp(magic, 0, Reserve.Most(Height));
+        MarkDirty();
+    }
+
+    // the middle of a rune, on the face of the bark
+    public Vec3d PlaceOf(RunePlace place)
+    {
+        var (x, y, z) = place.At;
+        double half = (place.Size - 1) / 2.0;
+        return Foot!.ToVec3d().Add(x + 0.5 + Side.Normali.Z * half + Side.Normali.X * 0.5, y + 0.5 + half, z + 0.5 - Side.Normali.X * half + Side.Normali.Z * 0.5);
+    }
+
+    public override void OnReceivedClientPacket(IPlayer fromPlayer, int packetid, byte[] data)
+    {
+        if (packetid == CarveRune.Packet && Foot != null && fromPlayer is IServerPlayer player) CarveRune.Receive(player, this, data);
+        else base.OnReceivedClientPacket(fromPlayer, packetid, data);
     }
 
     // its garden is counted once a day, its animals are watched in between
@@ -136,11 +192,24 @@ public class BlockEntityHeart : BlockEntity
         Save();
         Find(Height, 0, Place(foot), shape =>
         {
-            int healed = Math.Max(LeastHealed, shape.Size / HealShare) * (int)Math.Clamp(days, 1, HealShare);
+            var garden = Count();
+            if (Script is { } script) Runes.Read(script);
+            if (Runes.Places.Count < shape.Runes.Count) Runes.Places = shape.Runes;
+            Magic = Reserve.After(Magic, Math.Max(0, days), Share, Height);
+            int most = Math.Max(LeastHealed, shape.Size / HealShare) * (int)Math.Clamp(days, 1, HealShare);
             // a wounded tree does not get older
-            if (shape.Rest.Count <= healed) GetOlder(Math.Max(0, days) / Api.World.Calendar.DaysPerMonth, Garden.Around(Api.World, foot, Height));
-            if (!isShaping) Work(shape.Rest.Take(healed));
+            if (shape.Rest.Count <= most) GetOlder(Math.Max(0, days) / Api.World.Calendar.DaysPerMonth, garden);
+            if (!isShaping) Heal(shape, most);
+            MarkDirty();
         });
+    }
+
+    void Heal(Shape shape, int most)
+    {
+        double cost = Reserve.CostOf(Height, shape.Size);
+        int healed = Math.Min(Math.Min(most, shape.Rest.Count), (int)(Magic / cost));
+        Magic -= healed * cost;
+        if (healed > 0) Work(shape.Rest.Take(healed));
     }
 
     public void GetOlder(double months, Grove garden)
@@ -166,7 +235,7 @@ public class BlockEntityHeart : BlockEntity
         }
         isMoving = true;
         Api.World.BlockAccessor.SetBlock(0, Pos);
-        Planting.SetTrunk(Api.World, Foot!, shape).GoOnFrom(this, height, shape.Rest);
+        Planting.SetTrunk(Api.World, Foot!, shape).GoOnFrom(this, height, shape);
     }
 
     void Find(int height, int before, HeartPlace? heart, System.Action<Shape> then)
@@ -209,6 +278,8 @@ public class BlockEntityHeart : BlockEntity
         tree.SetInt("from", from);
         tree.SetDouble("age", Age);
         tree.SetDouble("counted", counted);
+        tree.SetDouble("magic", Magic);
+        Runes.Save(tree);
         if (Foot != null) tree.SetBlockPos("foot", Foot);
     }
 
@@ -220,6 +291,8 @@ public class BlockEntityHeart : BlockEntity
         from = tree.GetInt("from");
         Age = tree.GetDouble("age", Growth.AgeOf(Height));
         counted = tree.GetDouble("counted", worldAccessForResolve.Calendar?.TotalDays ?? 0);
+        Magic = tree.GetDouble("magic", Reserve.Most(Height));
+        Runes.Load(tree);
         Foot = tree.GetBlockPos("foot");
         Leaves?.Follow(this);
     }

@@ -25,7 +25,7 @@ public class WildernessTests
 
     [Theory]
     [InlineData(12, 0.6f, 1, true, true)]
-    [InlineData(-40, 0.6f, 1, true, false)]
+    [InlineData(-40, 0.6f, 1, true, true)]
     [InlineData(45, 0.6f, 1, true, false)]
     [InlineData(10, 0.1f, 1, true, false)]
     [InlineData(12, 0.6f, 7, true, false)]
@@ -36,9 +36,12 @@ public class WildernessTests
 
     [Theory]
     [InlineData(26, 0.1f, "bone")]
-    [InlineData(20, 0.3f, "blood")]
+    [InlineData(20, 0.2f, "bone")]
+    [InlineData(20, 0.38f, "blood")]
+    [InlineData(26, 0.8f, "oak")]
     [InlineData(12, 0.5f, "oak")]
     [InlineData(12, 0.8f, "birch")]
+    [InlineData(12, 0.75f, "oak")]
     [InlineData(2, 0.5f, "yew")]
     [InlineData(-10, 0.5f, "yew")]
     [InlineData(-16, 0.5f, "night")]

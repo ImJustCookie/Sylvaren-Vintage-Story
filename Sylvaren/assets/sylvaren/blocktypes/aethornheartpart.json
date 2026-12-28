@@ -8,6 +8,7 @@
         treeFellingCanChop: false
     },
     shape: { base: "game:block/basic/cube" },
+    drawtype: "cube",
     textures: { all: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 } },
     blockmaterial: "Wood",
     requiredMiningTier: 1,

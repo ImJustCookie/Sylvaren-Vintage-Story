@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Sylvaren.Core.Trees;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -24,6 +25,37 @@ public class BlockHeart : Block
     {
         if (counter % ChopEvery == 0) api.World.PlaySoundAt(new AssetLocation($"game:sounds/block/chop{1 + counter / ChopEvery % 3}"), blockSel.Position.X + 0.5, blockSel.Position.Y + 0.5, blockSel.Position.Z + 0.5, null, true, 48);
         return base.OnGettingBroken(player, blockSel, itemslot, remainingResistance, dt, counter);
+    }
+
+    // its bark goes on from the logs around: the trunk comes first in its shapes, six faces
+    public override void OnJsonTesselation(ref MeshData sourceMesh, ref int[] lightRgbsByCorner, BlockPos pos, Block[] chunkExtBlocks, int extIndex3d)
+    {
+        if (Variant["size"] == null || api is not ICoreClientAPI capi || api.World.GetBlock(new AssetLocation("sylvaren", "aethornheartpart"))?.FastTextureVariants is not { } bark) return;
+        var own = capi.BlockTextureAtlas.GetPosition(this, "bark");
+        var mesh = sourceMesh.Clone();
+        for (int face = 0; face < 6; face++)
+        {
+            int first = face * 4;
+            // not the cracks of a heart being broken
+            if (mesh.Uv[first * 2] < own.x1 || mesh.Uv[first * 2] > own.x2 || mesh.Uv[first * 2 + 1] < own.y1 || mesh.Uv[first * 2 + 1] > own.y2) return;
+            int side = SideOf(mesh, first).Index;
+            if (bark[side] is not { } tiles) return;
+            var tile = capi.BlockTextureAtlas.Positions[tiles[GameMath.Mod(BakedCompositeTexture.GetTiledTexturesSelector(tiles, side, pos.X, pos.Y, pos.Z), tiles.Length)].TextureSubId];
+            for (int i = first * 2; i < first * 2 + 8; i += 2)
+            {
+                mesh.Uv[i] = tile.x1 + (mesh.Uv[i] - own.x1) / (own.x2 - own.x1) * (tile.x2 - tile.x1);
+                mesh.Uv[i + 1] = tile.y1 + (mesh.Uv[i + 1] - own.y1) / (own.y2 - own.y1) * (tile.y2 - tile.y1);
+            }
+            mesh.TextureIndices[face] = mesh.getTextureIndex(tile.atlasTextureId);
+        }
+        sourceMesh = mesh;
+    }
+
+    static BlockFacing SideOf(MeshData mesh, int first)
+    {
+        var middle = new Vec3f();
+        for (int i = first; i < first + 4; i++) middle.Add(mesh.xyz[i * 3] / 4 - 0.125f, mesh.xyz[i * 3 + 1] / 4 - 0.125f, mesh.xyz[i * 3 + 2] / 4 - 0.125f);
+        return BlockFacing.FromVector(middle.X, middle.Y, middle.Z);
     }
 
     public override void OnBlockRemoved(IWorldAccessor world, BlockPos pos)

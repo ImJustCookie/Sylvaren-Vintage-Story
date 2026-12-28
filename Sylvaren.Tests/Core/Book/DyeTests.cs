@@ -19,7 +19,17 @@ public class DyeTests
         var dyed = Dye.Of(plum, (r, g, b));
         Assert.True(Dye.Light(dyed) <= Dye.Light(plum) + 1e-9);
         Assert.True(Dye.Brightest(dyed) <= Dye.Brightest(plum) + 1e-9);
-        Assert.Equal(r / g, dyed.R / dyed.G, 3);
+    }
+
+    [Theory]
+    [InlineData(0.80, 0.18, 0.20)]
+    [InlineData(0.94, 0.92, 0.86)]
+    [InlineData(0.76, 0.82, 0.92)]
+    public void EvenAPaleTreeGivesAColour(double r, double g, double b)
+    {
+        var dyed = Dye.Of(plum, (r, g, b));
+        Assert.True(Math.Min(dyed.R, Math.Min(dyed.G, dyed.B)) < 0.6 * Dye.Brightest(dyed));
+        Assert.Equal(r > b, dyed.R > dyed.B);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using Cairo;
 using Sylvaren.Core.Book;
+using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 
@@ -11,6 +12,9 @@ public sealed class BookArt : IDisposable
 {
     public readonly ImageSurface Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close, Vine, Seal, Imprint, Back, Next;
     public readonly PixelFont TitleFont, BodyFont;
+    public readonly Ink.Colour Accent;
+
+    static readonly (double, double, double) plum = (0x7a / 255.0, 0x3e / 255.0, 0x6e / 255.0);
 
     public BookArt(ICoreClientAPI capi, float[] tint)
     {
@@ -19,6 +23,8 @@ public sealed class BookArt : IDisposable
         ImageSurface Dyed(string name) => Each(Load(name), pixel => Dye.Of(pixel, colour));
         (Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close) = (Load("book"), Dyed("ribbon"), Dyed("ribbon-runes"), Dyed("ribbon-small"), Load("icon-move"), Load("icon-close"));
         (Vine, Seal, Imprint, Back, Next) = (Dyed("vine"), Dyed("seal"), Load("seal-imprint"), Load("arrow-back"), Load("arrow-next"));
+        var (r, g, b) = Dye.Of(plum, colour);
+        Accent = new(r, g, b);
         (TitleFont, BodyFont) = (Font(capi, "font-title"), Font(capi, "font-body"));
     }
 

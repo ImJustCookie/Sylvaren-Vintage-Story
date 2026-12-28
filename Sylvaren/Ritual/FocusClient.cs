@@ -48,6 +48,11 @@ public sealed class FocusClient
         var toggle = new FocusToggle { On = !me.Entity.WatchedAttributes.GetBool(Focus.Attribute) };
         if (toggle.On)
         {
+            if (Tree.Bonds.Of(me.Entity) == null)
+            {
+                capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nobond"));
+                return true;
+            }
             if (Underfoot() is not { } circle)
             {
                 capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nocircle"));

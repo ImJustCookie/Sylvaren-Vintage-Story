@@ -24,6 +24,9 @@ public class LeafTint : ModSystem, IRenderer
 
     const int NearTree = 70;
 
+    // duller than any tree without magic
+    const float Dead = -1;
+
     const string Folder = "textures/block/aethorn/tint/";
 
     sealed record Tree(string Map, int X, int Y, int Z, float Tall, float Vigour);
@@ -103,6 +106,18 @@ public class LeafTint : ModSystem, IRenderer
         plain[color] = (moment, tint);
         return tint;
     }
+
+    // a tree that only grew is followed again at once
+    public void Wilt(BlockEntityHeart heart) => api.Event.RegisterCallback(_ =>
+    {
+        if (heart.Foot is not { } foot || !followed.TryGetValue(heart, out var tree)) return;
+        followed[heart] = tree with { Vigour = Dead };
+        trees = [.. followed.Values];
+        Redraw(foot, heart.Height);
+        api.ModLoader.GetModSystem<FallingLeaves>().Shower(foot, heart.Height);
+        api.ModLoader.GetModSystem<Ripple>().Burst(foot);
+        LastBreath.Begin(api, heart);
+    }, 400);
 
     public void Leave(BlockEntityHeart heart)
     {

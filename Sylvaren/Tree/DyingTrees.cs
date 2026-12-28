@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sylvaren.Core.Trees;
@@ -7,11 +8,14 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// a tree without its heart keeps its wood, its leaves go from the top down
+// a tree without its heart keeps its wood, its leaves and the land around go from the heart outwards
 public class DyingTrees : ModSystem
 {
     const string SaveKey = "sylvaren:dying";
-    const int Interval = 100, Steps = 100;
+    const int Interval = 100, Steps = 100, Wilt = 2500;
+
+    // of its height, how ragged their edge is
+    const float Uneven = 0.35f;
 
     // saved with the world: a stop or an empty land only puts it off
     readonly HashSet<DeadTree> left = [], busy = [];
@@ -37,8 +41,9 @@ public class DyingTrees : ModSystem
             TyronThreadPool.QueueTask(() =>
             {
                 var wood = new Wood(new Skeleton(tree.Seed), tree.Height);
-                var leaves = new Queue<(int X, int Y, int Z)>(new Leaves(wood).Blocks.Concat(wood.Twigs).OrderByDescending(at => at.Y));
-                api.Event.EnqueueMainThreadTask(() => Bare(tree, leaves), "sylvaren-bare");
+                float Late((int X, int Y, int Z) at) => MathF.Sqrt(at.X * at.X + at.Y * at.Y + at.Z * at.Z) + Uneven * tree.Height * Cell.Noise(tree.Seed, at.X, at.Y, at.Z, 7);
+                var leaves = new Queue<(int X, int Y, int Z)>(new Leaves(wood).Blocks.Concat(wood.Twigs).OrderBy(Late));
+                api.Event.EnqueueMainThreadTask(() => api.Event.RegisterCallback(_ => Bare(tree, leaves), Wilt), "sylvaren-bare");
             }, "sylvaren-bare");
         }
     }
@@ -46,7 +51,8 @@ public class DyingTrees : ModSystem
     void Bare(DeadTree tree, Queue<(int X, int Y, int Z)> leaves)
     {
         var foot = tree.Foot;
-        int batch = leaves.Count / Steps + 1;
+        var ground = new Withering(api.World, tree);
+        int batch = leaves.Count / Steps + 1, patch = ground.Left / Steps + 1;
         long ticking = 0;
         ticking = api.Event.RegisterGameTickListener(_ =>
         {
@@ -60,8 +66,9 @@ public class DyingTrees : ModSystem
                 // in bulk, the players would keep its light
                 (leaf.LightHsv[2] > 0 ? world : bulk).SetBlock(0, at);
             }
+            ground.Spread(bulk, patch);
             bulk.Commit();
-            if (leaves.Count > 0) return;
+            if (leaves.Count > 0 || ground.Left > 0) return;
             api.Event.UnregisterGameTickListener(ticking);
             busy.Remove(tree);
             if (IsLoaded(tree)) left.Remove(tree);

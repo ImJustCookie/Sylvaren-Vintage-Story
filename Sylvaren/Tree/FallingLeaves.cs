@@ -10,8 +10,8 @@ namespace Sylvaren.Tree;
 // a few leaves and flowers come off the crowns around the player
 public class FallingLeaves : ModSystem, IRenderer
 {
-    const int Most = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
-    const float PerSecond = 20;
+    const int Most = 1200, Usual = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
+    const float PerSecond = 20, PerSecondDying = 110, Dying = 13;
 
     // nine pixels, as big as those of the crown; five drawings, leaves more often than flowers
     const float Half = 4.5f / 32;
@@ -30,6 +30,7 @@ public class FallingLeaves : ModSystem, IRenderer
     LeafTint tints = null!;
     MeshRef? shown;
     IShaderProgram? program;
+    readonly List<(BlockPos Foot, int Wide, float Left)> dying = [];
     float owed;
 
     public double RenderOrder => 0.46;
@@ -89,7 +90,15 @@ public class FallingLeaves : ModSystem, IRenderer
     {
         if (tints.IsNearATree(eye))
             for (owed += seconds * PerSecond; owed >= 1; owed--)
-                if (leaves.Count < Most) Shed(eye);
+                if (leaves.Count < Usual) Shed(eye, eye.X, eye.Z, Around);
+        for (int n = dying.Count - 1; n >= 0; n--)
+        {
+            var (foot, wide, left) = dying[n];
+            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds * PerSecondDying); many > 0; many--)
+                if (leaves.Count < Most) Shed(eye, foot.X, foot.Z, wide);
+            dying[n] = (foot, wide, left - seconds);
+            if (left <= seconds) dying.RemoveAt(n);
+        }
         if (leaves.Count == 0) return;
         var wind = capi.World.BlockAccessor.GetWindSpeedAt(eye);
         for (int n = leaves.Count - 1; n >= 0; n--)
@@ -108,10 +117,13 @@ public class FallingLeaves : ModSystem, IRenderer
         }
     }
 
+    // all a dying tree has left
+    public void Shower(BlockPos foot, int height) => dying.Add((foot, height / 2, Dying));
+
     // from under a crown somewhere around
-    void Shed(Vec3d eye)
+    void Shed(Vec3d eye, double nearX, double nearZ, int wide)
     {
-        int x = (int)Math.Floor(eye.X) + random.Next(-Around, Around + 1), z = (int)Math.Floor(eye.Z) + random.Next(-Around, Around + 1);
+        int x = (int)Math.Floor(nearX) + random.Next(-wide, wide + 1), z = (int)Math.Floor(nearZ) + random.Next(-wide, wide + 1);
         var blocks = capi.World.BlockAccessor;
         for (int y = (int)eye.Y - Below; y < eye.Y + Above; y++)
         {

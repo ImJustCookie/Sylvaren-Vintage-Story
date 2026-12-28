@@ -113,9 +113,14 @@ public class BlockEntityHeart : BlockEntity
         Renderer?.Remove(this);
         BarkRunes?.Remove(this);
         // once its leaves are gone
-        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
+        if (Leaves is { } leaves)
+        {
+            leaves.Wilt(this);
+            Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
+        }
         if (isMoving || Api is not ICoreServerAPI || Foot is not { } foot) return;
         Api.ModLoader.GetModSystem<Bonds>().Died(foot);
+        Api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), Pos.X, Pos.Y, Pos.Z, null, 0.6f, 64);
         foreach (int height in (int[])[Height, from])
             if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }

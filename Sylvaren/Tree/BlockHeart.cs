@@ -4,6 +4,7 @@ using Sylvaren.Core.Trees;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
 
 namespace Sylvaren.Tree;
 
@@ -64,5 +65,26 @@ public class BlockHeart : Block
         base.OnBlockRemoved(world, pos);
         foreach (var part in whole ?? [])
             if (world.BlockAccessor.GetBlock(part) is BlockHeart) world.BlockAccessor.SetBlock(0, part);
+    }
+
+    public override bool OnBlockInteractStart(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) =>
+        PalmCut.Start(byPlayer, blockSel) || base.OnBlockInteractStart(world, byPlayer, blockSel);
+
+    public override bool OnBlockInteractStep(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) => PalmCut.Step(secondsUsed, byPlayer);
+
+    public override void OnBlockInteractStop(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) => PalmCut.Stop(secondsUsed, byPlayer, blockSel);
+
+    public override bool OnBlockInteractCancel(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel, EnumItemUseCancelReason cancelReason)
+    {
+        PalmCut.LetGo(byPlayer);
+        return true;
+    }
+
+    public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world, BlockSelection selection, IPlayer forPlayer)
+    {
+        var help = base.GetPlacedBlockInteractionHelp(world, selection, forPlayer);
+        if (Bonds.Of(forPlayer.Entity) != null || BlockEntityHeart.At(world, selection.Position) is not { Name.IsEmpty: true } heart || selection.Face != heart.Side) return help;
+        var knives = ObjectCacheUtil.GetOrCreate(world.Api, "sylvaren:knives", () => world.Items.Where(item => item.Tool == EnumTool.Knife).Select(item => new ItemStack(item)).ToArray());
+        return help.Append(new WorldInteraction { ActionLangCode = "sylvaren:blockhelp-bond", MouseButton = EnumMouseButton.Right, Itemstacks = knives });
     }
 }

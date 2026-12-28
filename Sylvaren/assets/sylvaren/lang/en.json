@@ -124,6 +124,7 @@
     "wild-nearest": "The nearest wild aethorn is at {0}, {1}.",
     "command-garden": "Tell what lives around the aethorn you look at",
     "command-age": "Make the aethorn you look at some months older",
+    "blockhelp-bond": "Cut your palm",
     "bond-taken": "This tree already answers to someone.",
     "bond-already": "You already have a tree.",
     "bond-none": "You have no tree.",

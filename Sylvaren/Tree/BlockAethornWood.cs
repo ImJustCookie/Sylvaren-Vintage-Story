@@ -8,6 +8,18 @@ namespace Sylvaren.Tree;
 
 public class BlockAethornWood : Block
 {
+    // where bare wood meets the bark around it, as on top
+    public override void OnCollectTextures(ICoreAPI api, ITextureLocationDictionary textureDict)
+    {
+        foreach (var side in BlockFacing.HORIZONTALS.Where(side => Variant[side.Code] == "wood"))
+        {
+            var right = BlockFacing.FromNormal(new Vec3i(side.Normali.Z, 0, -side.Normali.X));
+            var edge = new AssetLocation("sylvaren", $"block/aethorn/edge/{Variant["up"]}-{Variant[right.Code]}-{Variant["down"]}-{Variant[right.Opposite.Code]}");
+            Textures[side.Code].BlendedOverlays = [.. Textures[side.Code].BlendedOverlays ?? [], new BlendedOverlayTexture { Base = edge }];
+        }
+        base.OnCollectTextures(api, textureDict);
+    }
+
     public override void OnBlockBroken(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
     {
         bool isFelled = world.Side == EnumAppSide.Server && byPlayer?.InventoryManager?.ActiveTool == EnumTool.Axe;

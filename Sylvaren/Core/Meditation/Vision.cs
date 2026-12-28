@@ -9,6 +9,9 @@ public enum Trace
     Remains,
     Fire,
     Dark,
+    Trunk,
+    Flowers,
+    Water,
 }
 
 public readonly record struct Point(string Rune, (double X, double Y, double Z) At);
@@ -22,6 +25,9 @@ public static class Vision
     {
         Trace.Remains => "eli",
         Trace.Fire => "fael",
+        Trace.Trunk => "silva",
+        Trace.Flowers => "daelen",
+        Trace.Water => "avaen",
         _ => "thal",
     };
 
@@ -43,6 +49,11 @@ public static class Vision
 
     // doors let daylight through, so only a room mostly under open sky or glass counts as lit by the sun
     public static bool IsDark(int exits, int underSky, int underRoof, bool lit) => exits == 0 && underSky <= underRoof && !lit;
+
+    public static bool IsAmongFlowers(int others) => others >= 3;
+
+    // the block in front of a trunk, on the side of whoever sits there
+    public static (int X, int Z) Towards(double x, double z) => Math.Abs(x) >= Math.Abs(z) ? (Math.Sign(x), 0) : (0, Math.Sign(z));
 
     // near the middle of the room, but not in the face of whoever sits there
     public static (double X, double Y, double Z) DarkSpot(IEnumerable<(double X, double Y, double Z)> room, (double X, double Y, double Z) middle, (double X, double Y, double Z) eyes) =>

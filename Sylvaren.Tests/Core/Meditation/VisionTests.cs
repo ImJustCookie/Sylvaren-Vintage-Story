@@ -15,6 +15,9 @@ public class VisionTests
     [InlineData(Trace.Remains, "eli")]
     [InlineData(Trace.Fire, "fael")]
     [InlineData(Trace.Dark, "thal")]
+    [InlineData(Trace.Trunk, "silva")]
+    [InlineData(Trace.Flowers, "daelen")]
+    [InlineData(Trace.Water, "avaen")]
     public void EachTraceShowsItsRune(Trace trace, string rune) =>
         Assert.Equal([new Point(rune, (3, 1, 0))], See([(trace, (3, 1, 0))]));
 
@@ -89,6 +92,19 @@ public class VisionTests
         Assert.Equal((1, 0, 0), Vision.DarkSpot(room, (1, 0, 0), (6, 0, 0)));
         Assert.Equal((3, 0, 0), Vision.DarkSpot(room, (1, 0, 0), (0, 0, 0)));
         Assert.Equal((0, 0, 0), Vision.DarkSpot([(0, 0, 0)], (0, 0, 0), (0, 0, 0)));
+    }
+
+    [Theory]
+    [InlineData(5, 2, 1, 0)]
+    [InlineData(-5, 2, -1, 0)]
+    [InlineData(1, -2, 0, -1)]
+    public void ATrunkShowsItsRuneOnYourSide(double x, double z, int towardsX, int towardsZ) => Assert.Equal((towardsX, towardsZ), Vision.Towards(x, z));
+
+    [Fact]
+    public void ALoneFlowerIsNoMeadow()
+    {
+        Assert.False(Vision.IsAmongFlowers(2));
+        Assert.True(Vision.IsAmongFlowers(3));
     }
 
     static readonly List<Point> shown = [new("fael", (1, 0, 0)), new("thal", (2, 0, 0))];

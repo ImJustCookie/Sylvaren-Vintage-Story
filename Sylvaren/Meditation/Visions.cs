@@ -52,7 +52,7 @@ public sealed class Visions
     readonly IServerNetworkChannel channel;
     readonly Dictionary<string, List<Point>> shown = [];
     readonly Dictionary<string, long> since = [];
-    readonly Dictionary<string, (BlockPos Circle, long At, List<(Trace, (double, double, double))> Traces)> walked = [];
+    readonly Dictionary<string, (BlockPos Circle, long At, List<(Trace Trace, (double, double, double) At, BlockPos From)> Traces)> walked = [];
 
     public Visions(ICoreServerAPI api, Focus focus, IServerNetworkChannel channel)
     {
@@ -96,7 +96,7 @@ public sealed class Visions
     BlockPos? Meditating(string uid) =>
         focus.CircleOf(uid) is { } pos && BlockEntityCircle.At(api.World, pos) is { Circle.IsMeditation: true } ? pos : null;
 
-    List<(Trace, (double, double, double))> Blocks(string uid, BlockPos circle)
+    List<(Trace Trace, (double, double, double) At, BlockPos From)> Blocks(string uid, BlockPos circle)
     {
         long now = api.World.ElapsedMilliseconds;
         since.TryAdd(uid, now);

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Sylvaren.Core.Meditation;
+using Sylvaren.Tree;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -13,26 +15,35 @@ public static class Surroundings
     const double Above = 1.5;
 
     static readonly string[] remains = ["carcass-", "drycarcass-", "bonyremains-"];
+    const int Sparse = 2, Meadow = 2;
+
     static readonly string[] flames = ["lantern", "candle", "bunchocandles"];
 
     // blocks change rarely, so the caller keeps this and walks them again only now and then
-    public static List<(Trace, (double, double, double))> Blocks(IWorldAccessor world, Vec3d centre)
+    public static List<(Trace Trace, (double, double, double) At, BlockPos From)> Blocks(IWorldAccessor world, Vec3d centre)
     {
         int range = (int)SylvarenConfig.VisionRangeOf(world);
-        var traces = new List<(Trace, (double, double, double))>();
+        var traces = new List<(Trace, (double, double, double), BlockPos)>();
         var middle = centre.AsBlockPos;
         world.BlockAccessor.WalkBlocks(middle.AddCopy(-range), middle.AddCopy(range), (block, x, y, z) =>
         {
-            if (block.Id != 0 && TraceOf(world, block, x, y, z) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5)));
+            if (block.Id == 0) return;
+            if (TraceOf(world, block, x, y, z) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5), new(x, y, z, middle.dimension)));
+            else if (y == middle.Y + 1 && IsTrunk(world, block, x, y, z))
+            {
+                var (dx, dz) = Vision.Towards(middle.X - x, middle.Z - z);
+                if (world.BlockAccessor.GetBlock(new BlockPos(x + dx, y, z + dz, middle.dimension)).Id == 0)
+                    traces.Add((Trace.Trunk, (x + dx + 0.5, y + 0.5, z + dz + 0.5), new(x, y, z, middle.dimension)));
+            }
         });
         return traces;
     }
 
-    public static List<Point> Of(ICoreServerAPI api, IServerPlayer player, Vec3d centre, List<(Trace, (double, double, double))> blocks)
+    public static List<Point> Of(ICoreServerAPI api, IServerPlayer player, Vec3d centre, List<(Trace Trace, (double, double, double) At, BlockPos From)> blocks)
     {
         var world = api.World;
         int range = (int)SylvarenConfig.VisionRangeOf(world);
-        var traces = new List<(Trace, (double, double, double))>(blocks);
+        var traces = blocks.Select(seen => (seen.Trace, seen.At)).ToList();
         var creatures = new List<(string, (double, double, double))>();
         foreach (var entity in world.GetEntitiesAround(centre, range, range, e => e.IsCreature && e is not EntityPlayer))
         {
@@ -46,11 +57,12 @@ public static class Surroundings
             traces, creatures, Moon(api, centre));
     }
 
-    public static bool Holds(IWorldAccessor world, (Trace Trace, (double X, double Y, double Z) At) trace)
+    public static bool Holds(IWorldAccessor world, (Trace Trace, (double, double, double) At, BlockPos From) seen)
     {
-        int x = (int)Math.Floor(trace.At.X), y = (int)Math.Floor(trace.At.Y - Above), z = (int)Math.Floor(trace.At.Z);
-        var block = world.BlockAccessor.GetBlock(new BlockPos(x, y, z));
-        return block.Id != 0 && TraceOf(world, block, x, y, z) == trace.Trace;
+        var at = seen.From;
+        var block = world.BlockAccessor.GetBlock(at);
+        if (block.Id == 0) return false;
+        return seen.Trace == Trace.Trunk ? IsTrunk(world, block, at.X, at.Y, at.Z) : TraceOf(world, block, at.X, at.Y, at.Z) == seen.Trace;
     }
 
     static (double, double, double)? Dark(IWorldAccessor world, IServerPlayer player, Vec3d centre)
@@ -82,12 +94,48 @@ public static class Surroundings
     {
         string path = block.Code?.Path ?? "";
         if (Starts(path, remains)) return Trace.Remains;
+        if (path.StartsWith("flower-", StringComparison.Ordinal)) return Vision.IsAmongFlowers(FlowersAround(world, x, y, z)) ? Trace.Flowers : null;
+        if (block.LiquidCode == "water") return x % Sparse == 0 && z % Sparse == 0 && IsOpenWater(world, x, y, z) ? Trace.Water : null;
         if (block.LightHsv[2] == 0) return null;
         if (path.StartsWith("torch-", StringComparison.Ordinal)) return block.Variant["state"] == "lit" ? Trace.Fire : null;
         if (Starts(path, flames)) return Trace.Fire;
         var pos = new BlockPos(x, y, z);
         return block.GetInterface<IHeatSource>(world, pos)?.GetHeatStrength(world, pos, pos) > 0 ? Trace.Fire : null;
     }
+
+    static int FlowersAround(IWorldAccessor world, int x, int y, int z)
+    {
+        int flowers = -1;
+        world.BlockAccessor.WalkBlocks(new BlockPos(x - Meadow, y - 1, z - Meadow), new BlockPos(x + Meadow, y + 1, z + Meadow), (block, _, _, _) =>
+        {
+            if (block.Code?.Path.StartsWith("flower-", StringComparison.Ordinal) == true) flowers++;
+        });
+        return flowers;
+    }
+
+    // not a bucket spilled on the floor
+    static bool IsOpenWater(IWorldAccessor world, int x, int y, int z)
+    {
+        var blocks = world.BlockAccessor;
+        return blocks.GetBlock(new BlockPos(x, y + 1, z)).Id == 0
+            && blocks.GetBlock(new BlockPos(x + 1, y, z)).LiquidCode == "water" && blocks.GetBlock(new BlockPos(x, y, z + 1)).LiquidCode == "water";
+    }
+
+    // an aethorn, or a tree at least two logs wide both ways
+    static bool IsTrunk(IWorldAccessor world, Block block, int x, int y, int z)
+    {
+        if (block is BlockAethornWood) return true;
+        if (!IsLog(block)) return false;
+        for (int dx = -1; dx <= 1; dx += 2)
+            for (int dz = -1; dz <= 1; dz += 2)
+                if (Log(x + dx, z) && Log(x, z + dz) && Log(x + dx, z + dz)) return true;
+        return false;
+
+        bool Log(int atX, int atZ) => IsLog(world.BlockAccessor.GetBlock(new BlockPos(atX, y, atZ)));
+    }
+
+    // grown, not a wall of logs
+    static bool IsLog(Block block) => block.Code?.Path.StartsWith("log-grown-", StringComparison.Ordinal) == true;
 
     static bool Starts(string path, string[] prefixes)
     {

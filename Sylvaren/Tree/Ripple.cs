@@ -18,7 +18,7 @@ public class Ripple : ModSystem, IRenderer
     readonly int[] ground = new int[Wide * Wide];
     readonly BlockPos at = new(0);
     readonly float[] toWorld = Mat4f.Create();
-    readonly Vec3f eye = new(), tint = new();
+    readonly Vec3f eye = new();
     ICoreClientAPI capi = null!;
     HeartRenderer hearts = null!;
     LoadedTexture map = null!;
@@ -121,7 +121,6 @@ public class Ripple : ModSystem, IRenderer
         var projection = render.CurrentProjectionMatrix;
         var camera = capi.World.Player.Entity.CameraPos;
         eye.Set((float)(camera.X - foot.X), (float)(camera.Y - foot.InternalY), (float)(camera.Z - foot.Z));
-        tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
         render.GLDisableDepthTest();
         render.GLDepthMask(false);
         render.GlToggleBlend(true, EnumBlendMode.Glow);
@@ -132,7 +131,6 @@ public class Ripple : ModSystem, IRenderer
         program.Uniform("depth", projection[10], projection[14]);
         program.UniformMatrix("toWorld", Mat4f.Invert(toWorld, render.CameraMatrixOriginf));
         program.Uniform("eye", eye);
-        program.Uniform("tint", tint);
         program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds);
         program.Uniform("reach", (float)Grove.Reach(heart.Height));
         program.Uniform("day", capi.World.Calendar.GetDayLightStrength(foot));

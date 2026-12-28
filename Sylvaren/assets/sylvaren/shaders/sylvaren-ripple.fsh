@@ -6,7 +6,6 @@ uniform vec2 lens;
 uniform vec2 depth;
 uniform mat4 toWorld;
 uniform vec3 eye;
-uniform vec3 tint;
 uniform float time;
 uniform float reach;
 uniform float day;
@@ -16,6 +15,7 @@ in vec2 uv;
 out vec4 outColor;
 
 const float turn = 5.6, speed = 7.0;
+const vec3 pale = vec3(0.60, 0.60, 0.55);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -50,7 +50,6 @@ void main(void)
     for (int i = 0; i < 3; i++) light += 0.6 * knock((time - 0.5 + float(i) * turn) * speed - away, 2.6, 4.2);
     light *= (1.0 - smoothstep(reach * 0.45, reach, far)) * smoothstep(1.0, 4.0, far) * (up > 0.02 ? 0.7 : 1.0);
 
-    vec3 rich = max(tint - 0.35 * min(tint.r, min(tint.g, tint.b)), 0.0);
     // less than one step of colour, or a slow fade shows bands
-    outColor = vec4(rich * light * mix(0.06, 0.2, day) + (hash(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.01, light), 1.0);
+    outColor = vec4(pale * light * mix(0.06, 0.2, day) + (hash(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.01, light), 1.0);
 }

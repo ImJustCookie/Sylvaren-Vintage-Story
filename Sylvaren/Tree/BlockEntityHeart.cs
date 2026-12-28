@@ -267,7 +267,7 @@ public class BlockEntityHeart : BlockEntity
     void Find(int height, int before, HeartPlace? heart, System.Action<Shape> then)
     {
         isShaping = true;
-        Shape.Find(Api, new AethornBlocks(Api.World, Block.Variant["color"]), Foot!, Seed, height, before, heart, shape =>
+        Shape.Find(Api, new AethornBlocks(Api.World, Block.Variant["color"]), Foot!, Seed, height, before, heart, (Side.Normali.X, 0, Side.Normali.Z), shape =>
         {
             isShaping = false;
             // killed or unloaded meanwhile

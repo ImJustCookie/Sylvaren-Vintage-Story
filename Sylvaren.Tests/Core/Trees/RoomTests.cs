@@ -15,7 +15,7 @@ public class RoomTests
     static Site Meadow((int X, int Y, int Z) at) => at.Y < 0 ? Site.Natural : Site.Free;
 
     static Room In((Wood Wood, Leaves Leaves) tree, Func<(int X, int Y, int Z), bool> isBuilt) =>
-        new(tree.Wood, tree.Leaves, HeartPlace.Find(tree.Wood, tree.Leaves)[0].Side, at => isBuilt(at) ? Site.Built : Meadow(at));
+        new(tree.Wood, tree.Leaves, at => isBuilt(at) ? Site.Built : Meadow(at));
 
     static IEnumerable<(int X, int Y, int Z)> Blocks(Room room) => room.Wood.Logs.Concat(room.Wood.Twigs).Concat(room.Leaves.Blocks);
 
@@ -31,7 +31,7 @@ public class RoomTests
         Assert.True(room.Wood.Logs.SetEquals(tree.Wood.Logs));
         Assert.True(room.Wood.Twigs.SetEquals(tree.Wood.Twigs));
         Assert.True(room.Leaves.Blocks.SetEquals(tree.Leaves.Blocks));
-        Assert.Equal(HeartPlace.Find(tree.Wood, tree.Leaves)[0], room.Heart);
+        Assert.Equal(tree.Wood.Heart, room.Heart);
     });
 
     [Fact]
@@ -73,9 +73,9 @@ public class RoomTests
     [Fact]
     public void TheHeartKeepsAwayFromAHillside() => Assert.All(trees, tree =>
     {
-        var best = HeartPlace.Find(tree.Wood, tree.Leaves)[0];
+        var best = tree.Wood.Heart!;
         Site Hill((int X, int Y, int Z) at) => best.Blocks.Any(part => Cell.Beside(part, best.Side) == at) ? Site.Natural : Meadow(at);
-        var room = new Room(tree.Wood, tree.Leaves, best.Side, Hill);
+        var room = new Room(tree.Wood, tree.Leaves, Hill);
         Assert.NotNull(room.Heart);
         Assert.All(room.Heart.Blocks, part => Assert.Equal(Site.Free, Hill(Cell.Beside(part, room.Heart.Side))));
     });

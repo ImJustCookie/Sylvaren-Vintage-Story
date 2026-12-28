@@ -29,15 +29,16 @@ sealed class Shape
 
     // from: the height it grows from, 0 when it has its size
     // current: its heart when that one stays, null to look for a new place
-    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, bool isWild = false)
+    // side: where its heart has always been, null for a new tree
+    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, (int X, int Y, int Z)? side = null, bool isWild = false)
     {
         (this.blocks, this.world, this.foot, at, this.isWild) = (blocks, world, foot, foot.Copy(), isWild);
         var tree = new Skeleton(seed);
         var ground = Land.GroundUnder(world, foot);
-        if (from > 0) old = CellsOf(new Wood(tree, from).On(ground));
-        var whole = new Wood(tree, height).On(ground);
+        if (from > 0) old = CellsOf(new Wood(tree, from).On(ground, side));
+        var whole = new Wood(tree, height).On(ground, side);
         logs = whole.Logs;
-        var room = new Room(whole, new Leaves(whole), current?.Side ?? HeartPlace.FacingOf(tree), SiteAt);
+        var room = new Room(whole, new Leaves(whole), SiteAt);
         IsTight = current == null && room.IsTight;
         if (IsTight) return;
 
@@ -49,8 +50,8 @@ sealed class Shape
         if (from > 0 && current == null)
             Bark = [.. from log in room.Wood.Logs
                        where !hole.Contains(log)
-                       from side in Enumerable.Range(0, BarkFace.Sides.Count)
-                       let face = new BarkFace(log, side)
+                       from way in Enumerable.Range(0, BarkFace.Sides.Count)
+                       let face = new BarkFace(log, way)
                        where !wanted.ContainsKey(face.Front) && SiteAt(face.Front) == Site.Free
                        select face];
         var steps = wanted.Where(cell => !hole.Contains(cell.Key) && SiteAt(cell.Key) == Site.Free).Select(cell => Change(cell.Key, cell.Value))
@@ -76,15 +77,15 @@ sealed class Shape
     // in blocks, once whole
     public int Size { get; }
 
-    public static Shape InTheWild(AethornBlocks blocks, IBlockAccessor land, BlockPos foot, int seed, int height) => new(blocks, land, foot, seed, height, 0, null, true);
+    public static Shape InTheWild(AethornBlocks blocks, IBlockAccessor land, BlockPos foot, int seed, int height) => new(blocks, land, foot, seed, height, 0, null, isWild: true);
 
     // takes a while, so away from the main thread and back
-    public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, System.Action<Shape> then)
+    public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, (int X, int Y, int Z)? side, System.Action<Shape> then)
     {
         var world = api.World.GetBlockAccessor(false, false, false);
         TyronThreadPool.QueueTask(() =>
         {
-            var shape = new Shape(blocks, world, foot.Copy(), seed, height, from, current);
+            var shape = new Shape(blocks, world, foot.Copy(), seed, height, from, current, side);
             api.Event.EnqueueMainThreadTask(() => then(shape), "sylvaren-shape");
         }, "sylvaren-shape");
     }

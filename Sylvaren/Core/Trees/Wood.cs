@@ -10,17 +10,30 @@ public sealed class Wood
 {
     public const float FullHeight = 70;
 
-    const int FirstTwigs = 8, OldHeight = 54;
+    const int FirstTwigs = 8;
 
     readonly Skeleton tree;
     readonly float height, size, many;
     readonly float[] load;
-    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [], trunk = [];
+    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [];
+
+    // without its roots nor the bark its heart needs
+    readonly IReadOnlySet<(int X, int Y, int Z)> bare;
     readonly List<(Vector3[] Path, float[] Radius)> roots = [];
     readonly Func<int, int, int?>? ground;
     readonly List<(Vector3 At, float Grown)> tips = [];
 
-    public Wood(Skeleton tree, float height)
+    public Wood(Skeleton tree, float height) : this(tree, height, float.MaxValue)
+    {
+        bare = logs.ToHashSet();
+        Heart = HeartRoom.Make(logs, twigs, height, HeartRoom.SideOf(tree, (_, _) => 0), (_, _) => 0);
+        Trunk = logs.ToHashSet();
+        SpreadRoots();
+        twigs.ExceptWith(logs);
+    }
+
+    // its branches up to there
+    Wood(Skeleton tree, float height, float top)
     {
         this.tree = tree;
         this.height = height;
@@ -28,13 +41,8 @@ public sealed class Wood
         many = MathF.Max(FirstTwigs, tree.Twigs.Count * 1.12f * MathF.Pow(size, 1.7f));
         load = new float[tree.Joints.Count];
         GrowTwigs();
-        Branches();
-        trunk.UnionWith(logs);
-        SpreadRoots();
-        var rooted = logs.ToHashSet();
-        if (height >= OldHeight && !(height >= FullHeight && (Flatten(4, 5) || Flatten(4, 6)))) Flatten(3, 5);
-        trunk.UnionWith(logs.Except(rooted));
-        twigs.ExceptWith(logs);
+        Branches(top);
+        Trunk = bare = logs;
     }
 
     // what is left of it
@@ -43,15 +51,33 @@ public sealed class Wood
     Wood(Wood whole, IEnumerable<(int X, int Y, int Z)> logs, IEnumerable<(int X, int Y, int Z)> twigs)
     {
         (tree, height, size, many, load, tips) = (whole.tree, whole.height, whole.size, whole.many, whole.load, whole.tips);
-        (trunk, roots, ground) = (whole.trunk, whole.roots, whole.ground);
+        (bare, roots, ground, Trunk, Heart) = (whole.bare, whole.roots, whole.ground, whole.Trunk, whole.Heart);
         (this.logs, this.twigs) = ([.. logs], [.. twigs]);
     }
 
-    Wood(Wood flat, (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk) set, Func<int, int, int?> ground) : this(flat, set.Logs, flat.twigs) =>
-        (trunk, this.ground) = ([.. set.Trunk], ground);
+    Wood(Wood flat, Func<int, int, int?> ground, (int X, int Y, int Z) side) : this(flat, flat.bare, flat.twigs)
+    {
+        this.ground = ground;
+        roots = [];
+        if (bare.Where(log => log.Y == 0).Concat(flat.logs.Where(log => log.Y == 0)).All(log => ground(log.X, log.Z) == 0))
+        {
+            Heart = HeartRoom.Make(logs, twigs, height, side, ground);
+            Trunk = logs.ToHashSet();
+            SpreadRoots();
+            logs.RemoveWhere(log => log.Y < 0);
+        }
+        else
+        {
+            SpreadRoots();
+            (logs, Trunk, Heart) = Footing.Of(this, side, ground);
+        }
+        twigs.ExceptWith(logs);
+    }
 
-    // the same tree with its foot on uneven ground
-    public Wood On(Func<int, int, int?> ground) => new(this, Footing.Of(this, ground), ground);
+    // the same tree with its foot on uneven ground, its heart on the side it already had
+    public Wood On(Func<int, int, int?> ground, (int X, int Y, int Z)? side = null) => new(this, ground, side ?? HeartRoom.SideOf(tree, ground));
+
+    internal static Wood FootOf(Skeleton tree, float height) => new(tree, height, Footing.Highest + HeartPlace.ReachAt(height) + 4);
 
     // the first free height there, 0 at the foot, null over a drop
     public int? GroundAt(int x, int z) => ground == null ? 0 : ground(x, z);
@@ -59,7 +85,12 @@ public sealed class Wood
     public bool IsOnFlatGround => ground == null;
 
     // all of it but its roots
-    public IReadOnlySet<(int X, int Y, int Z)> Trunk => trunk;
+    public IReadOnlySet<(int X, int Y, int Z)> Trunk { get; }
+
+    // the best place for it, null when there is none
+    public HeartPlace? Heart { get; }
+
+    internal IReadOnlySet<(int X, int Y, int Z)> Bare => bare;
 
     // as they run on flat ground
     public IReadOnlyList<(Vector3[] Path, float[] Radius)> Roots => roots;
@@ -97,13 +128,14 @@ public sealed class Wood
         }
     }
 
-    void Branches()
+    void Branches(float top)
     {
         float thinnestLog = 0.17f + 0.14f * MathF.Min(1, size);
         for (int n = 1; n < load.Length; n++)
         {
             if (load[n] <= 0) continue;
             int from = tree.Joints[n].Parent;
+            if (Math.Min(At(from).Y, At(n).Y) > top) continue;
             if (n <= Skeleton.TrunkSteps || Radius(n) >= thinnestLog) Limb(At(from), At(n), Radius(from), Radius(n));
             else twigs.UnionWith(Line(At(from), At(n)));
         }
@@ -117,37 +149,14 @@ public sealed class Wood
         {
             float[] radius = [.. Enumerable.Range(0, path.Length).Select(s => thick * (0.46f - 0.30f * s / path.Length)).TakeWhile((wide, s) => s == 0 || wide > 0.4f)];
             roots.Add(([.. path.Take(radius.Length).Select(at => at * reach)], radius));
-            for (int s = 1; s < radius.Length; s++) Limb(path[s - 1] * reach, path[s] * reach, radius[s], radius[s]);
+            for (int s = 1; s < radius.Length; s++)
+            {
+                var limb = LimbOf(path[s - 1] * reach, path[s] * reach, radius[s], radius[s]).ToList();
+                // it would hide the heart
+                if (limb.Any(log => Heart?.IsBefore(log.X, log.Z) == true)) break;
+                logs.UnionWith(limb);
+            }
         }
-    }
-
-    // an old trunk has three by three flat blocks of bark somewhere low, for its heart
-    bool Flatten(int width, int highest)
-    {
-        var places = from log in logs.Where(log => log.Y >= 2 && log.Y <= highest).Order()
-                     from side in Cell.Sides.Where(side => side.Y == 0)
-                     let missing = Missing(new HeartPlace(log, side, width))
-                     where missing != null
-                     select missing;
-        var fewest = places.MinBy(missing => missing.Count);
-        logs.UnionWith(fewest ?? []);
-        return fewest != null;
-    }
-
-    // the logs to add for a flat place there, null if something is in front or nothing behind
-    List<(int X, int Y, int Z)>? Missing(HeartPlace place)
-    {
-        var side = place.Side;
-        var missing = new List<(int X, int Y, int Z)>();
-        foreach (var at in place.Blocks)
-        {
-            for (int far = 1; far <= 3; far++)
-                if ((at.X + side.X * far, at.Y, at.Z + side.Z * far) is var ahead && (logs.Contains(ahead) || twigs.Contains(ahead))) return null;
-            if (logs.Contains(at)) continue;
-            if (!logs.Contains((at.X - side.X, at.Y, at.Z - side.Z))) return null;
-            missing.Add(at);
-        }
-        return missing;
     }
 
     float Radius(int joint)

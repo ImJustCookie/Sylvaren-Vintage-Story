@@ -15,13 +15,12 @@ public static class Footing
     const int Climb = 1, Drop = 3;
 
     // ground: the first free height over a column, 0 at the foot, null over a drop
-    public static (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk) Of(Wood wood, Func<int, int, int?> ground)
+    public static (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk, HeartPlace? Heart) Of(Wood wood, (int X, int Y, int Z) side, Func<int, int, int?> ground)
     {
         var known = new Dictionary<(int X, int Z), int?>();
         int? Floor(int x, int z) => known.TryGetValue((x, z), out var floor) ? floor : known[(x, z)] = ground(x, z);
 
-        if (wood.Logs.Where(log => log.Y == 0).All(log => Floor(log.X, log.Z) == 0)) return ([.. wood.Logs.Where(log => log.Y >= 0)], wood.Trunk);
-        var logs = wood.Trunk.Where(log => log.Y >= 0).ToHashSet();
+        var logs = wood.Bare.Where(log => log.Y >= 0).ToHashSet();
         var foot = logs.Where(log => log.Y == 0).Select(log => (log.X, log.Z)).ToHashSet();
         foreach (var (x, z) in foot)
         {
@@ -29,12 +28,14 @@ public static class Footing
             int low = Floor(x, z) ?? -1 - (int)(5 * Cell.Noise(wood.Seed, x, 0, z, 3));
             for (int y = -1; y >= low; y--) logs.Add((x, y, z));
         }
-        logs.RemoveWhere(log => Floor(log.X, log.Z) is { } floor && log.Y < floor);
-        var heart = HeartRoom.Make(logs, wood, Floor);
+        var open = logs.Where(log => Floor(log.X, log.Z) is not { } floor || log.Y >= floor).ToHashSet();
+        // beside a cliff the trunk goes on through the rock, or its top would hang
+        if (Held(open).Count == open.Count) logs = open;
+        var heart = HeartRoom.Make(logs, wood.Twigs, wood.Height, side, Floor);
         var trunk = Held(logs);
         logs = [.. trunk];
         foreach (var (path, radius) in wood.Roots) Lay(logs, foot, path, radius[0], heart, Floor);
-        return (Held(logs), trunk);
+        return (Held(logs), trunk, heart);
     }
 
     // thick and high against the trunk, one block at its end

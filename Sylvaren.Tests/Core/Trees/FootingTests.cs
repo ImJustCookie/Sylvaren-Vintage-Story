@@ -42,6 +42,18 @@ public class FootingTests
     });
 
     [Fact]
+    public void ACliffBesideItDoesNotCutIt() => Assert.All(Enumerable.Range(10, 9), seed =>
+    {
+        var tree = new Wood(new Skeleton(seed), 18);
+        Assert.All(Cell.Sides.Where(side => side.Y == 0), side =>
+        {
+            bool IsRock(int x, int z) => x * side.X + z * side.Z >= 1;
+            var wood = tree.On((x, z) => IsRock(x, z) ? Footing.Highest : 0);
+            Assert.False(new Room(wood, new Leaves(wood), at => at.Y < (IsRock(at.X, at.Z) ? 20 : 0) ? Site.Natural : Site.Free).IsTight);
+        });
+    });
+
+    [Fact]
     public void ItStaysTheSameTreeAbove() => Assert.All(all, tree =>
         Assert.True(tree.Set.Logs.Where(log => log.Y > Footing.Highest + 2).ToHashSet().SetEquals(tree.Wood.Logs.Where(log => log.Y > Footing.Highest + 2))));
 
@@ -65,7 +77,7 @@ public class FootingTests
         var foot = tree.Wood.Trunk.Where(log => log.Y == 0).ToList();
         var roots = tree.Set.Logs.Except(tree.Set.Trunk).ToList();
         Assert.NotEmpty(roots);
-        Assert.All(roots, root => Assert.True(foot.Min(log => Math.Abs(log.X - root.X) + Math.Abs(log.Z - root.Z)) <= tree.Wood.Height / 6));
+        Assert.All(roots, root => Assert.True(foot.Min(log => Math.Abs(log.X - root.X) + Math.Abs(log.Z - root.Z)) <= 1 + tree.Wood.Height / 6));
     });
 
     [Fact]

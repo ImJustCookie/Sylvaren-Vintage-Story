@@ -10,7 +10,7 @@ namespace Sylvaren.Tree;
 static class Planting
 {
     public static void Plant(ICoreServerAPI api, int seed, int height, string color, BlockPos foot, Action onTooTight) =>
-        Shape.Find(api, new AethornBlocks(api.World, color), foot, seed, height, 0, null, shape =>
+        Shape.Find(api, new AethornBlocks(api.World, color), foot, seed, height, 0, null, null, shape =>
         {
             if (shape.IsTight || !IsStillFree(api.World, foot, shape)) onTooTight();
             else SetTrunk(api.World, foot, shape).Begin(seed, height, foot, shape);

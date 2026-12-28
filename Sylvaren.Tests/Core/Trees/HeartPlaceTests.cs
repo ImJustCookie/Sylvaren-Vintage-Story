@@ -33,40 +33,45 @@ public class HeartPlaceTests
     }));
 
     [Fact]
-    public void AHeartGrowsWithItsTree() => Assert.All(trees, tree =>
-    {
-        int width = tree.Places[0].Width;
-        // two by two would be off centre on a trunk three wide
-        if (tree.Height <= 28) Assert.InRange(width, 1, 2);
-        else if (tree.Height == 40) Assert.InRange(width, 2, 3);
-        else if (tree.Height == 54) Assert.Equal(3, width);
-        else Assert.Equal(4, width);
-    });
-
-    [Fact]
     public void TheSameTreeHasTheSamePlaces() => Assert.Equal(trees[5].Places, Grow(1, 70).Item4);
 
+    static readonly Func<int, int, int?>[] lands =
+    [
+        (_, _) => 0,
+        (x, z) => Math.Clamp((x + z) / 4, -Footing.Deepest, Footing.Highest - 1),
+        (x, z) => (int)Math.Floor(Math.Sin(x * 0.5) * 1.4 + Math.Cos(z * 0.6) * 1.4 - 1.39),
+    ];
+
+    static readonly HeartPlace[][] lives = [.. from seed in Enumerable.Range(1, 10) from land in lands select Growth.Heights.Select(height => new Wood(new Skeleton(seed), height).On(land).Heart!).ToArray()];
+
     [Fact]
-    public void ItSeldomTurnsAsTheTreeGrows()
+    public void ItNeverTurnsAsTheTreeGrows() => Assert.All(lives, life => Assert.Single(life.Select(heart => heart.Side).Distinct()));
+
+    [Fact]
+    public void ItGrowsWithTheTree() => Assert.All(lives, life =>
     {
-        var turns = Enumerable.Range(1, 12).Select(seed =>
+        Assert.All(life.Zip(life.Skip(1)), next => Assert.True(next.Second.Width >= next.First.Width));
+        Assert.Equal([1, 2, 3, 4], new[] { life[0].Width, life[2].Width, life[4].Width, life[5].Width });
+    });
+
+    [Fact]
+    public void ItIsInTheMiddleOfTheTrunk()
+    {
+        var asides = trees.Select(tree =>
         {
-            var tree = new Skeleton(seed);
-            var facing = HeartPlace.FacingOf(tree);
-            var sides = Growth.Heights.Select(height => new Wood(tree, height)).Select(wood => HeartPlace.Facing(facing, wood, new Leaves(wood)).First().Side).ToList();
-            return sides.Zip(sides.Skip(1)).Count(pair => pair.First != pair.Second);
+            var heart = tree.Wood.Heart!;
+            int Right((int X, int Y, int Z) at) => at.X * heart.Side.Z - at.Z * heart.Side.X;
+            var trunk = heart.Blocks.Select(at => at.Y).Distinct().Select(y => tree.Wood.Trunk.Where(log => log.Y == y).Select(Right).ToList());
+            return Math.Abs(heart.Blocks.Average(Right) - trunk.Average(row => (row.Min() + row.Max()) / 2.0));
         }).ToList();
-        Assert.True(turns.Average() < 1);
-        Assert.True(turns.Count(turn => turn == 0) >= 6);
+        Assert.True(asides.Average() < 0.35);
+        Assert.True(asides.Max() <= 1.5);
     }
 
-    [Theory]
-    [InlineData(28, 2)]
-    [InlineData(54, 3)]
-    [InlineData(70, 4)]
-    public void ItIsStillBigEnough(int height, int width) => Assert.All(Enumerable.Range(3, 6), seed =>
-    {
-        var wood = new Wood(new Skeleton(seed), height);
-        Assert.True(HeartPlace.Facing(HeartPlace.FacingOf(new Skeleton(seed)), wood, new Leaves(wood)).First().Width >= width);
-    });
+    [Fact]
+    public void ItIsNotDownInTheGrass() => Assert.All(trees, tree => Assert.InRange(tree.Wood.Heart!.Lowest, 1, HeartPlace.ReachAt(tree.Height)));
+
+    [Fact]
+    public void ItKeepsItsSideWhenTheLandChanges() => Assert.All(Cell.Sides.Where(side => side.Y == 0), side =>
+        Assert.Equal(side, new Wood(new Skeleton(4), 54).On(lands[2], side).Heart!.Side));
 }

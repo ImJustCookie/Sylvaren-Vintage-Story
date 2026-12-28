@@ -139,7 +139,7 @@ public class WildTrees : ModSystem
         var (at, _, heart) = shape.Heart[^1];
         var place = foot.AddCopy(at.X, at.Y, at.Z);
         land.SpawnBlockEntity(api.World.GetBlock(heart).EntityClass, place);
-        (land.GetBlockEntity(place) as BlockEntityHeart)?.BeWild(seed, height, foot, shape, api.World.Calendar?.TotalDays ?? 0);
+        (land.GetBlockEntity(place) as BlockEntityHeart)?.BeWild(seed, height, foot, api.World.Calendar?.TotalDays ?? 0);
         lock (known) known.Add((foot.X, foot.Z));
         api.Logger.Notification("Sylvaren: a wild aethorn, {0}, {1} blocks high, at {2}", color, height, foot);
     }

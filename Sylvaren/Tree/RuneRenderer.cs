@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Trees;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// the places around the hearts that can be carved, and the runes in them
+// the runes in the bark of the trees
 public class RuneRenderer : ModSystem, IRenderer
 {
     const float Far = 48, FadeOver = 8, MotesWithin = 24;
@@ -19,25 +21,29 @@ public class RuneRenderer : ModSystem, IRenderer
     // seconds for a rune to light up
     const float Wake = 1.5f;
 
-    const int LookEvery = 500, MoteEvery = 900, MostPictures = 64;
+    const int LookEvery = 500, MoteEvery = 900, MostPictures = 256;
 
     sealed class Shown
     {
         public Vec3d At = new();
-        public Vec4f Light = new();
         public bool IsBark;
         public float Level;
     }
 
-    readonly Dictionary<BlockEntityHeart, List<Shown>> hearts = [];
+    readonly Dictionary<BlockEntityHeart, Dictionary<BarkFace, Shown>> hearts = [];
     readonly Dictionary<Figure, LoadedTexture> pictures = [];
-    readonly Vec3f centre = new(), right = new(), tint = new(), lit = new();
+    readonly Vec3f centre = new(), facing = new(), right = new(), tint = new();
+    readonly Vec4f none = new();
+    Vec4f guide = new();
     ICoreClientAPI capi = null!;
     MeshRef? quad;
+
+    // under the chisel, -1 for none
+    int dot = -1;
     IShaderProgram? program;
 
     // being carved, not yet known to the server
-    public (BlockEntityHeart Heart, int Place, Figure Figure)? Carving { get; set; }
+    public (BlockEntityHeart Heart, BarkFace Face, Figure Figure)? Carving { get; set; }
 
     public double RenderOrder => 0.46;
     public int RenderRange => (int)Far;
@@ -62,26 +68,14 @@ public class RuneRenderer : ModSystem, IRenderer
 
     public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
 
-    // the place under a point of the bark, and where in it: 1 is as far as a dot is from the middle
-    public (BlockEntityHeart Heart, int Place, double X, double Y)? PlaceAt(BlockSelection? looked)
+    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.BarkAt(capi.World, looked, hearts.Keys);
+
+    // from the middle of the face, 1 is as far as a dot
+    public static (double X, double Y) OnFace(BlockSelection looked)
     {
-        if (looked == null) return null;
-        var at = looked.Position.ToVec3d().Add(looked.HitPosition);
-        foreach (var heart in hearts.Keys)
-        {
-            if (looked.Face != heart.Side || heart.Foot == null) continue;
-            for (int i = 0; i < heart.Runes.Places.Count; i++)
-            {
-                var place = heart.Runes.Places[i];
-                var from = at.SubCopy(heart.PlaceOf(place));
-                var side = heart.Side.Normali;
-                double x = from.X * side.Z - from.Z * side.X, half = place.Size / 2.0, ahead = from.X * side.X + from.Z * side.Z;
-                if (Math.Abs(ahead) > 0.1 || Math.Abs(x) > half || Math.Abs(from.Y) > half) continue;
-                double dot = half * RuneCut.Radius / (RuneCut.Pixels / 2.0);
-                return (heart, i, x / dot, from.Y / dot);
-            }
-        }
-        return null;
+        const double dot = RuneCut.Radius / RuneCut.Pixels;
+        var (side, hit) = (looked.Face.Normali, looked.HitPosition);
+        return (((hit.X - 0.5) * side.Z - (hit.Z - 0.5) * side.X) / dot, (hit.Y - 0.5) / dot);
     }
 
     bool Load()
@@ -92,34 +86,40 @@ public class RuneRenderer : ModSystem, IRenderer
         return program.Compile();
     }
 
-    // the light on the bark, and whether it is still there
     void Look()
     {
         var eye = capi.World.Player.Entity.Pos;
         foreach (var (heart, shown) in hearts)
         {
-            if (heart.Foot == null || heart.Pos.DistanceTo(eye.AsBlockPos) > Far + 8) continue;
-            while (shown.Count < heart.Runes.Places.Count) shown.Add(new());
-            for (int i = 0; i < heart.Runes.Places.Count; i++)
-            {
-                var place = shown[i];
-                place.At = heart.PlaceOf(heart.Runes.Places[i]);
-                var front = place.At.AddCopy(heart.Side.Normalf.X * 0.5, 0, heart.Side.Normalf.Z * 0.5).AsBlockPos;
-                place.IsBark = capi.World.BlockAccessor.GetBlock(front.AddCopy(heart.Side.Opposite)) is BlockAethornWood;
-                place.Light = capi.World.BlockAccessor.GetLightRGBs(front);
-            }
+            if (heart.Foot == null || heart.Pos.DistanceTo(eye.AsBlockPos) > Far + Grove.Reach(heart.Height)) continue;
+            foreach (var gone in shown.Keys.Where(face => heart.Runes[face].IsEmpty).ToList()) shown.Remove(gone);
+            foreach (var (face, place) in shown) Look(heart, face, place);
         }
+    }
+
+    // whether the bark is still there
+    void Look(BlockEntityHeart heart, BarkFace face, Shown place)
+    {
+        place.At = heart.MiddleOf(face);
+        place.IsBark = heart.IsBark(face);
+    }
+
+    Shown ShownOf(BlockEntityHeart heart, BarkFace face)
+    {
+        if (hearts[heart].TryGetValue(face, out var shown)) return shown;
+        Look(heart, face, shown = new());
+        return hearts[heart][face] = shown;
     }
 
     // what gives all it can lets go of a mote now and then
     void Motes()
     {
         foreach (var (heart, shown) in hearts)
-            for (int i = 0; i < shown.Count; i++)
+            foreach (var (face, place) in shown)
             {
-                if (!shown[i].IsBark || shown[i].Level < 0.99f || capi.World.Rand.Next(3) > 0 || shown[i].At.DistanceTo(capi.World.Player.Entity.Pos.XYZ) > MotesWithin) continue;
-                var side = heart.Side.Normalf;
-                var from = shown[i].At.AddCopy(side.X * 0.06 - Math.Abs(side.Z) * 0.3, -0.3, side.Z * 0.06 - Math.Abs(side.X) * 0.3);
+                if (!place.IsBark || place.Level < 0.99f || capi.World.Rand.Next(3) > 0 || place.At.DistanceTo(capi.World.Player.Entity.Pos.XYZ) > MotesWithin) continue;
+                var side = face.Facing;
+                var from = place.At.AddCopy(side.X * 0.06 - Math.Abs(side.Z) * 0.3, -0.3, side.Z * 0.06 - Math.Abs(side.X) * 0.3);
                 capi.World.SpawnParticles(new SimpleParticleProperties(1, 1, ColorUtil.ToRgba(170, Shine(0), Shine(1), Shine(2)), from, from.AddCopy(Math.Abs(side.Z) * 0.6, 0.5, Math.Abs(side.X) * 0.6),
                     new Vec3f(side.X * 0.02f - 0.02f, 0.10f, side.Z * 0.02f - 0.02f), new Vec3f(side.X * 0.05f + 0.02f, 0.22f, side.Z * 0.05f + 0.02f), 2.6f, -0.003f, 0.08f, 0.14f, EnumParticleModel.Quad)
                 {
@@ -134,57 +134,59 @@ public class RuneRenderer : ModSystem, IRenderer
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         if (hearts.Count == 0 || program is not { Disposed: false }) return;
-        var render = capi.Render;
-        var eye = capi.World.Player.Entity.CameraPos;
-        var sky = render.AmbientColor;
+        // where a chisel would go
+        var looked = capi.HideGuis || !CarveRune.HasTools(capi.World.Player) ? null : capi.World.Player.CurrentBlockSelection;
+        var aimed = Carving is { } carving ? (carving.Heart, carving.Face) : BarkAt(looked);
+        dot = looked != null && OnFace(looked) is var (x, y) ? Layout.DotOnRune(x, -y) ?? -1 : -1;
+        // the game's own colour for voxels to work on
+        ColorUtil.ToRGBAVec4f(capi.ColorPreset.GetColor("voxelColorGreen"), ref guide);
         bool drawing = false;
-        var aimed = CarveRune.HasTools(capi.World.Player) ? PlaceAt(capi.World.Player.CurrentBlockSelection) : null;
-        foreach (var (heart, places) in hearts)
+        foreach (var heart in hearts.Keys)
         {
-            var face = heart.Side.Normalf;
-            for (int i = 0; i < places.Count && i < heart.Runes.Places.Count; i++)
-            {
-                var shown = places[i];
-                if (!shown.IsBark) continue;
-                float level = heart.Runes.LevelAt(i, heart.Height);
-                shown.Level += Math.Clamp(level - shown.Level, -deltaTime / Wake, deltaTime / Wake);
-                var figure = Carving is { } carving && carving.Heart == heart && carving.Place == i ? carving.Figure : heart.Runes[i];
-                bool isAimed = aimed is { } at && at.Heart == heart && at.Place == i;
-                if (figure.IsEmpty && !isAimed) continue;
-                centre.Set((float)(shown.At.X - eye.X) + face.X * Out, (float)(shown.At.Y - eye.Y), (float)(shown.At.Z - eye.Z) + face.Z * Out);
-                float far = centre.Length();
-                if (far > Far || centre.Dot(face) > 0) continue;
-                if (!drawing)
-                {
-                    drawing = true;
-                    program.Use();
-                    render.GlToggleBlend(false);
-                    render.GlDisableCullFace();
-                    program.UniformMatrix("projection", render.CurrentProjectionMatrix);
-                    program.UniformMatrix("view", render.CameraMatrixOriginf);
-                    program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f);
-                }
-                program.BindTexture2D("ink", PictureOf(figure).TextureId, 0);
-                right.Set(face.Z, 0, -face.X);
-                tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
-                var light = shown.Light;
-                lit.Set(Math.Max(light.R, sky.R * light.A), Math.Max(light.G, sky.G * light.A), Math.Max(light.B, sky.B * light.A));
-                program.Uniform("centre", centre);
-                program.Uniform("right", right);
-                program.Uniform("facing", face);
-                program.Uniform("size", heart.Runes.Places[i].Size / 2f);
-                program.Uniform("tint", tint);
-                program.Uniform("lit", lit);
-                program.Uniform("level", shown.Level);
-                program.Uniform("guides", isAimed ? 1f : 0f);
-                program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
-                render.RenderMesh(quad);
-            }
+            if (heart.Foot == null) continue;
+            foreach (var rune in heart.Runes.All)
+                if (aimed != (heart, rune.Face)) Draw(heart, rune.Face, rune.Figure, heart.Runes.LevelOf(rune, heart.Height), false, deltaTime, ref drawing);
+            if (aimed is not var (tree, face) || tree != heart) continue;
+            var known = heart.Runes.All.FirstOrDefault(rune => rune.Face == face);
+            Draw(heart, face, Carving?.Figure ?? known.Figure, heart.Runes.LevelOf(known, heart.Height), !capi.HideGuis, deltaTime, ref drawing);
         }
         if (!drawing) return;
         program.Stop();
-        render.GlEnableCullFace();
-        render.GlToggleBlend(true);
+        capi.Render.GlEnableCullFace();
+    }
+
+    void Draw(BlockEntityHeart heart, BarkFace face, Figure figure, float level, bool isGuided, float deltaTime, ref bool drawing)
+    {
+        var shown = ShownOf(heart, face);
+        shown.Level += Math.Clamp(level - shown.Level, -deltaTime / Wake, deltaTime / Wake);
+        if (!shown.IsBark) return;
+        var (render, eye) = (capi.Render, capi.World.Player.Entity.CameraPos);
+        facing.Set(face.Facing.X, 0, face.Facing.Z);
+        centre.Set((float)(shown.At.X - eye.X) + facing.X * Out, (float)(shown.At.Y - eye.Y), (float)(shown.At.Z - eye.Z) + facing.Z * Out);
+        float far = centre.Length();
+        if (far > Far || centre.Dot(facing) > 0) return;
+        if (!drawing)
+        {
+            drawing = true;
+            program!.Use();
+            render.GlToggleBlend(true);
+            render.GlDisableCullFace();
+            program.UniformMatrix("projection", render.CurrentProjectionMatrix);
+            program.UniformMatrix("view", render.CameraMatrixOriginf);
+            program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f);
+        }
+        program!.BindTexture2D("ink", PictureOf(figure).TextureId, 0);
+        right.Set(facing.Z, 0, -facing.X);
+        tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
+        program.Uniform("centre", centre);
+        program.Uniform("right", right);
+        program.Uniform("facing", facing);
+        program.Uniform("tint", tint);
+        program.Uniform("level", shown.Level);
+        program.Uniform("guide", isGuided ? guide : none);
+        program.Uniform("aimed", dot);
+        program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
+        render.RenderMesh(quad);
     }
 
     LoadedTexture PictureOf(Figure figure)

@@ -18,10 +18,10 @@ public class BlockAethornWood : Block
     public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world, BlockSelection selection, IPlayer forPlayer)
     {
         var help = base.GetPlacedBlockInteractionHelp(world, selection, forPlayer);
-        if (world.Api.ModLoader.GetModSystem<RuneRenderer>()?.PlaceAt(selection) is not var (heart, place, _, _)) return help;
+        if (world.Api.ModLoader.GetModSystem<RuneRenderer>()?.BarkAt(selection) is not var (heart, face)) return help;
         var chisels = ObjectCacheUtil.GetOrCreate(world.Api, "sylvaren:chisels", () => world.Items.Where(item => item.Tool == EnumTool.Chisel).Select(item => new ItemStack(item)).ToArray());
         help = help.Append(new WorldInteraction { ActionLangCode = "sylvaren:blockhelp-carve", MouseButton = EnumMouseButton.Right, Itemstacks = chisels });
-        return heart.Runes[place].IsEmpty ? help
-            : help.Append(new WorldInteraction { ActionLangCode = "sylvaren:blockhelp-plane", MouseButton = EnumMouseButton.Right, HotKeyCode = "shift", Itemstacks = chisels });
+        return heart.Runes[face].IsEmpty ? help
+            : help.Append(new WorldInteraction { ActionLangCode = "sylvaren:blockhelp-plane", MouseButton = EnumMouseButton.Left, Itemstacks = chisels });
     }
 }

@@ -33,20 +33,22 @@ static class HeartCommands
     public static TextCommandResult Carve(ICoreServerAPI api, TextCommandCallingArgs args, SylvarenModSystem mod)
     {
         if (mod.Script is not { } script) return Error(args, "command-notready");
-        if (HeartLookedAt(api, args) is not { } heart) return Error(args, "command-noheart");
-        int place = (int)args[0] - 1;
-        if (place >= heart.Runes.Places.Count) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:carve-noplace", heart.Runes.Places.Count));
-        var rune = args[1] as string;
+        if (BarkLookedAt(api, args) is not var (heart, face)) return Error(args, "command-nobark");
+        var rune = args[0] as string;
         if (rune != null && !Rune.All.Any(known => known.Code == rune)) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:carve-norune", string.Join(", ", Rune.All.Select(known => known.Code))));
-        heart.Carve(place, rune == null ? default : script.FigureOf(rune));
+        if (rune != null && heart.Runes.IsFull && heart.Runes[face].IsEmpty) return Error(args, "carve-full");
+        heart.Carve(face, rune == null ? default : script.FigureOf(rune));
         return TextCommandResult.Success();
     }
 
     public static BlockEntityHeart? HeartLookedAt(ICoreServerAPI api, TextCommandCallingArgs args)
     {
         if (args.Caller.Player is not IServerPlayer { CurrentBlockSelection: { } looked }) return null;
-        return BlockEntityHeart.At(api.World, looked.Position) is { Foot: not null } heart ? heart : null;
+        return BlockEntityHeart.At(api.World, looked.Position) is { Foot: not null } heart ? heart : BarkLookedAt(api, args)?.Heart;
     }
+
+    static (BlockEntityHeart Heart, BarkFace Face)? BarkLookedAt(ICoreServerAPI api, TextCommandCallingArgs args) =>
+        api.ModLoader.GetModSystem<Felling>().BarkAt((args.Caller.Player as IServerPlayer)?.CurrentBlockSelection);
 
     static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));
 }

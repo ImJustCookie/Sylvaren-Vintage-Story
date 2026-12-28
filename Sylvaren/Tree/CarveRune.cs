@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using ProtoBuf;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -14,7 +15,10 @@ namespace Sylvaren.Tree;
 public class CarveRune
 {
     public const int Packet = 1;
-    public int Place;
+    public int X;
+    public int Y;
+    public int Z;
+    public int Side;
     public ushort Strokes;
     public uint Marks;
 
@@ -36,21 +40,26 @@ public class CarveRune
             return;
         }
         var figure = new Figure(carving.Strokes, carving.Marks);
-        if (carving.Place < 0 || carving.Place >= heart.Runes.Places.Count || !figure.IsEmpty && !figure.IsValid || figure == heart.Runes[carving.Place]) return;
-        var place = heart.PlaceOf(heart.Runes.Places[carving.Place]);
-        if (!HasTools(player) || !CanReach(player, place) || !player.Entity.World.Claims.TryAccess(player, place.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
+        if (carving.Side < 0 || carving.Side >= BarkFace.Sides.Count || !figure.IsEmpty && !figure.IsValid) return;
+        var face = new BarkFace((carving.X, carving.Y, carving.Z), carving.Side);
+        var before = heart.Runes[face];
+        if (figure == before) return;
+        var middle = heart.MiddleOf(face);
+        var pos = heart.Foot!.AddCopy(face.At.X, face.At.Y, face.At.Z);
+        if (!CanReach(player, middle) || !heart.IsBark(face) || !heart.IsWithinReach(pos) || !HasTools(player) || before.IsEmpty && heart.Runes.IsFull
+            || !player.Entity.World.Claims.TryAccess(player, pos, EnumBlockAccessFlags.BuildOrBreak))
         {
             // the player already sees it carved
             heart.MarkDirty();
             return;
         }
-        int cuts = Math.Max(1, Figure.ChalkFor(heart.Runes[carving.Place], figure));
-        heart.Carve(carving.Place, figure);
-        player.Entity.World.PlaySoundAt(new AssetLocation(figure.IsEmpty ? "game:sounds/player/scrape" : "game:sounds/block/wood-tool"), place.X, place.Y, place.Z, player, true, 16);
+        int cuts = Math.Max(1, Figure.ChalkFor(before, figure));
+        heart.Carve(face, figure);
+        player.Entity.World.PlaySoundAt(new AssetLocation(Figure.ChalkFor(before, figure) == 0 ? "game:sounds/player/scrape" : "game:sounds/block/wood-tool"), middle.X, middle.Y, middle.Z, player, true, 16);
         var slot = player.InventoryManager.ActiveHotbarSlot;
         if (player.WorldData.CurrentGameMode != EnumGameMode.Creative) slot.Itemstack?.Collectible.DamageItem(player.Entity.World, player.Entity, slot, cuts);
     }
 
-    static bool CanReach(IServerPlayer player, Vec3d place) =>
-        player.Entity.Pos.XYZ.AddCopy(player.Entity.LocalEyePos).DistanceTo(place) <= player.WorldData.PickingRange + Slack;
+    static bool CanReach(IServerPlayer player, Vec3d at) =>
+        player.Entity.Pos.XYZ.AddCopy(player.Entity.LocalEyePos).DistanceTo(at) <= player.WorldData.PickingRange + Slack;
 }

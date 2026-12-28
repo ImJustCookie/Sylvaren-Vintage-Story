@@ -44,7 +44,13 @@ sealed class Shape
         if (current == null) Heart = [.. hole.OrderBy(part => part == heart.At).Select(part => Change(part, part == heart.At ? blocks.Heart(heart) : blocks.HeartPart))];
         var wanted = Wanted(room);
         Size = wanted.Count;
-        Runes = RunePlace.Find(room.Wood.Logs, heart, Reserve.Places(height), cell => !wanted.ContainsKey(cell) && SiteAt(cell) == Site.Free);
+        if (from > 0 && current == null)
+            Bark = [.. from log in room.Wood.Logs
+                       where !hole.Contains(log)
+                       from side in Enumerable.Range(0, BarkFace.Sides.Count)
+                       let face = new BarkFace(log, side)
+                       where !wanted.ContainsKey(face.Front) && SiteAt(face.Front) == Site.Free
+                       select face];
         var steps = wanted.Where(cell => !hole.Contains(cell.Key) && SiteAt(cell.Key) == Site.Free).Select(cell => Change(cell.Key, cell.Value))
             .Concat(old.Where(cell => !hole.Contains(cell) && !wanted.ContainsKey(cell) && blocks.Owns(BlockAt(cell))).Select(cell => Change(cell, 0)))
             .Where(step => step.Was != step.Block)
@@ -62,8 +68,8 @@ sealed class Shape
 
     public IReadOnlyList<Step> Rest { get; } = [];
 
-    // where its bark can be carved
-    public IReadOnlyList<RunePlace> Runes { get; } = [];
+    // where runes can come out, when it grows
+    public IReadOnlyCollection<BarkFace> Bark { get; } = [];
 
     // in blocks, once whole
     public int Size { get; }

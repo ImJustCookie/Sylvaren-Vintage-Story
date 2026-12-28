@@ -64,6 +64,17 @@ public class BlockEntityHeart : BlockEntity
         return null;
     }
 
+    // the bark looked at and the nearest of these trees, when it can be its own
+    public static (BlockEntityHeart Heart, BarkFace Face)? BarkAt(IWorldAccessor world, BlockSelection? looked, IEnumerable<BlockEntityHeart> hearts)
+    {
+        if (looked is not { Face.IsHorizontal: true } || world.BlockAccessor.GetBlock(looked.Position) is not BlockAethornWood) return null;
+        var pos = looked.Position;
+        if (hearts.Where(heart => heart.IsWithinReach(pos)).MinBy(heart => heart.Foot!.HorDistanceSqTo(pos.X, pos.Z)) is not { Foot: { } foot } nearest) return null;
+        return (nearest, new((pos.X - foot.X, pos.Y - foot.Y, pos.Z - foot.Z), looked.Face.Index));
+    }
+
+    public bool IsWithinReach(BlockPos pos) => Foot != null && Foot.HorDistanceSqTo(pos.X, pos.Z) <= Grove.Reach(Height) * Grove.Reach(Height);
+
     public override void Initialize(ICoreAPI api)
     {
         base.Initialize(api);
@@ -117,21 +128,20 @@ public class BlockEntityHeart : BlockEntity
     {
         (Seed, Height, Foot, from) = (seed, height, foot.Copy(), height);
         (Age, counted) = (Growth.AgeOf(height), Api.World.Calendar.TotalDays);
-        (Magic, Runes.Places) = (Reserve.Most(height) * Reserve.Planted, shape.Runes);
+        Magic = Reserve.Most(height) * Reserve.Planted;
         MarkDirty();
         Work(shape.Rest);
     }
 
     // made with the land, before there is a world around it
-    internal void BeWild(int seed, int height, BlockPos foot, Shape shape, double today) =>
-        (Seed, Height, Foot, Age, counted, Magic, Runes.Places) = (seed, height, foot.Copy(), Growth.AgeOf(height), today, Reserve.Most(height), shape.Runes);
+    internal void BeWild(int seed, int height, BlockPos foot, double today) =>
+        (Seed, Height, Foot, Age, counted, Magic) = (seed, height, foot.Copy(), Growth.AgeOf(height), today, Reserve.Most(height));
 
     void GoOnFrom(BlockEntityHeart before, int height, Shape shape)
     {
         (Seed, Height, Foot, from) = (before.Seed, height, before.Foot, before.Height);
         (Age, counted, Magic) = (before.Age, before.counted, before.Magic);
-        Runes.Take(before.Runes);
-        Runes.Places = shape.Runes;
+        Runes.Take(before.Runes, shape.Bark);
         MarkDirty();
         Work(shape.Rest);
     }
@@ -146,10 +156,11 @@ public class BlockEntityHeart : BlockEntity
     // of what fills the reserve, 0 to 1
     public double Share => Reserve.Share(Runes.Lit, Runes.Points, Height);
 
-    public void Carve(int place, Figure figure)
+    public void Carve(BarkFace face, Figure figure)
     {
         if (Script is not { } script || Foot == null) return;
-        Runes.Carve(place, figure, script);
+        Runes.Set(face, figure);
+        Runes.Read(script, IsBark);
         Count();
         MarkDirty();
     }
@@ -160,13 +171,11 @@ public class BlockEntityHeart : BlockEntity
         MarkDirty();
     }
 
-    // the middle of a rune, on the face of the bark
-    public Vec3d PlaceOf(RunePlace place)
-    {
-        var (x, y, z) = place.At;
-        double half = (place.Size - 1) / 2.0;
-        return Foot!.ToVec3d().Add(x + 0.5 + Side.Normali.Z * half + Side.Normali.X * 0.5, y + 0.5 + half, z + 0.5 - Side.Normali.X * half + Side.Normali.Z * 0.5);
-    }
+    // the middle of a rune
+    public Vec3d MiddleOf(BarkFace face) =>
+        Foot!.ToVec3d().Add(face.At.X + 0.5 + face.Facing.X * 0.5, face.At.Y + 0.5, face.At.Z + 0.5 + face.Facing.Z * 0.5);
+
+    public bool IsBark(BarkFace face) => Api.World.BlockAccessor.GetBlock(Foot!.AddCopy(face.At.X, face.At.Y, face.At.Z)) is BlockAethornWood;
 
     public override void OnReceivedClientPacket(IPlayer fromPlayer, int packetid, byte[] data)
     {
@@ -193,8 +202,7 @@ public class BlockEntityHeart : BlockEntity
         Find(Height, 0, Place(foot), shape =>
         {
             var garden = Count();
-            if (Script is { } script) Runes.Read(script);
-            if (Runes.Places.Count < shape.Runes.Count) Runes.Places = shape.Runes;
+            if (Script is { } script) Runes.Read(script, IsBark);
             Magic = Reserve.After(Magic, Math.Max(0, days), Share, Height);
             int most = Math.Max(LeastHealed, shape.Size / HealShare) * (int)Math.Clamp(days, 1, HealShare);
             // a wounded tree does not get older

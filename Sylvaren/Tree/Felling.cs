@@ -29,6 +29,8 @@ public class Felling : ModSystem
 
     public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
 
+    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.BarkAt(api.World, looked, hearts);
+
     public void Cut(BlockPos pos, bool drops)
     {
         if (cut.Count == 0) api.Event.RegisterCallback(_ => Settled(), Settle);

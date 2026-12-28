@@ -60,7 +60,7 @@ public static class SylvarenCommands
             .EndSubCommand()
             .BeginSubCommand("carve")
                 .WithDescription(Lang.Get("sylvaren:command-carve"))
-                .WithArgs(api.ChatCommands.Parsers.IntRange("place", 1, 5), api.ChatCommands.Parsers.OptionalWord("rune"))
+                .WithArgs(api.ChatCommands.Parsers.OptionalWord("rune"))
                 .HandleWith(args => HeartCommands.Carve(api, args, mod))
             .EndSubCommand();
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
 using Sylvaren.Core.Runes;
+using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
@@ -31,6 +32,8 @@ public class TreeDied
 public class Bonds : ModSystem
 {
     const string BondsKey = "sylvaren:bonds", MourningKey = "sylvaren:mourning", Attribute = "sylvaren:bond";
+
+    const float Pain = 3;
 
     readonly List<Bond> bonds = [];
 
@@ -102,7 +105,16 @@ public class Bonds : ModSystem
         return true;
     }
 
-    void Mourn(IServerPlayer player) => api.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new TreeDied(), player);
+    void Mourn(IServerPlayer player)
+    {
+        api.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new TreeDied(), player);
+        if (!player.Entity.Alive) return;
+        player.Entity.AnimManager.StartAnimation(Mourning.Gesture);
+        Wound.Hurt(player, Pain);
+        // on their knees
+        player.Entity.Stats.Set("walkspeed", Attribute, -1);
+        api.Event.RegisterCallback(_ => player.Entity?.Stats.Remove("walkspeed", Attribute), (int)(Grief.Seconds * 1000));
+    }
 
     void Tell(IServerPlayer player)
     {

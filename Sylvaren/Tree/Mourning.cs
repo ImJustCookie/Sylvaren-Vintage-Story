@@ -9,12 +9,17 @@ namespace Sylvaren.Tree;
 // a few dark beats over all the player sees, wherever they are
 public sealed class Mourning(ICoreClientAPI capi) : IRenderer
 {
+    public const string Gesture = "sylvaren-grief";
+
+    const double Lowered = 7.6 / 16;
+
     const float Darkest = 0.85f;
     const int Veil = 32;
 
     readonly Vec4f shade = new(1, 1, 1, 0);
     LoadedTexture? veil;
     float seconds;
+    double lowered;
 
     // under the hotbar and the windows
     public double RenderOrder => 0;
@@ -34,6 +39,7 @@ public sealed class Mourning(ICoreClientAPI capi) : IRenderer
         veil = new LoadedTexture(capi) { Width = Veil, Height = Veil };
         capi.Render.LoadOrUpdateTextureFromRgba(pixels, true, 0, ref veil);
         capi.Event.RegisterRenderer(this, EnumRenderStage.Ortho, "sylvaren-mourning");
+        capi.World.Player.Entity.AnimManager.StartAnimation(Gesture);
         Thud();
     }
 
@@ -47,14 +53,22 @@ public sealed class Mourning(ICoreClientAPI capi) : IRenderer
             return;
         }
         if ((int)(seconds / Grief.Every) is var beat && beat > before && beat < Grief.Beats) Thud();
+        Kneel(Lowered * Grief.Down(seconds));
         shade.A = Darkest * Grief.At(seconds);
         capi.Render.Render2DTexture(veil!.TextureId, 0, 0, capi.Render.FrameWidth, capi.Render.FrameHeight, 10, shade);
+    }
+
+    void Kneel(double by)
+    {
+        capi.World.Player.Entity.Properties.EyeHeight += lowered - by;
+        lowered = by;
     }
 
     void Thud() => capi.World.PlaySoundAt(new AssetLocation("game:sounds/thud"), capi.World.Player.Entity, null, false, 8);
 
     public void Dispose()
     {
+        if (veil != null) Kneel(0);
         capi.Event.UnregisterRenderer(this, EnumRenderStage.Ortho);
         veil?.Dispose();
         veil = null;

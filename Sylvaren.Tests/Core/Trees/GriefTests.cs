@@ -15,6 +15,14 @@ public class GriefTests
     }
 
     [Fact]
+    public void TheyFallAndStandAgain()
+    {
+        Assert.Equal(0, Grief.Down(0));
+        Assert.Equal(1, Grief.Down(2));
+        Assert.Equal(0, Grief.Down(Grief.Seconds));
+    }
+
+    [Fact]
     public void ItBeatsThreeTimesWeakerAndWeaker()
     {
         var beats = Enumerable.Range(1, felt.Length - 2).Where(i => felt[i] > felt[i - 1] && felt[i] >= felt[i + 1]).Select(i => felt[i]).ToList();

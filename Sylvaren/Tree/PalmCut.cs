@@ -1,4 +1,3 @@
-using System;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -41,9 +40,7 @@ static class PalmCut
         // the hand goes to the heart by itself
         if (player is not IServerPlayer server || !May(player, at)) return;
         if (BlockEntityHeart.At(player.Entity.World, at.Position) is not { } heart || !player.Entity.Api.ModLoader.GetModSystem<Bonds>().Bind(server, heart)) return;
-        // it hurts, it never kills
-        float left = player.Entity.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth") ?? 0;
-        player.Entity.ReceiveDamage(new DamageSource { Source = EnumDamageSource.Internal, Type = EnumDamageType.SlashingAttack, KnockbackStrength = 0 }, Math.Clamp(left - 1, 0, Blood));
+        Wound.Hurt(server, Blood);
     }
 
     static string? Refusal(IPlayer player, BlockEntityHeart heart) =>

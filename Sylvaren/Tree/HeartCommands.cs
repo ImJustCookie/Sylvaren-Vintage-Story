@@ -41,6 +41,15 @@ static class HeartCommands
         return TextCommandResult.Success();
     }
 
+    public static TextCommandResult Bond(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        if (args.Caller.Player is not IServerPlayer player || HeartLookedAt(api, args) is not { } heart) return Error(args, "command-noheart");
+        return api.ModLoader.GetModSystem<Bonds>().Bind(player, heart) ? TextCommandResult.Success() : Error(args, heart.Name.IsEmpty ? "bond-already" : "bond-taken");
+    }
+
+    public static TextCommandResult Unbond(ICoreServerAPI api, TextCommandCallingArgs args) =>
+        args.Caller.Player is IServerPlayer player && api.ModLoader.GetModSystem<Bonds>().Free(player) ? TextCommandResult.Success() : Error(args, "bond-none");
+
     public static BlockEntityHeart? HeartLookedAt(ICoreServerAPI api, TextCommandCallingArgs args)
     {
         if (args.Caller.Player is not IServerPlayer { CurrentBlockSelection: { } looked }) return null;

@@ -44,6 +44,9 @@ public class BlockEntityHeart : BlockEntity
 
     public HeartRunes Runes { get; } = new();
 
+    // of the player bonded to it, empty when it is free
+    public Figure Name { get; private set; }
+
     public BlockPos? Foot { get; private set; }
 
     public BlockFacing Side { get; private set; } = BlockFacing.NORTH;
@@ -84,6 +87,8 @@ public class BlockEntityHeart : BlockEntity
         {
             RegisterGameTickListener(_ => Tend(), WatchEvery);
             Felling?.Add(this);
+            // freed while its land was away
+            if (!Name.IsEmpty && Foot is { } foot && !api.ModLoader.GetModSystem<Bonds>().IsTaken(foot)) Name = default;
             return;
         }
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
@@ -110,6 +115,7 @@ public class BlockEntityHeart : BlockEntity
         // once its leaves are gone
         if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
         if (isMoving || Api is not ICoreServerAPI || Foot is not { } foot) return;
+        Api.ModLoader.GetModSystem<Bonds>().Died(foot);
         foreach (int height in (int[])[Height, from])
             if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }
@@ -141,6 +147,7 @@ public class BlockEntityHeart : BlockEntity
     {
         (Seed, Height, Foot, from) = (before.Seed, height, before.Foot, before.Height);
         (Age, counted, Magic) = (before.Age, before.counted, before.Magic);
+        Name = before.Name;
         Runes.Take(before.Runes, shape.Bark);
         MarkDirty();
         Work(shape.Rest);
@@ -162,6 +169,12 @@ public class BlockEntityHeart : BlockEntity
         Runes.Set(face, figure);
         Runes.Read(script, IsBark);
         Count();
+        MarkDirty();
+    }
+
+    public void BeNamed(Figure name)
+    {
+        Name = name;
         MarkDirty();
     }
 
@@ -287,6 +300,8 @@ public class BlockEntityHeart : BlockEntity
         tree.SetDouble("age", Age);
         tree.SetDouble("counted", counted);
         tree.SetDouble("magic", Magic);
+        tree.SetInt("name", Name.Strokes);
+        tree.SetInt("namemarks", unchecked((int)Name.Marks));
         Runes.Save(tree);
         if (Foot != null) tree.SetBlockPos("foot", Foot);
     }
@@ -300,6 +315,7 @@ public class BlockEntityHeart : BlockEntity
         Age = tree.GetDouble("age", Growth.AgeOf(Height));
         counted = tree.GetDouble("counted", worldAccessForResolve.Calendar?.TotalDays ?? 0);
         Magic = tree.GetDouble("magic", Reserve.Most(Height));
+        Name = new((ushort)tree.GetInt("name"), (uint)tree.GetInt("namemarks"));
         Runes.Load(tree);
         Foot = tree.GetBlockPos("foot");
         Leaves?.Follow(this);

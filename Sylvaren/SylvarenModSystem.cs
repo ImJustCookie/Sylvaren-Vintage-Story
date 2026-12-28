@@ -19,6 +19,7 @@ public class SylvarenModSystem : ModSystem
     public WorldSave? World { get; private set; }
 
     HarmonyLib.Harmony? harmony;
+    ICoreServerAPI? sapi;
 
     public override void Start(ICoreAPI api)
     {
@@ -44,7 +45,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>();
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>().RegisterMessageType<Tree.TreeDied>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
@@ -60,6 +61,7 @@ public class SylvarenModSystem : ModSystem
 
     public override void StartServerSide(ICoreServerAPI api)
     {
+        sapi = api;
         api.Event.SaveGameLoaded += () =>
         {
             SylvarenConfig.Load(api);
@@ -76,6 +78,16 @@ public class SylvarenModSystem : ModSystem
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
         ChalkCommands.Register(api);
+    }
+
+    // drawn once for a player and kept with the world
+    public Figure? NameOf(string uid)
+    {
+        if (World is not { Names: { } names } || Script is not { } script || sapi is null) return null;
+        if (names.TryGetValue(uid, out var name)) return name;
+        name = names[uid] = TrueName.Draw(sapi.World.Seed, uid, script, names.Values);
+        sapi.WorldManager.SaveGame.StoreData(SaveKey, World.Write());
+        return name;
     }
 
     void LoadSpells(ICoreServerAPI api)

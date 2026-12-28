@@ -13,6 +13,8 @@ uniform vec3 tint;
 uniform float size;
 uniform float time;
 uniform float fade;
+uniform float full;
+uniform float drift;
 
 in vec2 at;
 in vec3 ray;
@@ -48,7 +50,10 @@ float ball(vec3 q, vec3 c, float r) { return length(q - c) - r; }
 float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 
 // slow to leave, slow to come
-float drift(float t) { float s = sin(t); return s * (1.25 - 0.25 * s * s); }
+float sway(float t) { float s = sin(t); return s * (1.25 - 0.25 * s * s); }
+
+// what is left of a blob: they go one after the other, the last one stays as an ember
+float left(float k) { return mix(k < 0.5 ? 0.46 : 0.0, 1.0, smoothstep(k * 0.26 - 0.12, k * 0.26 + 0.42, full)); }
 
 // distance to the blobs, each parts in two and closes again; z goes inwards, 1 is the radius
 float wax(vec3 q)
@@ -56,9 +61,11 @@ float wax(vec3 q)
     float d = 9.0;
     for (int i = 0; i < blobs; i++)
     {
-        float k = float(i), part = 0.04 + 0.36 * smoothstep(-0.35, 0.75, sin(time * (0.36 + 0.05 * k) + k * 1.9)), a = k * 1.3 + time * 0.12;
-        vec3 c = vec3(0.44 * sin(k * 2.1 + 0.5 + time * 0.09), -0.28 + 0.44 * drift(time * (0.16 + 0.02 * k) + k * 1.6), 0.60 + 0.25 * cos(k * 2.6)), way = part * vec3(cos(a), sin(a), 0.3 * sin(k));
-        float r = 0.37 - 0.30 * part + 0.022 * beat(0.06 * k) + 0.02 * sin(k * 4.0);
+        float k = float(i), much = left(k), part = (0.04 + 0.36 * smoothstep(-0.35, 0.75, sin(drift * (0.36 + 0.05 * k) + k * 1.9))) * much, a = k * 1.3 + drift * 0.12;
+        if (much < 0.05) continue;
+        // little wax stays low
+        vec3 c = vec3(0.44 * sin(k * 2.1 + 0.5 + drift * 0.09) * (0.35 + 0.65 * much), mix(-0.62, -0.28, full) + 0.44 * sway(drift * (0.16 + 0.02 * k) + k * 1.6) * (0.25 + 0.75 * full), 0.60 + 0.25 * cos(k * 2.6)), way = part * vec3(cos(a), sin(a), 0.3 * sin(k));
+        float r = 0.37 * much - 0.30 * part + 0.022 * beat(0.06 * k) + 0.02 * sin(k * 4.0);
         d = melt(d, melt(ball(q, c + way, r), ball(q, c - way, r), 0.34), 0.30);
     }
     return d;
@@ -92,7 +99,7 @@ void main(void)
     }
     else light = (0.19 + 0.10 * b) * exp(-near * 8.0) + 0.05 * (0.2 - q.y);
 
-    outColor = vec4(ramp(light), 1.0);
+    outColor = vec4(ramp(light * mix(0.75, 1.0, smoothstep(0.0, 0.7, full))), 1.0);
     outGlow = vec4(0.0, 0.0, 0.0, 1.0);
 #if SSAOLEVEL > 0
     outGNormal = vec4(0.0, 0.0, 1.0, 1.0);

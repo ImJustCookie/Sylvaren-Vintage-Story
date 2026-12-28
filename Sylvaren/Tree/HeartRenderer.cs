@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -16,7 +17,19 @@ public class HeartRenderer : ModSystem, IRenderer
     // half the width of the hole, by size of heart
     static readonly float[] holes = [6 / 16f, 12 / 16f, 19 / 16f, 26 / 16f];
 
-    readonly HashSet<BlockEntityHeart> hearts = [];
+    // the wax of an empty heart hardly moves
+    const float Slowest = 0.3f;
+
+    // how much of a change of its magic is caught up in a second
+    const float CatchUp = 0.5f;
+
+    // how full the lamp looks, and how long its wax has drifted
+    sealed class Lamp
+    {
+        public float Full, Drift;
+    }
+
+    readonly Dictionary<BlockEntityHeart, Lamp> hearts = [];
     readonly Vec3f centre = new(), right = new(), tint = new();
     ICoreClientAPI capi = null!;
     MeshRef? quad;
@@ -39,7 +52,9 @@ public class HeartRenderer : ModSystem, IRenderer
         };
     }
 
-    public void Add(BlockEntityHeart heart) => hearts.Add(heart);
+    public IEnumerable<BlockEntityHeart> Hearts => hearts.Keys;
+
+    public void Add(BlockEntityHeart heart) => hearts[heart] = new() { Full = heart.Fullness, Drift = heart.Seed % 1000 };
 
     public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
 
@@ -57,8 +72,10 @@ public class HeartRenderer : ModSystem, IRenderer
         var render = capi.Render;
         var eye = capi.World.Player.Entity.CameraPos;
         bool drawing = false;
-        foreach (var heart in hearts)
+        foreach (var (heart, lamp) in hearts)
         {
+            lamp.Full += (heart.Fullness - lamp.Full) * Math.Min(1, deltaTime * CatchUp);
+            lamp.Drift += deltaTime * (Slowest + (1 - Slowest) * lamp.Full);
             var face = heart.Side.Normalf;
             right.Set(face.Z, 0, -face.X);
             // an even heart is up and right of its block
@@ -82,6 +99,8 @@ public class HeartRenderer : ModSystem, IRenderer
             program.Uniform("facing", face);
             program.Uniform("size", holes[heart.Width - 1]);
             program.Uniform("tint", tint);
+            program.Uniform("full", lamp.Full);
+            program.Uniform("drift", lamp.Drift);
             program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
             render.RenderMesh(quad);
         }

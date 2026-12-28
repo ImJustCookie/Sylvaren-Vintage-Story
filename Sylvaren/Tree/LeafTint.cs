@@ -26,7 +26,7 @@ public class LeafTint : ModSystem, IRenderer
 
     const string Folder = "textures/block/aethorn/tint/";
 
-    sealed record Tree(string Map, int X, int Y, int Z, float Tall);
+    sealed record Tree(string Map, int X, int Y, int Z, float Tall, float Vigour);
 
     // the mesh threads read it, so it is replaced whole
     static volatile Tree[] trees = [];
@@ -75,7 +75,7 @@ public class LeafTint : ModSystem, IRenderer
     {
         if (heart.Foot is not { } foot) return;
         var fork = new Skeleton(heart.Seed).Fork * heart.Height;
-        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y);
+        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y, LeafShade.Vigour(heart.Fullness));
         if (followed.TryGetValue(heart, out var was) && was == tree) return;
         // a tree that grew has moved its heart
         foreach (var before in followed.Keys.Where(other => other != heart && foot.Equals(other.Foot)).ToList()) followed.Remove(before);
@@ -130,19 +130,20 @@ public class LeafTint : ModSystem, IRenderer
     {
         if (!Ours(vars.block)) return;
         const float none = Beat.Reach * Beat.Reach;
-        float nearest = none, up = 0.5f, aside = 0.5f;
+        float nearest = none, up = 0.5f, aside = 0.5f, vigour = 1;
         foreach (var tree in trees)
         {
             float x = vars.posX - tree.X, y = vars.posY - tree.Y, z = vars.posZ - tree.Z, far = x * x + y * y + z * z;
             if (far >= nearest || tree.Map != vars.block.ClimateColorMap) continue;
             nearest = far;
+            vigour = tree.Vigour;
             up = Math.Clamp(y / tree.Tall, 0, 1);
             aside = Math.Min(1, MathF.Sqrt(x * x + z * z) / tree.Tall / 1.2f);
         }
         int steps = nearest < none ? Math.Min(255, (int)(MathF.Sqrt(nearest) * StepsPerBlock)) : 0;
         var was = vars.ColorMapData;
         // the game's frost goes by temperature, which is gone
-        vars.ColorMapData = new ColorMapData(was.SeasonMapIndex, was.ClimateMapIndex, steps, (int)(255 * LeafShade.At(vars.posX, vars.posY, vars.posZ, up, aside)), false);
+        vars.ColorMapData = new ColorMapData(was.SeasonMapIndex, was.ClimateMapIndex, steps, (int)(255 * LeafShade.At(vars.posX, vars.posY, vars.posZ, up, aside, vigour)), false);
     }
 
     void Season(float dt)

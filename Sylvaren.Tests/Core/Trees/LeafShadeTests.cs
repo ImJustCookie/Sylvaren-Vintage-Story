@@ -27,4 +27,14 @@ public class LeafShadeTests
         float foot = cells.Average(cell => LeafShade.At(cell.X, cell.Y, cell.Z, 0, 0)), top = cells.Average(cell => LeafShade.At(cell.X, cell.Y, cell.Z, 1, 0));
         Assert.True(top > foot + 0.3f);
     }
+
+    [Fact]
+    public void AnEmptyTreeIsDullerButNotDark() => Assert.All(Enumerable.Range(0, 200), x =>
+    {
+        float full = LeafShade.At(x, 9, -x, 0.7f), empty = LeafShade.At(x, 9, -x, 0.7f, vigour: 0);
+        Assert.InRange(empty, full * 0.5f, full * 0.7f);
+    });
+
+    [Fact]
+    public void VigourGoesByFewSteps() => Assert.Equal(5, Enumerable.Range(0, 1000).Select(full => LeafShade.Vigour(full / 999f)).Distinct().Count());
 }

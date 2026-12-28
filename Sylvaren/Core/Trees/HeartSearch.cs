@@ -12,18 +12,26 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
 
     public IEnumerable<(double Score, HeartPlace Place)> Places() =>
         from log in wood.Logs
-        where log.Y >= 1 && log.Y <= Highest
+        where log.Y <= Highest + Footing.Highest
         from side in Cell.Sides
         where side.Y == 0 && IsBark(log, side, 0, 0)
-        from found in At(log, side)
-        where found.Place.Lowest <= HeartPlace.ReachAt(wood.Height)
-        select (found.Score - 2 * Math.Max(0, found.Place.Lowest - (wood.Height < 54 ? 2 : 4)), found.Place);
+        let ahead = wood.GroundAt(log.X + 2 * side.X, log.Z + 2 * side.Z)
+        where ahead != null
+        // where a player stands to touch it
+        let floor = ahead.Value
+        where log.Y >= floor + 1 && log.Y <= floor + Highest
+        from found in At(log, side, floor)
+        where found.Place.Lowest - floor <= HeartPlace.ReachAt(wood.Height) && IsOnTrunk(found.Place)
+        select (found.Score - 2 * Math.Max(0, found.Place.Lowest - floor - (wood.Height < 54 ? 2 : 4)), found.Place);
+
+    // on uneven ground a root may stand as high as a trunk
+    bool IsOnTrunk(HeartPlace place) => wood.IsOnFlatGround || place.Blocks.All(wood.Trunk.Contains) && place.IsInReach(wood.Height, wood.GroundAt);
 
     int Highest => wood.Height < 28 ? 2 : HeartPlace.ReachAt(wood.Height) + 1;
 
-    IEnumerable<(double Score, HeartPlace Place)> At((int X, int Y, int Z) log, (int X, int Y, int Z) side)
+    IEnumerable<(double Score, HeartPlace Place)> At((int X, int Y, int Z) log, (int X, int Y, int Z) side, int floor)
     {
-        double score = Seen(log, side) - 0.05 * Math.Abs(log.Y - 2.5);
+        double score = Seen(log, side, floor) - 0.05 * Math.Abs(log.Y - floor - 2.5);
         yield return (score - 0.3 * Math.Abs(OffCentre(0)), new(log, side, 1));
 
         var two = new HeartPlace(log, side, 2);
@@ -32,11 +40,11 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
             yield return (score + 0.5 - 0.15 * (Math.Abs(OffCentre(0) + 1) + Math.Abs(OffCentre(1) + 1)), two);
 
         var three = new HeartPlace(log, side, 3);
-        if (wood.Height >= 40 && log.Y >= 2 && AllBark(three))
+        if (wood.Height >= 40 && log.Y >= floor + 2 && AllBark(three))
             yield return (score + 2 - 0.1 * (Math.Abs(OffCentre(-1)) + Math.Abs(OffCentre(0)) + Math.Abs(OffCentre(1))), three);
 
         var four = new HeartPlace(log, side, 4);
-        if (wood.Height >= Wood.FullHeight && log.Y >= 2 && AllBark(four))
+        if (wood.Height >= Wood.FullHeight && log.Y >= floor + 2 && AllBark(four))
             yield return (score + 5 - 0.1 * Enumerable.Range(-1, 4).Sum(up => Math.Abs(OffCentre(up) + 1)), four);
 
         int Run(int step, int up) => Enumerable.Range(1, Widest).TakeWhile(n => IsBark(log, side, n * step, up)).Count();
@@ -62,13 +70,13 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
     }
 
     // from how many spots in front of it a player sees it, 0 to 1
-    double Seen((int X, int Y, int Z) log, (int X, int Y, int Z) side)
+    double Seen((int X, int Y, int Z) log, (int X, int Y, int Z) side, int floor)
     {
         double x = log.X + 0.5 + side.X * 0.55, y = log.Y + 0.5, z = log.Z + 0.5 + side.Z * 0.55, ahead = Math.Atan2(side.Z, side.X);
         int clear = 0, spots = 0;
         foreach (int far in (int[])[3, 7, 14, 24])
             for (int turn = -3; turn <= 3; turn++, spots++)
-                if (IsClear((x + Math.Cos(ahead + turn * 0.35) * far, EyeHeight, z + Math.Sin(ahead + turn * 0.35) * far), (x, y, z), far)) clear++;
+                if (IsClear((x + Math.Cos(ahead + turn * 0.35) * far, floor + EyeHeight, z + Math.Sin(ahead + turn * 0.35) * far), (x, y, z), far)) clear++;
         return (double)clear / spots;
     }
 

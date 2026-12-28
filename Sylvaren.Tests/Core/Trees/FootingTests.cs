@@ -12,6 +12,8 @@ public class FootingTests
         ["steps"] = (x, z) => x > 3 ? -3 : z > 3 ? 2 : 0,
         ["bumps"] = (x, z) => (x * 7 + z * 13) % 3 - 1,
         ["cliff"] = (x, _) => x > 5 ? null : 0,
+        ["steep"] = (x, _) => Math.Clamp((int)Math.Floor(x * 0.9), -Footing.Deepest, Footing.Highest),
+        ["mound"] = (x, z) => Math.Max(-Footing.Deepest, -(int)(Math.Max(0, Math.Sqrt(x * x + z * z) - 2) * 1.1)),
     };
 
     static readonly (string Land, Wood Wood, Wood Set)[] all = [.. lands.SelectMany(land => trees.Select(wood => (land.Key, wood, wood.On(land.Value))))];
@@ -44,14 +46,32 @@ public class FootingTests
         Assert.True(tree.Set.Logs.Where(log => log.Y > Footing.Highest + 2).ToHashSet().SetEquals(tree.Wood.Logs.Where(log => log.Y > Footing.Highest + 2))));
 
     [Fact]
-    public void RootsClimbAndGoDown()
+    public void ItsHeartIsOnTheTrunkAndInReach() => Assert.All(all, tree =>
     {
-        var giant = trees[^1].On(lands["slope"]);
-        Assert.Contains(giant.Logs, log => log.Y < -1);
-        Assert.Contains(giant.Logs, log => log.X > 8 && !trees[^1].Logs.Contains(log));
-    }
+        var ground = lands[tree.Land];
+        var places = HeartPlace.Find(tree.Set, new Leaves(tree.Set));
+        Assert.Contains(places, place => place.Width >= (tree.Wood.Height < 28 ? 1 : tree.Wood.Height < 54 ? 2 : tree.Wood.Height < 70 ? 3 : 4));
+        Assert.All(places, place =>
+        {
+            Assert.All(place.Blocks, at => Assert.Contains(at, tree.Set.Trunk));
+            Assert.All(place.Blocks, at => Assert.True(at.Y > (ground(at.X + place.Side.X, at.Z + place.Side.Z) ?? at.Y - 1)));
+            Assert.True(place.Lowest - ground(place.At.X + 2 * place.Side.X, place.At.Z + 2 * place.Side.Z) <= HeartPlace.ReachAt(tree.Set.Height));
+        });
+    });
 
     [Fact]
-    public void FewRootsAreLostOnASlope() => Assert.All(all.Where(tree => tree.Land != "cliff"), tree =>
-        Assert.True(tree.Set.Logs.Count >= tree.Wood.Logs.Count(log => log.Y >= 0) * 0.97));
+    public void ItKeepsShortRoots() => Assert.All(all.Where(tree => tree.Wood.Roots.Count > 0), tree =>
+    {
+        var foot = tree.Wood.Trunk.Where(log => log.Y == 0).ToList();
+        var roots = tree.Set.Logs.Except(tree.Set.Trunk).ToList();
+        Assert.NotEmpty(roots);
+        Assert.All(roots, root => Assert.True(foot.Min(log => Math.Abs(log.X - root.X) + Math.Abs(log.Z - root.Z)) <= tree.Wood.Height / 6));
+    });
+
+    [Fact]
+    public void RootsGoDownWithTheGround()
+    {
+        var giant = trees[^1].On(lands["mound"]);
+        Assert.Contains(giant.Logs.Except(giant.Trunk), log => log.Y < -3);
+    }
 }

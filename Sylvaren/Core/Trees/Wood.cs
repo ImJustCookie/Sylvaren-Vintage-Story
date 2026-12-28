@@ -15,7 +15,9 @@ public sealed class Wood
     readonly Skeleton tree;
     readonly float height, size, many;
     readonly float[] load;
-    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [];
+    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [], trunk = [];
+    readonly List<(Vector3[] Path, float[] Radius)> roots = [];
+    readonly Func<int, int, int?>? ground;
     readonly List<(Vector3 At, float Grown)> tips = [];
 
     public Wood(Skeleton tree, float height)
@@ -27,8 +29,11 @@ public sealed class Wood
         load = new float[tree.Joints.Count];
         GrowTwigs();
         Branches();
-        Roots();
+        trunk.UnionWith(logs);
+        SpreadRoots();
+        var rooted = logs.ToHashSet();
         if (height >= OldHeight && !(height >= FullHeight && (Flatten(4, 5) || Flatten(4, 6)))) Flatten(3, 5);
+        trunk.UnionWith(logs.Except(rooted));
         twigs.ExceptWith(logs);
     }
 
@@ -38,11 +43,26 @@ public sealed class Wood
     Wood(Wood whole, IEnumerable<(int X, int Y, int Z)> logs, IEnumerable<(int X, int Y, int Z)> twigs)
     {
         (tree, height, size, many, load, tips) = (whole.tree, whole.height, whole.size, whole.many, whole.load, whole.tips);
+        (trunk, roots, ground) = (whole.trunk, whole.roots, whole.ground);
         (this.logs, this.twigs) = ([.. logs], [.. twigs]);
     }
 
+    Wood(Wood flat, (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk) set, Func<int, int, int?> ground) : this(flat, set.Logs, flat.twigs) =>
+        (trunk, this.ground) = ([.. set.Trunk], ground);
+
     // the same tree with its foot on uneven ground
-    public Wood On(Func<int, int, int?> ground) => new(this, Footing.Of(logs, ground), twigs);
+    public Wood On(Func<int, int, int?> ground) => new(this, Footing.Of(this, ground), ground);
+
+    // the first free height there, 0 at the foot, null over a drop
+    public int? GroundAt(int x, int z) => ground == null ? 0 : ground(x, z);
+
+    public bool IsOnFlatGround => ground == null;
+
+    // all of it but its roots
+    public IReadOnlySet<(int X, int Y, int Z)> Trunk => trunk;
+
+    // as they run on flat ground
+    public IReadOnlyList<(Vector3[] Path, float[] Radius)> Roots => roots;
 
     public IReadOnlySet<(int X, int Y, int Z)> Logs => logs;
 
@@ -89,16 +109,16 @@ public sealed class Wood
         }
     }
 
-    void Roots()
+    void SpreadRoots()
     {
-        float trunk = Radius(0), reach = height * (0.5f + 0.5f * size);
-        if (trunk <= 1.3f) return;
+        float thick = Radius(0), reach = height * (0.5f + 0.5f * size);
+        if (thick <= 1.3f) return;
         foreach (var path in tree.RootPaths)
-            for (int s = 1; s < path.Length; s++)
-            {
-                float radius = trunk * (0.46f - 0.30f * s / path.Length);
-                if (radius > 0.4f) Limb(path[s - 1] * reach, path[s] * reach, radius, radius);
-            }
+        {
+            float[] radius = [.. Enumerable.Range(0, path.Length).Select(s => thick * (0.46f - 0.30f * s / path.Length)).TakeWhile((wide, s) => s == 0 || wide > 0.4f)];
+            roots.Add(([.. path.Take(radius.Length).Select(at => at * reach)], radius));
+            for (int s = 1; s < radius.Length; s++) Limb(path[s - 1] * reach, path[s] * reach, radius[s], radius[s]);
+        }
     }
 
     // an old trunk has three by three flat blocks of bark somewhere low, for its heart
@@ -159,22 +179,23 @@ public sealed class Wood
 
     Vector3 InBlocks(Vector3 at) => new Vector3(0.5f, 0, 0.5f) + height * at;
 
-    void Limb(Vector3 a, Vector3 b, float from, float to)
+    void Limb(Vector3 a, Vector3 b, float from, float to) => logs.UnionWith(LimbOf(a, b, from, to));
+
+    internal static IEnumerable<(int X, int Y, int Z)> LimbOf(Vector3 a, Vector3 b, float from, float to)
     {
-        logs.UnionWith(Line(a, b));
         // a thin limb stays one log wide
-        if (from < 0.75f) return;
+        if (from < 0.75f) return Line(a, b);
         int steps = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(a, b) / 0.4f));
-        for (int s = 0; s <= steps; s++) Ball(Vector3.Lerp(a, b, s / (float)steps), from + (to - from) * s / steps);
+        return Line(a, b).Concat(Enumerable.Range(0, steps + 1).SelectMany(s => Ball(Vector3.Lerp(a, b, s / (float)steps), from + (to - from) * s / steps)));
     }
 
-    void Ball(Vector3 middle, float radius)
+    static IEnumerable<(int X, int Y, int Z)> Ball(Vector3 middle, float radius)
     {
         var (low, high) = (Cell.Of(middle - new Vector3(radius)), Cell.Of(middle + new Vector3(radius)));
         for (int x = low.X; x <= high.X; x++)
             for (int y = low.Y; y <= high.Y; y++)
                 for (int z = low.Z; z <= high.Z; z++)
-                    if (Vector3.DistanceSquared(new(x + 0.5f, y + 0.5f, z + 0.5f), middle) <= radius * radius) logs.Add((x, y, z));
+                    if (Vector3.DistanceSquared(new(x + 0.5f, y + 0.5f, z + 0.5f), middle) <= radius * radius) yield return (x, y, z);
     }
 
     // each block shares a face with the one before

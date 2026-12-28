@@ -1,58 +1,82 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 
 namespace Sylvaren.Core.Trees;
 
-// sets the foot of a tree on uneven ground: the trunk goes down to it, thin roots follow it
+// sets the foot of a tree on uneven ground: the trunk goes straight down to it, short roots hold it
 public static class Footing
 {
-    // as deep as a root goes down, and as high as it climbs
-    public const int Deepest = 8, Highest = 4;
+    // as deep as the wood goes down, and as high as a root climbs
+    public const int Deepest = 12, Highest = 6;
 
-    const int Thin = 2;
+    // a root ends at a higher step
+    const int Climb = 1, Drop = 3;
 
     // ground: the first free height over a column, 0 at the foot, null over a drop
-    public static HashSet<(int X, int Y, int Z)> Of(IReadOnlySet<(int X, int Y, int Z)> wood, Func<int, int, int?> ground)
+    public static (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk) Of(Wood wood, Func<int, int, int?> ground)
     {
-        var logs = wood.Where(log => log.Y >= 0).ToHashSet();
-        var roots = new Dictionary<(int X, int Z), (int Low, int High)>();
-        foreach (var (x, _, z) in logs.Where(log => log.Y == 0).ToList())
-        {
-            int tall = Enumerable.Range(0, Thin + 1).TakeWhile(y => logs.Contains((x, y, z))).Count();
-            bool isThin = tall <= Thin && (x, z) != (0, 0);
-            if (ground(x, z) is not { } floor)
-            {
-                if (isThin) Lift(x, z, tall);
-            }
-            else if (!isThin)
-                for (int y = -1; y >= floor; y--) logs.Add((x, y, z));
-            else if (floor != 0)
-            {
-                Lift(x, z, tall);
-                roots[(x, z)] = (floor, floor + tall - 1);
-            }
-        }
-        foreach (var (at, (low, high)) in roots)
-        {
-            // down to the lower ones beside it, so that a root is not broken by a step
-            int joined = Beside(at).Where(roots.ContainsKey).Select(near => roots[near].High).Append(low).Min();
-            for (int y = Math.Min(low, joined); y <= high; y++) logs.Add((at.X, y, at.Z));
-        }
-        return Held(logs);
+        var known = new Dictionary<(int X, int Z), int?>();
+        int? Floor(int x, int z) => known.TryGetValue((x, z), out var floor) ? floor : known[(x, z)] = ground(x, z);
 
-        void Lift(int x, int z, int tall)
+        if (wood.Logs.Where(log => log.Y == 0).All(log => Floor(log.X, log.Z) == 0)) return ([.. wood.Logs.Where(log => log.Y >= 0)], wood.Trunk);
+        var logs = wood.Trunk.Where(log => log.Y >= 0).ToHashSet();
+        var foot = logs.Where(log => log.Y == 0).Select(log => (log.X, log.Z)).ToHashSet();
+        foreach (var (x, z) in foot)
         {
-            for (int y = 0; y < tall; y++) logs.Remove((x, y, z));
+            // over a drop it ends in strands
+            int low = Floor(x, z) ?? -1 - (int)(5 * Cell.Noise(wood.Seed, x, 0, z, 3));
+            for (int y = -1; y >= low; y--) logs.Add((x, y, z));
+        }
+        logs.RemoveWhere(log => Floor(log.X, log.Z) is { } floor && log.Y < floor);
+        var heart = HeartRoom.Make(logs, wood, Floor);
+        var trunk = Held(logs);
+        logs = [.. trunk];
+        foreach (var (path, radius) in wood.Roots) Lay(logs, foot, path, radius[0], heart, Floor);
+        return (Held(logs), trunk);
+    }
+
+    // thick and high against the trunk, one block at its end
+    static void Lay(HashSet<(int X, int Y, int Z)> logs, HashSet<(int X, int Z)> foot, IReadOnlyList<Vector3> path, float radius, HeartPlace? heart, Func<int, int, int?> floor)
+    {
+        var way = Vector2.Normalize(new(path[^1].X - path[0].X, path[^1].Z - path[0].Z));
+        float tall = 1 + 1.3f * radius, reach = 1.5f + 2.8f * radius, gone = 0;
+        (int X, int Z, int Low, int Top)? last = null;
+        var ways = Enumerable.Range(1, path.Count - 1).SelectMany(s => Wood.LimbOf(path[s - 1] with { Y = 0 }, path[s] with { Y = 0 }, 0, 0)).Select(at => (at.X, at.Z)).Distinct();
+        foreach (var (x, z) in ways.SkipWhile(foot.Contains))
+        {
+            if (foot.Contains((x, z))) continue;
+            if (floor(x, z) is not { } low || gone >= reach || heart?.IsBefore(x, z) == true) return;
+            if (last is { } was)
+            {
+                if (low > was.Low + Climb || low < was.Low - Drop) return;
+                gone += 1 + 0.5f * Math.Abs(low - was.Low);
+            }
+            float left = Math.Max(0, 1 - gone / reach), wide = 0.7f * radius * left;
+            int top = low + Math.Max(1, (int)MathF.Round(tall * MathF.Pow(left, 1.8f))) - 1;
+            // up a slope it goes into the ground, down one its steps hold on to each other
+            top = last is { } before ? Math.Clamp(top, before.Low, before.Top) : Math.Min(top, Highest + 1);
+            if (top < low) return;
+            for (int y = low; y <= top; y++) logs.Add((x, y, z));
+            for (int dx = -(int)wide; dx <= wide; dx++)
+                for (int dz = -(int)wide; dz <= wide; dz++)
+                {
+                    // a crest, lower on its sides
+                    float side = MathF.Abs(dx * way.Y - dz * way.X) / wide;
+                    if (side is 0 or > 1 || MathF.Abs(dx * way.X + dz * way.Y) > 0.75f || heart?.IsBefore(x + dx, z + dz) == true || floor(x + dx, z + dz) is not { } under || low - under > Drop) continue;
+                    int edge = low + (int)MathF.Round((top - low + 1) * (1 - 0.7f * side)) - 1;
+                    for (int y = under; y <= edge; y++) logs.Add((x + dx, y, z + dz));
+                }
+            last = (x, z, low, top);
         }
     }
 
-    static IEnumerable<(int X, int Z)> Beside((int X, int Z) at) => Cell.Sides.Where(side => side.Y == 0).Select(side => (at.X + side.X, at.Z + side.Z));
-
-    // the end of a root past a drop goes too
+    // nothing hangs beside it, nor comes out of the ground further on
     static HashSet<(int X, int Y, int Z)> Held(HashSet<(int X, int Y, int Z)> logs)
     {
-        var held = new HashSet<(int X, int Y, int Z)> { (0, 0, 0) };
+        var start = logs.Contains((0, 0, 0)) ? (0, 0, 0) : logs.MinBy(log => log.X * log.X + log.Y * log.Y + log.Z * log.Z);
+        var held = new HashSet<(int X, int Y, int Z)> { start };
         var next = new Queue<(int X, int Y, int Z)>(held);
         while (next.TryDequeue(out var log))
             foreach (var near in Cell.Around(log))

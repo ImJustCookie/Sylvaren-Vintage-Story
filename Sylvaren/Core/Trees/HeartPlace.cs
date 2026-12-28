@@ -10,6 +10,18 @@ public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) 
     // a hand has to touch its lowest blocks from the ground
     public static int ReachAt(float height) => height < 54 ? 3 : 5;
 
+    // a player stands two blocks in front, and the ground stays under it
+    public bool IsInReach(float height, Func<int, int, int?> ground) =>
+        ground(At.X + 2 * Side.X, At.Z + 2 * Side.Z) is { } floor && Lowest - floor <= ReachAt(height)
+        && Blocks.All(at => new[] { 0, 1, 2 }.All(far => ground(at.X + far * Side.X, at.Z + far * Side.Z) is not { } under || at.Y > under));
+
+    // in front of it, over the ground a player stands on
+    public bool IsBefore(int x, int z)
+    {
+        int ahead = (x - At.X) * Side.X + (z - At.Z) * Side.Z;
+        return ahead is > 0 and <= 3 && Blocks.Any(at => Math.Abs((x - at.X) * Side.Z - (z - at.Z) * Side.X) <= 1);
+    }
+
     public int Lowest => Blocks.Min(block => block.Y);
 
     public IEnumerable<(int X, int Y, int Z)> Blocks
@@ -41,11 +53,11 @@ public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) 
         return sides.SelectMany(side => side).GroupBy(side => side).OrderByDescending(side => side.Count()).First().Key;
     }
 
-    static int LeastAt(float height) => height < 28 ? 1 : height < 54 ? 2 : height < Wood.FullHeight ? 3 : 4;
+    internal static int LeastAt(float height) => height < 28 ? 1 : height < 54 ? 2 : height < Wood.FullHeight ? 3 : 4;
 
     // on that side first, where there is enough bark for its size
     public static IEnumerable<HeartPlace> Facing((int X, int Y, int Z) side, Wood wood, Leaves leaves) =>
-        Find(wood, leaves).OrderByDescending(place => place.Side == side && place.Width >= Math.Min(3, LeastAt(wood.Height)));
+        Find(wood, leaves).OrderByDescending(place => place.Width >= LeastAt(wood.Height)).ThenByDescending(place => place.Side == side && place.Width >= Math.Min(3, LeastAt(wood.Height)));
 
     static IEnumerable<(double Score, HeartPlace Place)> BestFirst(IEnumerable<(double Score, HeartPlace Place)> places) =>
         places.OrderByDescending(found => found.Score).ThenBy(found => (found.Place.At, found.Place.Side, found.Place.Width));

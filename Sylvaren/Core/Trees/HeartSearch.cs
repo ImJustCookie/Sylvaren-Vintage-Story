@@ -16,12 +16,12 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
         from side in Cell.Sides
         where side.Y == 0 && IsBark(log, side, 0, 0)
         from found in At(log, side)
-        select found;
+        where found.Place.Lowest <= HeartPlace.ReachAt(wood.Height)
+        select (found.Score - 2 * Math.Max(0, found.Place.Lowest - (wood.Height < 54 ? 2 : 4)), found.Place);
 
-    // an old tree may keep it out of reach
-    int Highest => wood.Height < 28 ? 2 : wood.Height < 40 ? 5 : 7;
+    int Highest => wood.Height < 28 ? 2 : HeartPlace.ReachAt(wood.Height) + 1;
 
-    IEnumerable<(double, HeartPlace)> At((int X, int Y, int Z) log, (int X, int Y, int Z) side)
+    IEnumerable<(double Score, HeartPlace Place)> At((int X, int Y, int Z) log, (int X, int Y, int Z) side)
     {
         double score = Seen(log, side) - 0.05 * Math.Abs(log.Y - 2.5);
         yield return (score - 0.3 * Math.Abs(OffCentre(0)), new(log, side, 1));

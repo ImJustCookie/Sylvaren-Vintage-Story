@@ -28,7 +28,7 @@ public sealed class Wood
         GrowTwigs();
         Branches();
         Roots();
-        if (height >= OldHeight && !(height >= FullHeight && Flatten(4))) Flatten(3);
+        if (height >= OldHeight && !(height >= FullHeight && (Flatten(4, 5) || Flatten(4, 6)))) Flatten(3, 5);
         twigs.ExceptWith(logs);
     }
 
@@ -102,9 +102,9 @@ public sealed class Wood
     }
 
     // an old trunk has three by three flat blocks of bark somewhere low, for its heart
-    bool Flatten(int width)
+    bool Flatten(int width, int highest)
     {
-        var places = from log in logs.Where(log => log.Y is >= 2 and <= 6).Order()
+        var places = from log in logs.Where(log => log.Y >= 2 && log.Y <= highest).Order()
                      from side in Cell.Sides.Where(side => side.Y == 0)
                      let missing = Missing(new HeartPlace(log, side, width))
                      where missing != null

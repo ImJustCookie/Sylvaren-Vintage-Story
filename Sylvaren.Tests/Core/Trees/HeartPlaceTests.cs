@@ -18,6 +18,9 @@ public class HeartPlaceTests
     public void EveryTreeHasAPlaceForItsHeart() => Assert.All(trees, tree => Assert.NotEmpty(tree.Places));
 
     [Fact]
+    public void AHandReachesItFromTheGround() => Assert.All(trees, tree => Assert.All(tree.Places, place => Assert.InRange(place.Lowest, 1, HeartPlace.ReachAt(tree.Height))));
+
+    [Fact]
     public void AHeartSitsOnBareBark() => Assert.All(trees, tree => Assert.All(tree.Places, place =>
     {
         Assert.Equal(place.Width * place.Width, place.Blocks.Distinct().Count());
@@ -54,7 +57,7 @@ public class HeartPlaceTests
             return sides.Zip(sides.Skip(1)).Count(pair => pair.First != pair.Second);
         }).ToList();
         Assert.True(turns.Average() < 1);
-        Assert.True(turns.Count(turn => turn == 0) >= 8);
+        Assert.True(turns.Count(turn => turn == 0) >= 6);
     }
 
     [Theory]

@@ -9,6 +9,7 @@ uniform vec3 eye;
 uniform float time;
 uniform float reach;
 uniform float day;
+uniform float burst;
 
 in vec2 uv;
 
@@ -48,6 +49,12 @@ void main(void)
 
     float away = far - 3.0 * (noise(p.xz * 0.13) - 0.5) - 0.6 * (noise(p.xz * 0.4) - 0.5), light = 0.0;
     for (int i = 0; i < 3; i++) light += 0.6 * knock((time - 0.5 + float(i) * turn) * speed - away, 2.6, 4.2);
+    // one great wave, fast then slower, and what follows it
+    if (burst >= 0.0)
+    {
+        float front = 78.0 * (1.0 - exp(-burst * 0.42)) - away;
+        light = 3.2 * knock(front, 1.2, 5.0) + 1.1 * knock(front - 11.0, 3.0, 7.0);
+    }
     light *= (1.0 - smoothstep(reach * 0.45, reach, far)) * smoothstep(1.0, 4.0, far) * (up > 0.02 ? 0.7 : 1.0);
 
     // less than one step of colour, or a slow fade shows bands

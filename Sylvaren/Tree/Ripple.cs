@@ -5,7 +5,7 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// at each beat a faint light runs over the garden of the nearest tree
+// at each beat a faint light runs over the garden of the nearest tree, and a great one when it dies
 public class Ripple : ModSystem, IRenderer
 {
     const int Half = 64, Wide = Half * 2, RowsAtOnce = 2;
@@ -14,6 +14,8 @@ public class Ripple : ModSystem, IRenderer
     const int Depth = 16;
 
     const float Seen = 40, RestSeconds = 10;
+
+    const float BurstReach = 62, BurstSeconds = 6;
 
     readonly int[] ground = new int[Wide * Wide];
     readonly BlockPos at = new(0);
@@ -28,6 +30,9 @@ public class Ripple : ModSystem, IRenderer
     BlockPos? foot;
     int row;
     float rest;
+
+    // seconds since its tree died, under 0 while it lives
+    float burst = -1;
     bool isKnown;
 
     public double RenderOrder => 0.4;
@@ -58,8 +63,15 @@ public class Ripple : ModSystem, IRenderer
         return program.Compile();
     }
 
+    public void Burst(BlockPos dead)
+    {
+        burst = 0;
+        if (!dead.Equals(foot)) LookAround(dead);
+    }
+
     void Choose()
     {
+        if (burst >= 0) return;
         var me = capi.World.Player.Entity.Pos;
         double nearest = double.MaxValue;
         heart = null;
@@ -71,6 +83,11 @@ public class Ripple : ModSystem, IRenderer
             heart = one;
         }
         if (heart?.Foot is not { } under || under.Equals(foot)) return;
+        LookAround(under);
+    }
+
+    void LookAround(BlockPos under)
+    {
         foot = under.Copy();
         isKnown = false;
         row = 0;
@@ -114,9 +131,15 @@ public class Ripple : ModSystem, IRenderer
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (heart == null || foot == null) return;
+        if (foot == null || heart == null && burst < 0) return;
         Look(deltaTime);
         if (!isKnown || program is not { Disposed: false }) return;
+        if (burst >= 0 && (burst += deltaTime) > BurstSeconds)
+        {
+            burst = -1;
+            heart = null;
+            return;
+        }
         var render = capi.Render;
         var projection = render.CurrentProjectionMatrix;
         var camera = capi.World.Player.Entity.CameraPos;
@@ -132,7 +155,8 @@ public class Ripple : ModSystem, IRenderer
         program.UniformMatrix("toWorld", Mat4f.Invert(toWorld, render.CameraMatrixOriginf));
         program.Uniform("eye", eye);
         program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds);
-        program.Uniform("reach", (float)Grove.Reach(heart.Height));
+        program.Uniform("reach", burst < 0 ? Grove.Reach(heart!.Height) : BurstReach);
+        program.Uniform("burst", burst);
         program.Uniform("day", capi.World.Calendar.GetDayLightStrength(foot));
         render.RenderMesh(quad);
         program.Stop();

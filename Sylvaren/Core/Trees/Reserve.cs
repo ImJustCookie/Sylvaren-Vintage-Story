@@ -7,9 +7,6 @@ namespace Sylvaren.Core.Trees;
 // the magic a tree holds: runes in its bark let its garden fill it
 public static class Reserve
 {
-    // counted as places, however many more there are
-    const int Useful = 4;
-
     // to fill it with every rune lit, and with none
     const double Days = 10, BareDays = 108;
 
@@ -19,13 +16,11 @@ public static class Reserve
     public const double Planted = 0.25;
 
     // Enough: the points a family needs to do all it can for a tree of that size
-    static readonly (int Height, double Most, int Places, int Enough)[] sizes = [(10, 100, 1, 15), (18, 200, 2, 15), (28, 400, 3, 40), (40, 800, 4, 70), (54, 1500, 4, 100), (70, 2500, 5, 100)];
+    static readonly (int Height, double Most, int Enough)[] sizes = [(10, 100, 15), (18, 200, 15), (28, 400, 40), (40, 800, 70), (54, 1500, 100), (70, 2500, 100)];
 
     static readonly Dictionary<string, Family> families = new() { ["silva"] = Family.Trees, ["daelen"] = Family.Plants, ["avaen"] = Family.Water, ["eli"] = Family.Animals };
 
     public static double Most(int height) => SizeOf(height).Most;
-
-    public static int Places(int height) => SizeOf(height).Places;
 
     // null when that rune does nothing for a tree
     public static Family? FamilyOf(string? rune) => rune != null && families.TryGetValue(rune, out var family) ? family : null;
@@ -37,7 +32,7 @@ public static class Reserve
 
     // the same rune twice is worth one
     public static double Share(IEnumerable<Family> lit, Func<Family, int> points, int height) =>
-        Math.Min(1, lit.Distinct().Sum(family => Level(points(family), height)) / Math.Min(Useful, Places(height)));
+        lit.Distinct().Sum(family => Level(points(family), height)) / families.Count;
 
     public static double After(double now, double days, double share, int height) =>
         Math.Clamp(now + days * PerDay(share, height), 0, Most(height));
@@ -47,5 +42,5 @@ public static class Reserve
     // of a tree of that many blocks
     public static double CostOf(int height, int size) => Most(height) / Math.Max(1, size * Healed);
 
-    static (int Height, double Most, int Places, int Enough) SizeOf(int height) => sizes.LastOrDefault(size => size.Height <= height, sizes[0]);
+    static (int Height, double Most, int Enough) SizeOf(int height) => sizes.LastOrDefault(size => size.Height <= height, sizes[0]);
 }

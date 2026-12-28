@@ -19,20 +19,20 @@ public class ReserveTests
     public void ABiggerTreeHoldsMore() =>
         Assert.Equal(Growth.Heights.Select(Reserve.Most).Order().Distinct(), Growth.Heights.Select(Reserve.Most));
 
-    [Fact]
-    public void PlacesComeWithSize() => Assert.Equal([1, 2, 3, 4, 4, 5], Growth.Heights.Select(Reserve.Places));
-
     [Theory]
     [InlineData(10)]
     [InlineData(28)]
     [InlineData(70)]
     public void AnySizeFillsInTenDaysAtBestAndAYearWithoutRunes(int height)
     {
-        double best = Reserve.Share(all.Take(Reserve.Places(height)), _ => Grove.Most, height);
+        double best = Reserve.Share(all, _ => Grove.Most, height);
         Assert.Equal(1, best);
         Assert.InRange(DaysToFill(height, best), 10, 11);
         Assert.InRange(DaysToFill(height, 0), 108, 109);
     }
+
+    [Fact]
+    public void EachRuneFillsAQuarter() => Assert.All(Growth.Heights, height => Assert.Equal(0.25, Reserve.Share([Family.Water], _ => Grove.Most, height)));
 
     [Fact]
     public void TheSameRuneTwiceIsWorthOne() =>

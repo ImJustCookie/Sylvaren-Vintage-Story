@@ -45,7 +45,7 @@ public class SylvarenModSystem : ModSystem
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>().RegisterMessageType<Tree.TreeDied>();
+        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>().RegisterMessageType<Tree.TreeDied>().RegisterMessageType<Tree.HeartBroken>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
@@ -57,7 +57,7 @@ public class SylvarenModSystem : ModSystem
         _ = new Meditation.VisionGears(api, new Meditation.VisionScreen(api));
         var mourning = new Tree.Mourning(api);
         var vision = new Meditation.VisionRenderer(api);
-        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.TreeDied>(_ =>
+        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.HeartBroken>(heart => Tree.LastBreath.Begin(api, heart)).SetMessageHandler<Tree.TreeDied>(_ =>
         {
             book.Close();
             mourning.Begin();

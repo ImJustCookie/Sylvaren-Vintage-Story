@@ -113,12 +113,22 @@ public class BlockEntityHeart : BlockEntity
         Renderer?.Remove(this);
         BarkRunes?.Remove(this);
         // once its leaves are gone
-        if (Leaves is { } leaves)
+        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
+        if (isMoving || Api is not ICoreServerAPI server || Foot is not { } foot) return;
+        var middle = Blocks.Aggregate(new Vec3d(), (sum, part) => sum.Add((part.X + 0.5) / (Width * Width), (part.InternalY + 0.5) / (Width * Width), (part.Z + 0.5) / (Width * Width)));
+        server.Network.GetChannel(SylvarenModSystem.Channel).BroadcastPacket(new HeartBroken
         {
-            leaves.Wilt(this);
-            Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
-        }
-        if (isMoving || Api is not ICoreServerAPI || Foot is not { } foot) return;
+            X = foot.X,
+            Y = foot.Y,
+            Z = foot.Z,
+            Height = Height,
+            AtX = middle.X,
+            AtY = middle.Y,
+            AtZ = middle.Z,
+            Side = Side.Index,
+            Width = Width,
+            Color = Block.Variant["color"],
+        });
         Api.ModLoader.GetModSystem<Bonds>().Died(foot);
         Api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), Pos.X, Pos.Y, Pos.Z, null, 0.6f, 64);
         foreach (int height in (int[])[Height, from])

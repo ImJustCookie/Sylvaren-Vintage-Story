@@ -11,7 +11,7 @@ namespace Sylvaren.Tree;
 public class FallingLeaves : ModSystem, IRenderer
 {
     const int Most = 1200, Usual = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
-    const float PerSecond = 20, PerSecondDying = 110, Dying = 13;
+    const float PerSecond = 20, DyingShare = 0.2f;
 
     // nine pixels, as big as those of the crown; five drawings, leaves more often than flowers
     const float Half = 4.5f / 32;
@@ -30,7 +30,7 @@ public class FallingLeaves : ModSystem, IRenderer
     LeafTint tints = null!;
     MeshRef? shown;
     IShaderProgram? program;
-    readonly List<(BlockPos Foot, int Wide, float Left)> dying = [];
+    readonly List<(BlockPos Foot, int Height, float Seconds)> dying = [];
     float owed;
 
     public double RenderOrder => 0.46;
@@ -93,11 +93,16 @@ public class FallingLeaves : ModSystem, IRenderer
                 if (leaves.Count < Usual) Shed(eye, eye.X, eye.Z, Around);
         for (int n = dying.Count - 1; n >= 0; n--)
         {
-            var (foot, wide, left) = dying[n];
-            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds * PerSecondDying); many > 0; many--)
-                if (leaves.Count < Most) Shed(eye, foot.X, foot.Z, wide);
-            dying[n] = (foot, wide, left - seconds);
-            if (left <= seconds) dying.RemoveAt(n);
+            var (foot, height, passed) = dying[n];
+            float whole = DeathWave.Seconds(height), far = DeathWave.Front(passed, height) / DeathWave.Reach(height) * height / 2;
+            // just before the wave takes them
+            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds / whole * height * height * DyingShare); many > 0 && leaves.Count < Most; many--)
+            {
+                float turn = random.NextSingle() * MathF.Tau;
+                Shed(eye, foot.X + MathF.Cos(turn) * far, foot.Z + MathF.Sin(turn) * far, 2);
+            }
+            dying[n] = (foot, height, passed + seconds);
+            if (passed + seconds >= whole) dying.RemoveAt(n);
         }
         if (leaves.Count == 0) return;
         var wind = capi.World.BlockAccessor.GetWindSpeedAt(eye);
@@ -118,7 +123,7 @@ public class FallingLeaves : ModSystem, IRenderer
     }
 
     // all a dying tree has left
-    public void Shower(BlockPos foot, int height) => dying.Add((foot, height / 2, Dying));
+    public void Shower(BlockPos foot, int height) => dying.Add((foot, height, 0));
 
     // from under a crown somewhere around
     void Shed(Vec3d eye, double nearX, double nearZ, int wide)

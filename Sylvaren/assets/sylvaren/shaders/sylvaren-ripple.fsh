@@ -9,7 +9,8 @@ uniform vec3 eye;
 uniform float time;
 uniform float reach;
 uniform float day;
-uniform float burst;
+uniform float front;
+uniform float strength;
 
 in vec2 uv;
 
@@ -49,11 +50,15 @@ void main(void)
 
     float away = far - 3.0 * (noise(p.xz * 0.13) - 0.5) - 0.6 * (noise(p.xz * 0.4) - 0.5), light = 0.0;
     for (int i = 0; i < 3; i++) light += 0.6 * knock((time - 0.5 + float(i) * turn) * speed - away, 2.6, 4.2);
-    // one great wave, fast then slower, and what follows it
-    if (burst >= 0.0)
+    // a heart broke: one great wave, and the land goes dark behind it
+    if (front >= 0.0)
     {
-        float front = 78.0 * (1.0 - exp(-burst * 0.42)) - away;
-        light = 3.2 * knock(front, 1.2, 5.0) + 1.1 * knock(front - 11.0, 3.0, 7.0);
+        float behind = front - away, edge = 1.0 - smoothstep(reach * 0.85, reach * 1.08, far);
+        light = 3.6 * knock(behind, 0.4 + reach * 0.02, 0.8 + reach * 0.07) + 0.9 * knock(behind - reach * 0.22, reach * 0.05, reach * 0.1);
+        light *= edge * strength * (up > 0.02 ? 0.7 : 1.0);
+        float dark = 0.5 * smoothstep(0.0, 1.0 + reach * 0.08, behind) * (1.0 - smoothstep(reach * 0.2, reach * 0.8, behind)) * edge * strength;
+        outColor = vec4(pale * light * mix(0.09, 0.22, day) + (hash(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.01, light), dark);
+        return;
     }
     light *= (1.0 - smoothstep(reach * 0.45, reach, far)) * smoothstep(1.0, 4.0, far) * (up > 0.02 ? 0.7 : 1.0);
 

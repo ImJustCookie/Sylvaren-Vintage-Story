@@ -107,17 +107,15 @@ public class LeafTint : ModSystem, IRenderer
         return tint;
     }
 
-    // a tree that only grew is followed again at once
-    public void Wilt(BlockEntityHeart heart) => api.Event.RegisterCallback(_ =>
+    public void Wilt(BlockPos foot)
     {
-        if (heart.Foot is not { } foot || !followed.TryGetValue(heart, out var tree)) return;
-        followed[heart] = tree with { Vigour = Dead };
-        trees = [.. followed.Values];
-        Redraw(foot, heart.Height);
-        api.ModLoader.GetModSystem<FallingLeaves>().Shower(foot, heart.Height);
-        api.ModLoader.GetModSystem<Ripple>().Burst(foot);
-        LastBreath.Begin(api, heart);
-    }, 400);
+        foreach (var (heart, tree) in followed.Where(one => foot.Equals(one.Key.Foot)).ToList())
+        {
+            followed[heart] = tree with { Vigour = Dead };
+            trees = [.. followed.Values];
+            Redraw(foot, heart.Height);
+        }
+    }
 
     public void Leave(BlockEntityHeart heart)
     {

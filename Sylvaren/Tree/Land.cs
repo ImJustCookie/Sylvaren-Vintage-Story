@@ -28,6 +28,29 @@ static class Land
         return isWild ? Site.Free : Site.Built;
     }
 
+    // the ground itself in the far cold, not what fell on it
+    public static bool IsDeepSnow(Block block) => block.FirstCodePart() == "snowblock";
+
+    // under and around the foot of a tree, whatever grows there
+    public static System.Func<int, int, int?> GroundUnder(IBlockAccessor blocks, BlockPos foot)
+    {
+        var at = foot.Copy();
+        return (x, z) =>
+        {
+            for (int y = Footing.Highest - 1; y >= -Footing.Deepest; y--)
+            {
+                var block = blocks.GetBlock(at.Set(foot.X + x, foot.Y + y, foot.Z + z));
+                if (block.Id == 0) continue;
+                if (IsDeepSnow(block)) return y + 1;
+                var site = SiteOf(block);
+                // it keeps to the foot beside a house
+                if (site == Site.Built) return 0;
+                if (site == Site.Natural && (block.IsLiquid() || block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Stone or EnumBlockMaterial.Ore or EnumBlockMaterial.Ice)) return y + 1;
+            }
+            return null;
+        };
+    }
+
     public static bool IsLoaded(IBlockAccessor blocks, BlockPos foot, int wide)
     {
         const int size = GlobalConstants.ChunkSize;

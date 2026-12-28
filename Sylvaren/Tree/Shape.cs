@@ -23,18 +23,18 @@ sealed class Shape
     readonly BlockPos foot, at;
     readonly HashSet<(int X, int Y, int Z)> old = [];
 
-    // where the land is still nobody's, its wood goes through the game's trees
-    readonly IReadOnlySet<(int X, int Y, int Z)>? through;
+    // where the land is still nobody's, the game's trees are cut to make room
+    readonly bool isWild;
 
     // from: the height it grows from, 0 when it has its size
     // current: its heart when that one stays, null to look for a new place
     Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, bool isWild = false)
     {
-        (this.blocks, this.world, this.foot, at) = (blocks, world, foot, foot.Copy());
+        (this.blocks, this.world, this.foot, at, this.isWild) = (blocks, world, foot, foot.Copy(), isWild);
         var tree = new Skeleton(seed);
-        if (from > 0) old = CellsOf(tree, from);
-        var whole = new Wood(tree, height);
-        if (isWild) through = whole.Logs;
+        var ground = Land.GroundUnder(world, foot);
+        if (from > 0) old = CellsOf(new Wood(tree, from).On(ground));
+        var whole = new Wood(tree, height).On(ground);
         var room = new Room(whole, new Leaves(whole), current?.Side ?? HeartPlace.FacingOf(tree), SiteAt);
         IsTight = current == null && room.IsTight;
         if (IsTight) return;
@@ -44,8 +44,9 @@ sealed class Shape
         if (current == null) Heart = [.. hole.OrderBy(part => part == heart.At).Select(part => Change(part, part == heart.At ? blocks.Heart(heart) : blocks.HeartPart))];
         var wanted = Wanted(room);
         Size = wanted.Count;
-        var steps = wanted.Where(cell => cell.Key.Y >= 0 && !hole.Contains(cell.Key) && SiteAt(cell.Key) == Site.Free).Select(cell => Change(cell.Key, cell.Value))
-            .Concat(old.Where(cell => cell.Y >= 0 && !hole.Contains(cell) && !wanted.ContainsKey(cell) && blocks.Owns(BlockAt(cell))).Select(cell => Change(cell, 0)))
+        Runes = RunePlace.Find(room.Wood.Logs, heart, Reserve.Places(height), cell => !wanted.ContainsKey(cell) && SiteAt(cell) == Site.Free);
+        var steps = wanted.Where(cell => !hole.Contains(cell.Key) && SiteAt(cell.Key) == Site.Free).Select(cell => Change(cell.Key, cell.Value))
+            .Concat(old.Where(cell => !hole.Contains(cell) && !wanted.ContainsKey(cell) && blocks.Owns(BlockAt(cell))).Select(cell => Change(cell, 0)))
             .Where(step => step.Was != step.Block)
             .ToLookup(step => current == null && IsLow(step, room.Wood, heart));
         Trunk = [.. steps[true]];
@@ -60,6 +61,9 @@ sealed class Shape
     public IReadOnlyList<Step> Trunk { get; } = [];
 
     public IReadOnlyList<Step> Rest { get; } = [];
+
+    // where its bark can be carved
+    public IReadOnlyList<RunePlace> Runes { get; } = [];
 
     // in blocks, once whole
     public int Size { get; }
@@ -77,11 +81,7 @@ sealed class Shape
         }, "sylvaren-shape");
     }
 
-    public static HashSet<(int X, int Y, int Z)> CellsOf(Skeleton tree, int height)
-    {
-        var wood = new Wood(tree, height);
-        return [.. wood.Logs, .. wood.Twigs, .. new Leaves(wood).Blocks];
-    }
+    static HashSet<(int X, int Y, int Z)> CellsOf(Wood wood) => [.. wood.Logs, .. wood.Twigs, .. new Leaves(wood).Blocks];
 
     Dictionary<(int X, int Y, int Z), int> Wanted(Room room)
     {
@@ -101,7 +101,9 @@ sealed class Shape
     {
         var block = BlockAt(cell);
         bool isCutting = cell == (0, 0, 0) && block.FirstCodePart() == "aethorncutting";
-        bool isInTheWay = through?.Contains(cell) == true && block.BlockMaterial == EnumBlockMaterial.Wood && Land.SiteOf(block) == Site.Natural;
+        bool isInTheWay = isWild && block.BlockMaterial == EnumBlockMaterial.Wood && Land.SiteOf(block) == Site.Natural;
+        // under the tree it is the ground, higher up it may be an igloo
+        if (Land.IsDeepSnow(block) && (isWild || cell.Y < 0)) return Site.Natural;
         return isCutting || isInTheWay || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
     }
 

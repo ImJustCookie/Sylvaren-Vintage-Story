@@ -33,12 +33,16 @@ public sealed class Wood
     }
 
     // what is left of it
-    internal Wood(Wood whole, IReadOnlySet<(int X, int Y, int Z)> standing)
+    internal Wood(Wood whole, IReadOnlySet<(int X, int Y, int Z)> standing) : this(whole, whole.logs.Where(standing.Contains), whole.twigs.Where(standing.Contains)) { }
+
+    Wood(Wood whole, IEnumerable<(int X, int Y, int Z)> logs, IEnumerable<(int X, int Y, int Z)> twigs)
     {
         (tree, height, size, many, load, tips) = (whole.tree, whole.height, whole.size, whole.many, whole.load, whole.tips);
-        logs = [.. whole.logs.Where(standing.Contains)];
-        twigs = [.. whole.twigs.Where(standing.Contains)];
+        (this.logs, this.twigs) = ([.. logs], [.. twigs]);
     }
+
+    // the same tree with its foot on uneven ground
+    public Wood On(Func<int, int, int?> ground) => new(this, Footing.Of(logs, ground), twigs);
 
     public IReadOnlySet<(int X, int Y, int Z)> Logs => logs;
 

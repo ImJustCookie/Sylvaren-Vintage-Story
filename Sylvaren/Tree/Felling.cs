@@ -53,7 +53,7 @@ public class Felling : ModSystem
         var world = api.World.GetBlockAccessor(false, false, false);
         TyronThreadPool.QueueTask(() =>
         {
-            var wood = new Wood(new Skeleton(seed), height);
+            var wood = new Wood(new Skeleton(seed), height).On(Land.GroundUnder(world, foot));
             var at = foot.Copy();
             var standing = wood.Logs.Where(log => blocks.IsWood(world.GetBlock(at.Set(foot.X + log.X, foot.Y + log.Y, foot.Z + log.Z)))).ToHashSet();
             var here = cut.Select(pos => (pos.X - foot.X, pos.Y - foot.Y, pos.Z - foot.Z)).Where(wood.Logs.Contains).ToHashSet();

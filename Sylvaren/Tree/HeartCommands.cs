@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sylvaren.Core.Runes;
+using Sylvaren.Core.Trees;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.Server;
+
+namespace Sylvaren.Tree;
+
+// to see and set what a heart holds, for whoever tests
+static class HeartCommands
+{
+    public static TextCommandResult Magic(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        if (HeartLookedAt(api, args) is not { } heart) return Error(args, "command-noheart");
+        heart.Count();
+        heart.SetMagic((int)args[0] is >= 0 and var percent ? Reserve.Most(heart.Height) * percent / 100 : heart.Magic);
+        string lang = args.LanguageCode;
+        double most = Reserve.Most(heart.Height), perDay = Reserve.PerDay(heart.Share, heart.Height);
+        var lines = new List<string>
+        {
+            Lang.GetL(lang, "sylvaren:magic-reserve", heart.Magic.ToString("0.0"), most, (100 * heart.Magic / most).ToString("0")),
+            Lang.GetL(lang, "sylvaren:magic-pace", perDay.ToString("0.0"), (100 * heart.Share).ToString("0"), ((most - heart.Magic) / perDay).ToString("0.0")),
+        };
+        foreach (var family in Enum.GetValues<Family>())
+            lines.Add(Lang.GetL(lang, heart.Runes.Lit.Contains(family) ? "sylvaren:magic-lit" : "sylvaren:magic-dark", Reserve.RuneOf(family), heart.Runes.Points(family), (100 * Reserve.Level(heart.Runes.Points(family), heart.Height)).ToString("0")));
+        return TextCommandResult.Success(string.Join("\n", lines));
+    }
+
+    // no rune planes the place clean
+    public static TextCommandResult Carve(ICoreServerAPI api, TextCommandCallingArgs args, SylvarenModSystem mod)
+    {
+        if (mod.Script is not { } script) return Error(args, "command-notready");
+        if (HeartLookedAt(api, args) is not { } heart) return Error(args, "command-noheart");
+        int place = (int)args[0] - 1;
+        if (place >= heart.Runes.Places.Count) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:carve-noplace", heart.Runes.Places.Count));
+        var rune = args[1] as string;
+        if (rune != null && !Rune.All.Any(known => known.Code == rune)) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:carve-norune", string.Join(", ", Rune.All.Select(known => known.Code))));
+        heart.Carve(place, rune == null ? default : script.FigureOf(rune));
+        return TextCommandResult.Success();
+    }
+
+    public static BlockEntityHeart? HeartLookedAt(ICoreServerAPI api, TextCommandCallingArgs args)
+    {
+        if (args.Caller.Player is not IServerPlayer { CurrentBlockSelection: { } looked }) return null;
+        return BlockEntityHeart.At(api.World, looked.Position) is { Foot: not null } heart ? heart : null;
+    }
+
+    static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));
+}

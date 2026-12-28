@@ -52,6 +52,16 @@ public static class SylvarenCommands
                 .WithDescription(Lang.Get("sylvaren:command-age"))
                 .WithArgs(api.ChatCommands.Parsers.IntRange("months", 1, 500))
                 .HandleWith(args => Tell(api, args, (int)args[0]))
+            .EndSubCommand()
+            .BeginSubCommand("magic")
+                .WithDescription(Lang.Get("sylvaren:command-magic"))
+                .WithArgs(api.ChatCommands.Parsers.OptionalIntRange("percent", 0, 100, -1))
+                .HandleWith(args => HeartCommands.Magic(api, args))
+            .EndSubCommand()
+            .BeginSubCommand("carve")
+                .WithDescription(Lang.Get("sylvaren:command-carve"))
+                .WithArgs(api.ChatCommands.Parsers.IntRange("place", 1, 5), api.ChatCommands.Parsers.OptionalWord("rune"))
+                .HandleWith(args => HeartCommands.Carve(api, args, mod))
             .EndSubCommand();
 
     // the world's script is a secret, it only goes to the admin who asked
@@ -139,9 +149,8 @@ public static class SylvarenCommands
 
     static TextCommandResult Tell(ICoreServerAPI api, TextCommandCallingArgs args, int months)
     {
-        if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
-        if (player.CurrentBlockSelection is not { } looked || BlockEntityHeart.At(api.World, looked.Position) is not { Foot: { } foot } heart) return Error(args, "command-noheart");
-        var garden = Garden.Around(api.World, foot, heart.Height);
+        if (HeartCommands.HeartLookedAt(api, args) is not { } heart) return Error(args, "command-noheart");
+        var garden = heart.Count();
         if (months > 0) heart.GetOlder(months, garden);
         string lang = args.LanguageCode, age = heart.Age.ToString("0.0"), pace = garden.Pace.ToString("0.00");
         int grown = Growth.HeightAt(heart.Age, garden.Richness, heart.Height);

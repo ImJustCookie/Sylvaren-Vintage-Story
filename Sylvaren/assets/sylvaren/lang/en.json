@@ -130,6 +130,7 @@
     "bond-none": "You have no tree.",
     "command-bond": "Bond with the aethorn you look at, without the knife",
     "command-unbond": "Free your aethorn, which lives on",
+    "carve-taken": "This tree answers to someone else.",
     "blockhelp-carve": "Carve a rune, from dot to dot",
     "blockhelp-plane": "Rub out, stroke by stroke",
     "command-magic": "See, or set in percent, the magic of the aethorn you look at",

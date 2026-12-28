@@ -23,6 +23,7 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
         carving = null;
         if (rubbing != null || Runes(capi).BarkAt(blockSel) is not var (heart, face)) return;
         if (!CarveRune.HasTools(capi.World.Player)) capi.TriggerIngameError(this, "nohammer", Lang.Get("Requires a hammer in the off hand"));
+        else if (!Bonds.MayCarve(capi.World.Player, heart)) capi.TriggerIngameError(this, "taken", Lang.Get("sylvaren:carve-taken"));
         else if (heart.Runes.IsFull && heart.Runes[face].IsEmpty) capi.TriggerIngameError(this, "full", Lang.Get("sylvaren:carve-full"));
         else
         {

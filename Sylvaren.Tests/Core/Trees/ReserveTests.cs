@@ -7,13 +7,7 @@ public class ReserveTests
 {
     static readonly Family[] all = Enum.GetValues<Family>();
 
-    static double DaysToFill(int height, double share)
-    {
-        double now = 0;
-        int days = 0;
-        for (; now < Reserve.Most(height); days++) now = Reserve.MagicAfter(now, 1, share, height);
-        return days;
-    }
+    static double DaysToFill(int height, double share) => Reserve.Most(height) / Reserve.PerDay(share, height);
 
     [Fact]
     public void ABiggerTreeHoldsMore() =>
@@ -27,8 +21,8 @@ public class ReserveTests
     {
         double best = Reserve.LitShare(all, _ => Grove.MostPoints, height);
         Assert.Equal(1, best);
-        Assert.InRange(DaysToFill(height, best), 10, 11);
-        Assert.InRange(DaysToFill(height, 0), 108, 109);
+        Assert.Equal(10, DaysToFill(height, best), 6);
+        Assert.Equal(108, DaysToFill(height, 0), 6);
     }
 
     [Fact]

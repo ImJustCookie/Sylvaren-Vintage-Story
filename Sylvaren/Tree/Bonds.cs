@@ -9,14 +9,24 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
+[ProtoContract]
 public class Bond
 {
-    public string Uid = "";
-    public int X;
-    public int Y;
-    public int Z;
-    public string Color = "";
+    [ProtoMember(1)] public string Color = "";
+    [ProtoMember(2)] public string Uid = "";
+    [ProtoMember(3)] public int X;
+    [ProtoMember(4)] public int Y;
+    [ProtoMember(5)] public int Z;
+    [ProtoMember(6)] public int Height;
+    [ProtoMember(7)] public double Magic;
+    [ProtoMember(8)] public double MagicDay;
+    [ProtoMember(9)] public double MagicPerDay;
+
+    public Supply Supply
+    {
+        get => new(Magic, MagicDay, MagicPerDay, Reserve.Most(Height));
+        set => (Magic, MagicDay, MagicPerDay) = (value.Left, value.Day, value.PerDay);
+    }
 
     public bool IsWith(BlockPos foot) => X == foot.X && Y == foot.InternalY && Z == foot.Z;
 }
@@ -51,6 +61,8 @@ public class Bonds : ModSystem
         };
         api.Event.GameWorldSave += () =>
         {
+            foreach (var bond in bonds)
+                if (HeartOf(bond) is { } heart) Remember(heart);
             api.WorldManager.SaveGame.StoreData(BondsKey, bonds);
             api.WorldManager.SaveGame.StoreData(MourningKey, toMourn.ToList());
         };
@@ -73,9 +85,36 @@ public class Bonds : ModSystem
         if (heart.Foot is not { } foot || IsTaken(foot) || bonds.Any(bond => bond.Uid == player.PlayerUID)) return false;
         if (api.ModLoader.GetModSystem<SylvarenModSystem>().NameOf(player.PlayerUID) is not { } name) return false;
         bonds.Add(new() { Uid = player.PlayerUID, X = foot.X, Y = foot.InternalY, Z = foot.Z, Color = heart.Block.Variant["color"] });
+        Remember(heart);
         toMourn.Remove(player.PlayerUID);
         heart.BeNamed(name);
         Tell(player);
+        return true;
+    }
+
+    public Supply? SupplyWhileAway(BlockPos foot) => bonds.Find(bond => bond.IsWith(foot)) is { Height: > 0 } bond ? bond.Supply : null;
+
+    public void Remember(BlockEntityHeart heart)
+    {
+        if (heart.Foot is { } foot && bonds.Find(bond => bond.IsWith(foot)) is { } bond) (bond.Height, bond.Supply) = (heart.Height, heart.Supply);
+    }
+
+    public bool MayMeditateForASecond(IServerPlayer player) =>
+        bonds.Find(bond => bond.Uid == player.PlayerUID) is { } bond && (IsInGrove(bond, player.Entity) || Spend(bond, Reserve.MeditatingForASecond));
+
+    BlockEntityHeart? HeartOf(Bond bond) => api.ModLoader.GetModSystem<Felling>().HeartOf(bond);
+
+    bool IsInGrove(Bond bond, Entity player)
+    {
+        double x = player.Pos.X - bond.X - 0.5, z = player.Pos.Z - bond.Z - 0.5, reach = Grove.Reach(HeartOf(bond)?.Height ?? bond.Height);
+        return player.Pos.Dimension == bond.Y / BlockPos.DimensionBoundary && x * x + z * z <= reach * reach;
+    }
+
+    bool Spend(Bond bond, double magic)
+    {
+        if (HeartOf(bond) is { } heart) return heart.Spend(magic);
+        if (bond.Supply.On(api.World.Calendar.TotalDays).Without(magic) is not { } left) return false;
+        bond.Supply = left;
         return true;
     }
 
@@ -95,7 +134,7 @@ public class Bonds : ModSystem
     {
         if (bonds.Find(bond => bond.Uid == player.PlayerUID) is not { } bond) return false;
         bonds.Remove(bond);
-        api.ModLoader.GetModSystem<Felling>().HeartOf(bond)?.BeNamed(default);
+        HeartOf(bond)?.BeNamed(default);
         Tell(player);
         return true;
     }

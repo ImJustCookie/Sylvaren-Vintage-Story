@@ -8,7 +8,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 {
     const int BuildEvery = 50, StepsAtOnce = 100, WaitForSomeone = 2000;
 
-    double monthsOld, lastCountedDay;
+    double monthsOld, lastCountedDay, magicDay;
     bool isLookingForRoom;
     Queue<Step>? toBuild;
     long building;
@@ -21,6 +21,12 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     public double Magic { get; private set; }
 
+    public Supply Supply
+    {
+        get => new(Magic, magicDay, Reserve.PerDay(heart.LitShare, heart.Height), Reserve.Most(heart.Height));
+        set => (Magic, magicDay) = (value.Left, value.Day);
+    }
+
     public void Plant(Shape shape)
     {
         BeWhole(World.Calendar.TotalDays);
@@ -30,11 +36,11 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         Build(shape.Rest);
     }
 
-    public void BeWhole(double today) => (monthsOld, lastCountedDay, Magic) = (Growth.MonthsAt(heart.Height), today, Reserve.Most(heart.Height));
+    public void BeWhole(double today) => (monthsOld, lastCountedDay, magicDay, Magic) = (Growth.MonthsAt(heart.Height), today, today, Reserve.Most(heart.Height));
 
     public void GoOnFrom(HeartGrowth before, int height, Shape shape)
     {
-        (monthsOld, lastCountedDay, Magic, UnfinishedFrom) = (before.monthsOld, before.lastCountedDay, before.Magic, height);
+        (monthsOld, lastCountedDay, magicDay, Magic, UnfinishedFrom) = (before.monthsOld, before.lastCountedDay, before.magicDay, before.Magic, height);
         heart.MarkDirty();
         Build(shape.Rest);
     }
@@ -58,7 +64,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         {
             var garden = heart.CountGarden();
             heart.ReadRunes();
-            Magic = Reserve.MagicAfter(Magic, days, heart.LitShare, heart.Height);
+            Supply = Supply.On(World.Calendar.TotalDays);
             int healable = Reserve.HealableIn(days, shape.BlocksOnceWhole);
             bool isWounded = shape.Rest.Count > healable;
             if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth, garden);
@@ -134,6 +140,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         tree.SetDouble("age", monthsOld);
         tree.SetDouble("counted", lastCountedDay);
         tree.SetDouble("magic", Magic);
+        tree.SetDouble("magicday", magicDay);
     }
 
     public void Load(ITreeAttribute tree, IWorldAccessor world)
@@ -142,5 +149,6 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         monthsOld = tree.GetDouble("age", Growth.MonthsAt(heart.Height));
         lastCountedDay = tree.GetDouble("counted", world.Calendar?.TotalDays ?? 0);
         Magic = tree.GetDouble("magic", Reserve.Most(heart.Height));
+        magicDay = tree.GetDouble("magicday", lastCountedDay);
     }
 }

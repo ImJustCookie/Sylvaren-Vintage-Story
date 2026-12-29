@@ -10,6 +10,8 @@ public static class Reserve
 
     public const double ShareWhenPlanted = 0.25;
 
+    public const double MeditatingForASecond = 0.5;
+
     static readonly (int Height, double Most, int Enough)[] sizes = [(10, 100, 15), (18, 200, 15), (28, 400, 40), (40, 800, 70), (54, 1500, 100), (70, 2500, 100)];
 
     static readonly Dictionary<string, Family> families = new() { ["silva"] = Family.Trees, ["daelen"] = Family.Plants, ["avaen"] = Family.Water, ["eli"] = Family.Animals };
@@ -22,9 +24,6 @@ public static class Reserve
 
     public static double LitShare(IEnumerable<Family> lit, Func<Family, int> points, int height) =>
         lit.Distinct().Sum(family => Level(points(family), height)) / families.Count;
-
-    public static double MagicAfter(double now, double days, double share, int height) =>
-        Math.Clamp(now + days * PerDay(share, height), 0, Most(height));
 
     public static double PerDay(double share, int height) => Most(height) * (1 / DaysToFillUnlit + share * (1 / DaysToFillAllLit - 1 / DaysToFillUnlit));
 

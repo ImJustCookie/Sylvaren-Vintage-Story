@@ -24,6 +24,8 @@ public class BlockEntityHeart : BlockEntity
 
     public double Magic => growth.Magic;
 
+    public Supply Supply => growth.Supply;
+
     public float Fullness => (float)(Magic / Reserve.Most(Height));
 
     public HeartRunes Runes { get; } = new();
@@ -72,7 +74,8 @@ public class BlockEntityHeart : BlockEntity
         {
             RegisterGameTickListener(_ => growth.Tend(), TendEvery);
             Felling?.Add(this);
-            if (!Name.IsEmpty && Foot is { } foot && !api.ModLoader.GetModSystem<Bonds>().IsTaken(foot)) Name = default;
+            if (Foot is { } foot && Bonds?.SupplyWhileAway(foot) is { } supply && supply.Day >= Supply.Day) growth.Supply = supply;
+            if (!Name.IsEmpty && Foot is { } own && Bonds?.IsTaken(own) == false) Name = default;
             return;
         }
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
@@ -84,6 +87,7 @@ public class BlockEntityHeart : BlockEntity
     public override void OnBlockUnloaded()
     {
         base.OnBlockUnloaded();
+        Bonds?.Remember(this);
         Felling?.Remove(this);
         Renderer?.Remove(this);
         BarkRunes?.Remove(this);
@@ -112,13 +116,15 @@ public class BlockEntityHeart : BlockEntity
             Width = Width,
             Color = Block.Variant["color"],
         });
-        Api.ModLoader.GetModSystem<Bonds>().Died(foot);
+        Bonds?.Died(foot);
         Api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), Pos.X, Pos.Y, Pos.Z, null, 0.6f, 64);
         foreach (int height in (int[])[Height, growth.UnfinishedFrom])
             if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }
 
     Felling? Felling => Api?.Side == EnumAppSide.Server ? Api.ModLoader.GetModSystem<Felling>() : null;
+
+    Bonds? Bonds => Api?.Side == EnumAppSide.Server ? Api.ModLoader.GetModSystem<Bonds>() : null;
 
     HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
 
@@ -171,6 +177,14 @@ public class BlockEntityHeart : BlockEntity
         ReadRunes();
         if (Runes.Lit.Except(lit).Any()) CountGarden();
         MarkDirty();
+    }
+
+    public bool Spend(double magic)
+    {
+        if (Supply.On(Api.World.Calendar.TotalDays).Without(magic) is not { } left) return false;
+        growth.Supply = left;
+        MarkDirty();
+        return true;
     }
 
     public void BeNamed(Figure name)

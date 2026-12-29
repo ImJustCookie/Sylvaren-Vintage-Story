@@ -15,8 +15,8 @@ static class WildClearing
     public static void Cut(IWorldGenBlockAccessor land, BlockPos foot, int height)
     {
         int radius = Math.Min(Widest, height * 3 / 5 + Margin);
-        var wood = new HashSet<(int X, int Y, int Z)>();
-        var leaves = new HashSet<(int X, int Y, int Z)>();
+        var wood = new HashSet<Spot>();
+        var leaves = new HashSet<Spot>();
         var at = foot.Copy();
         for (int y = -Below; y <= Above; y++)
             for (int x = -Widest; x <= Widest; x++)
@@ -28,7 +28,7 @@ static class WildClearing
                     else if (block.BlockMaterial == EnumBlockMaterial.Leaves && block.Variant["type"] != "placed" || block.FirstCodePart().StartsWith("wildvine")) leaves.Add((x, y, z));
                 }
 
-        var gone = new HashSet<(int X, int Y, int Z)>();
+        var gone = new HashSet<Spot>();
         foreach (var tree in Pieces(wood))
             if (tree.Any(log => IsNear(log, radius))) gone.UnionWith(tree);
         // its leaves go with it, those of the trees left stay
@@ -37,15 +37,15 @@ static class WildClearing
         foreach (var (x, y, z) in gone) land.SetBlock(0, at.Set(foot.X + x, foot.Y + y, foot.Z + z));
     }
 
-    static bool IsNear((int X, int Y, int Z) at, int radius) => at.X * at.X + at.Z * at.Z <= radius * radius;
+    static bool IsNear(Spot at, int radius) => at.X * at.X + at.Z * at.Z <= radius * radius;
 
-    static IEnumerable<HashSet<(int X, int Y, int Z)>> Pieces(HashSet<(int X, int Y, int Z)> wood)
+    static IEnumerable<HashSet<Spot>> Pieces(HashSet<Spot> wood)
     {
-        var left = new HashSet<(int X, int Y, int Z)>(wood);
+        var left = new HashSet<Spot>(wood);
         while (left.Count > 0)
         {
-            var piece = new HashSet<(int X, int Y, int Z)> { left.First() };
-            var next = new Queue<(int X, int Y, int Z)>(piece);
+            var piece = new HashSet<Spot> { left.First() };
+            var next = new Queue<Spot>(piece);
             left.ExceptWith(piece);
             while (next.TryDequeue(out var log))
                 for (int side = 0; side < 27; side++)

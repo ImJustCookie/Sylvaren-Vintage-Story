@@ -6,16 +6,16 @@ static class HeartRoom
     const int Clear = 3, DeepestHole = 3;
     const double Aside = 3, TooHigh = 1.5, TooLow = 2.5, Bigger = 1.5, Uphill = 0.6, NoRoom = 60;
 
-    static readonly (int X, int Y, int Z)[] sides = [.. Cell.Sides.Where(side => side.Y == 0)];
+    static readonly Spot[] sides = [.. Cell.Sides.Where(side => side.Y == 0)];
 
-    public static (int X, int Y, int Z) SideOf(Skeleton tree, Func<int, int, int?> ground)
+    public static Spot SideOf(Skeleton tree, Func<int, int, int?> ground)
     {
         var feet = Growth.Heights.Select(height => (Height: height, Trunk: Wood.FootOf(tree, height))).ToList();
         return sides.MinBy(side => feet.Sum(foot => Best(foot.Trunk.Logs, foot.Trunk.Twigs, foot.Height, side, ground)?.Cost ?? NoRoom));
     }
 
     // null when there is no room at all
-    public static HeartPlace? Make(HashSet<(int X, int Y, int Z)> logs, IReadOnlySet<(int X, int Y, int Z)> twigs, float height, (int X, int Y, int Z) side, Func<int, int, int?> ground)
+    public static HeartPlace? Make(HashSet<Spot> logs, IReadOnlySet<Spot> twigs, float height, Spot side, Func<int, int, int?> ground)
     {
         var best = Best(logs, twigs, height, side, ground)
             ?? sides.Select(other => Best(logs, twigs, height, other, ground)).Where(found => found != null).MinBy(found => found!.Value.Cost);
@@ -25,7 +25,7 @@ static class HeartRoom
         return found.Place;
     }
 
-    static (HeartPlace Place, double Cost)? Best(IReadOnlySet<(int X, int Y, int Z)> logs, IReadOnlySet<(int X, int Y, int Z)> twigs, float height, (int X, int Y, int Z) side, Func<int, int, int?> ground)
+    static (HeartPlace Place, double Cost)? Best(IReadOnlySet<Spot> logs, IReadOnlySet<Spot> twigs, float height, Spot side, Func<int, int, int?> ground)
     {
         // the trunk seen from that side: how far each block of it comes
         var bark = new Dictionary<(int Right, int Y), int>();
@@ -66,7 +66,7 @@ static class HeartRoom
             return (place, front * width * width - sum + Aside * aside + (up2 > 0 ? TooHigh * up2 : -TooLow * up2) + Uphill * hill - Bigger * width);
         }
 
-        bool IsHidden((int X, int Y, int Z) at) => Enumerable.Range(1, Clear).Any(far => twigs.Contains((at.X + far * side.X, at.Y, at.Z + far * side.Z)));
+        bool IsHidden(Spot at) => Enumerable.Range(1, Clear).Any(far => twigs.Contains((at.X + far * side.X, at.Y, at.Z + far * side.Z)));
     }
 
     // two by two on a young trunk as wide, three by three when an older one has the bark

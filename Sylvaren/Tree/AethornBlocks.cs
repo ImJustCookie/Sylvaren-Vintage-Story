@@ -35,7 +35,7 @@ sealed class AethornBlocks
     public bool Owns(Block block) => block.Id == HeartPart || trunk.Contains(block.Id) || block.Code?.Domain == "sylvaren" && block.FirstCodePart() is "aethornleaves" or "aethornheart" && block.Variant["color"] == color;
 
     // bare wood on the faces that touch more wood
-    public int Trunk(IReadOnlySet<(int X, int Y, int Z)> logs, (int X, int Y, int Z) at) =>
+    public int Trunk(IReadOnlySet<Spot> logs, Spot at) =>
         trunk[BlockFacing.ALLFACES.Where(face => logs.Contains(Cell.Beside(at, (face.Normali.X, face.Normali.Y, face.Normali.Z)))).Sum(face => face.Flag)];
 
     public int Heart(HeartPlace place) => Id($"aethornheart-{color}-{BlockHeart.Sizes[place.Width - 1]}-{BlockFacing.FromNormal(new Vec3i(place.Side.X, place.Side.Y, place.Side.Z)).Code}");

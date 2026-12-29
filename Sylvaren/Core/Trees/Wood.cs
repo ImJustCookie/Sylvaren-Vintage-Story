@@ -12,10 +12,10 @@ public sealed class Wood
     readonly Skeleton tree;
     readonly float height, size, many;
     readonly float[] load;
-    readonly HashSet<(int X, int Y, int Z)> logs = [], twigs = [];
+    readonly HashSet<Spot> logs = [], twigs = [];
 
     // without its roots nor the bark its heart needs
-    readonly IReadOnlySet<(int X, int Y, int Z)> bare;
+    readonly IReadOnlySet<Spot> bare;
     readonly List<(Vector3[] Path, float[] Radius)> roots = [];
     readonly Func<int, int, int?>? ground;
     readonly List<(Vector3 At, float Grown)> tips = [];
@@ -43,16 +43,16 @@ public sealed class Wood
     }
 
     // what is left of it
-    internal Wood(Wood whole, IReadOnlySet<(int X, int Y, int Z)> standing) : this(whole, whole.logs.Where(standing.Contains), whole.twigs.Where(standing.Contains)) { }
+    internal Wood(Wood whole, IReadOnlySet<Spot> standing) : this(whole, whole.logs.Where(standing.Contains), whole.twigs.Where(standing.Contains)) { }
 
-    Wood(Wood whole, IEnumerable<(int X, int Y, int Z)> logs, IEnumerable<(int X, int Y, int Z)> twigs)
+    Wood(Wood whole, IEnumerable<Spot> logs, IEnumerable<Spot> twigs)
     {
         (tree, height, size, many, load, tips) = (whole.tree, whole.height, whole.size, whole.many, whole.load, whole.tips);
         (bare, roots, ground, Trunk, Heart) = (whole.bare, whole.roots, whole.ground, whole.Trunk, whole.Heart);
         (this.logs, this.twigs) = ([.. logs], [.. twigs]);
     }
 
-    Wood(Wood flat, Func<int, int, int?> ground, (int X, int Y, int Z) side) : this(flat, flat.bare, flat.twigs)
+    Wood(Wood flat, Func<int, int, int?> ground, Spot side) : this(flat, flat.bare, flat.twigs)
     {
         this.ground = ground;
         roots = [];
@@ -72,7 +72,7 @@ public sealed class Wood
     }
 
     // the same tree with its foot on uneven ground, its heart on the side it already had
-    public Wood On(Func<int, int, int?> ground, (int X, int Y, int Z)? side = null) => new(this, ground, side ?? HeartRoom.SideOf(tree, ground));
+    public Wood On(Func<int, int, int?> ground, Spot? side = null) => new(this, ground, side ?? HeartRoom.SideOf(tree, ground));
 
     internal static Wood FootOf(Skeleton tree, float height) => new(tree, height, Footing.Highest + HeartPlace.ReachAt(height) + 4);
 
@@ -82,20 +82,20 @@ public sealed class Wood
     public bool IsOnFlatGround => ground == null;
 
     // all of it but its roots
-    public IReadOnlySet<(int X, int Y, int Z)> Trunk { get; }
+    public IReadOnlySet<Spot> Trunk { get; }
 
     // the best place for it, null when there is none
     public HeartPlace? Heart { get; }
 
-    internal IReadOnlySet<(int X, int Y, int Z)> Bare => bare;
+    internal IReadOnlySet<Spot> Bare => bare;
 
     // as they run on flat ground
     public IReadOnlyList<(Vector3[] Path, float[] Radius)> Roots => roots;
 
-    public IReadOnlySet<(int X, int Y, int Z)> Logs => logs;
+    public IReadOnlySet<Spot> Logs => logs;
 
     // branches too thin for a log
-    public IReadOnlySet<(int X, int Y, int Z)> Twigs => twigs;
+    public IReadOnlySet<Spot> Twigs => twigs;
 
     // where its twigs end, and how far each has grown, up to 1
     public IReadOnlyList<(Vector3 At, float Grown)> Tips => tips;
@@ -187,7 +187,7 @@ public sealed class Wood
 
     void Limb(Vector3 a, Vector3 b, float from, float to) => logs.UnionWith(LimbOf(a, b, from, to));
 
-    internal static IEnumerable<(int X, int Y, int Z)> LimbOf(Vector3 a, Vector3 b, float from, float to)
+    internal static IEnumerable<Spot> LimbOf(Vector3 a, Vector3 b, float from, float to)
     {
         // a thin limb stays one log wide
         if (from < 0.75f) return Line(a, b);
@@ -195,7 +195,7 @@ public sealed class Wood
         return Line(a, b).Concat(Enumerable.Range(0, steps + 1).SelectMany(s => Ball(Vector3.Lerp(a, b, s / (float)steps), from + (to - from) * s / steps)));
     }
 
-    static IEnumerable<(int X, int Y, int Z)> Ball(Vector3 middle, float radius)
+    static IEnumerable<Spot> Ball(Vector3 middle, float radius)
     {
         var (low, high) = (Cell.Of(middle - new Vector3(radius)), Cell.Of(middle + new Vector3(radius)));
         for (int x = low.X; x <= high.X; x++)
@@ -205,7 +205,7 @@ public sealed class Wood
     }
 
     // each block shares a face with the one before
-    static IEnumerable<(int X, int Y, int Z)> Line(Vector3 a, Vector3 b)
+    static IEnumerable<Spot> Line(Vector3 a, Vector3 b)
     {
         int steps = Math.Max(1, (int)(Vector3.Distance(a, b) * 8));
         var last = Cell.Of(a);

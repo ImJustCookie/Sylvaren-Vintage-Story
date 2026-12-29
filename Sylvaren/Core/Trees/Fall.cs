@@ -4,10 +4,10 @@ namespace Sylvaren.Core.Trees;
 public static class Fall
 {
     // from the top down
-    public static IReadOnlyList<(int X, int Y, int Z)> Logs(IReadOnlySet<(int X, int Y, int Z)> cut, Func<(int X, int Y, int Z), bool> isWood, Func<(int X, int Y, int Z), bool> isGround)
+    public static IReadOnlyList<Spot> Logs(IReadOnlySet<Spot> cut, Func<Spot, bool> isWood, Func<Spot, bool> isGround)
     {
-        var seen = new HashSet<(int X, int Y, int Z)>(cut);
-        var loose = new List<(int X, int Y, int Z)>();
+        var seen = new HashSet<Spot>(cut);
+        var loose = new List<Spot>();
         foreach (var start in cut.SelectMany(Cell.Around))
         {
             if (seen.Contains(start) || !isWood(start)) continue;
@@ -19,7 +19,7 @@ public static class Fall
     }
 
     // the leaves that hung from what is gone
-    public static IReadOnlyList<(int X, int Y, int Z)> Leaves(Wood wood, Leaves leaves, IReadOnlySet<(int X, int Y, int Z)> gone)
+    public static IReadOnlyList<Spot> Leaves(Wood wood, Leaves leaves, IReadOnlySet<Spot> gone)
     {
         var bearers = Room.Bearers(wood.Logs, block => wood.Twigs.Contains(block) || leaves.Blocks.Contains(block));
         return [.. wood.Twigs.Concat(leaves.Blocks).Where(leaf => bearers.TryGetValue(leaf, out var log) && gone.Contains(log)).OrderByDescending(leaf => leaf.Y)];

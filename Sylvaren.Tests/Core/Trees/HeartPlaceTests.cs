@@ -86,7 +86,7 @@ public class HeartPlaceTests
         var asides = trees.Select(tree =>
         {
             var heart = tree.Wood.Heart!;
-            int Right((int X, int Y, int Z) at) => at.X * heart.Side.Z - at.Z * heart.Side.X;
+            int Right(Spot at) => at.X * heart.Side.Z - at.Z * heart.Side.X;
             var trunk = heart.Blocks.Select(at => at.Y).Distinct().Select(y => tree.Wood.Trunk.Where(log => log.Y == y).Select(Right).ToList());
             return Math.Abs(heart.Blocks.Average(Right) - trunk.Average(row => (row.Min() + row.Max()) / 2.0));
         }).ToList();

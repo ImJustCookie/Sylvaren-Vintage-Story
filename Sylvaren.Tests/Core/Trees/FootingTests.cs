@@ -18,7 +18,7 @@ public class FootingTests
 
     static readonly (string Land, Wood Wood, Wood Set)[] all = [.. lands.SelectMany(land => trees.Select(wood => (land.Key, wood, wood.On(land.Value))))];
 
-    static IEnumerable<(int X, int Y, int Z)> Lowest(Wood wood) => wood.Logs.GroupBy(log => (log.X, log.Z)).Select(column => column.MinBy(log => log.Y));
+    static IEnumerable<Spot> Lowest(Wood wood) => wood.Logs.GroupBy(log => (log.X, log.Z)).Select(column => column.MinBy(log => log.Y));
 
     [Fact]
     public void OnFlatGroundNothingChanges() => Assert.All(trees, wood => Assert.True(wood.On((_, _) => 0).Logs.SetEquals(wood.Logs.Where(log => log.Y >= 0))));

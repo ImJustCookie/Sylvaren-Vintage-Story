@@ -12,7 +12,7 @@ public static class Footing
     const int Climb = 1, Drop = 3;
 
     // ground: the first free height over a column, 0 at the foot, null over a drop
-    public static (HashSet<(int X, int Y, int Z)> Logs, IReadOnlySet<(int X, int Y, int Z)> Trunk, HeartPlace? Heart) Of(Wood wood, (int X, int Y, int Z) side, Func<int, int, int?> ground)
+    public static (HashSet<Spot> Logs, IReadOnlySet<Spot> Trunk, HeartPlace? Heart) Of(Wood wood, Spot side, Func<int, int, int?> ground)
     {
         var known = new Dictionary<(int X, int Z), int?>();
         int? Floor(int x, int z) => known.TryGetValue((x, z), out var floor) ? floor : known[(x, z)] = ground(x, z);
@@ -36,7 +36,7 @@ public static class Footing
     }
 
     // thick and high against the trunk, one block at its end
-    static void Lay(HashSet<(int X, int Y, int Z)> logs, HashSet<(int X, int Z)> foot, IReadOnlyList<Vector3> path, float radius, HeartPlace? heart, Func<int, int, int?> floor)
+    static void Lay(HashSet<Spot> logs, HashSet<(int X, int Z)> foot, IReadOnlyList<Vector3> path, float radius, HeartPlace? heart, Func<int, int, int?> floor)
     {
         var way = Vector2.Normalize(new(path[^1].X - path[0].X, path[^1].Z - path[0].Z));
         float tall = 1 + 1.3f * radius, reach = 1.5f + 2.8f * radius, gone = 0;
@@ -71,7 +71,7 @@ public static class Footing
     }
 
     // nothing hangs beside it, nor comes out of the ground further on
-    static HashSet<(int X, int Y, int Z)> Held(HashSet<(int X, int Y, int Z)> logs)
+    static HashSet<Spot> Held(HashSet<Spot> logs)
     {
         var start = logs.Contains((0, 0, 0)) ? (0, 0, 0) : logs.MinBy(log => log.X * log.X + log.Y * log.Y + log.Z * log.Z);
         return Cell.Reached([start], logs.Contains);

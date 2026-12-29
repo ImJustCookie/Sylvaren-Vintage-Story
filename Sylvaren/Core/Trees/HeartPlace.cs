@@ -1,7 +1,7 @@
 namespace Sylvaren.Core.Trees;
 
 // Width 1 to 4: an even one is centred up and right of its block
-public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) Side, int Width)
+public sealed record HeartPlace(Spot At, Spot Side, int Width)
 {
     // a hand has to touch its lowest blocks from the ground
     public static int ReachAt(float height) => height < 54 ? 3 : 5;
@@ -28,7 +28,7 @@ public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) 
 
     public int Lowest => Blocks.Min(block => block.Y);
 
-    public IEnumerable<(int X, int Y, int Z)> Blocks
+    public IEnumerable<Spot> Blocks
     {
         get
         {

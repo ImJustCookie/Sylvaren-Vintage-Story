@@ -12,15 +12,15 @@ public class RoomTests
         return (wood, new Leaves(wood));
     }
 
-    static Site Meadow((int X, int Y, int Z) at) => at.Y < 0 ? Site.Natural : Site.Free;
+    static Site Meadow(Spot at) => at.Y < 0 ? Site.Natural : Site.Free;
 
-    static Room In((Wood Wood, Leaves Leaves) tree, Func<(int X, int Y, int Z), bool> isBuilt) =>
+    static Room In((Wood Wood, Leaves Leaves) tree, Func<Spot, bool> isBuilt) =>
         new(tree.Wood, tree.Leaves, at => isBuilt(at) ? Site.Built : Meadow(at));
 
-    static IEnumerable<(int X, int Y, int Z)> Blocks(Room room) => room.Wood.Logs.Concat(room.Wood.Twigs).Concat(room.Leaves.Blocks);
+    static IEnumerable<Spot> Blocks(Room room) => room.Wood.Logs.Concat(room.Wood.Twigs).Concat(room.Leaves.Blocks);
 
     // a hut of 7 by 7 with walls of 4 and a flat roof
-    static Func<(int X, int Y, int Z), bool> Hut(int x, int z) => at =>
+    static Func<Spot, bool> Hut(int x, int z) => at =>
         Math.Abs(at.X - x) <= 3 && Math.Abs(at.Z - z) <= 3 && (at.Y == 4 || at.Y is >= 0 and < 4 && (Math.Abs(at.X - x) == 3 || Math.Abs(at.Z - z) == 3));
 
     [Fact]
@@ -69,7 +69,7 @@ public class RoomTests
     public void TheHeartKeepsAwayFromAHillside() => Assert.All(trees, tree =>
     {
         var best = tree.Wood.Heart!;
-        Site Hill((int X, int Y, int Z) at) => best.Blocks.Any(part => Cell.Beside(part, best.Side) == at) ? Site.Natural : Meadow(at);
+        Site Hill(Spot at) => best.Blocks.Any(part => Cell.Beside(part, best.Side) == at) ? Site.Natural : Meadow(at);
         var room = new Room(tree.Wood, tree.Leaves, Hill);
         Assert.NotNull(room.Heart);
         Assert.All(room.Heart.Blocks, part => Assert.Equal(Site.Free, Hill(Cell.Beside(part, room.Heart.Side))));

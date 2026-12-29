@@ -37,5 +37,5 @@ public class WoodTests
 
     static int Top(Wood wood) => wood.Logs.Concat(wood.Twigs).Max(block => block.Y);
 
-    static int Held(IReadOnlySet<(int X, int Y, int Z)> wood) => Cell.Reached([(0, 0, 0)], wood.Contains).Count;
+    static int Held(IReadOnlySet<Spot> wood) => Cell.Reached([(0, 0, 0)], wood.Contains).Count;
 }

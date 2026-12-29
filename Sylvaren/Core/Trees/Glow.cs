@@ -7,8 +7,8 @@ public sealed class Glow
 
     readonly Wood wood;
     readonly Leaves leaves;
-    readonly HashSet<(int X, int Y, int Z)> blocks = [];
-    readonly Dictionary<(int X, int Y, int Z), int> light = [];
+    readonly HashSet<Spot> blocks = [];
+    readonly Dictionary<Spot, int> light = [];
 
     public Glow(Wood wood, Leaves leaves)
     {
@@ -19,12 +19,12 @@ public sealed class Glow
         DarkCorners();
     }
 
-    public IReadOnlySet<(int X, int Y, int Z)> Blocks => blocks;
+    public IReadOnlySet<Spot> Blocks => blocks;
 
-    public int LightAt((int X, int Y, int Z) cell) => light.GetValueOrDefault(cell);
+    public int LightAt(Spot cell) => light.GetValueOrDefault(cell);
 
     // low, so the light falls on the wood
-    void UnderTuft((int X, int Y, int Z) tip)
+    void UnderTuft(Spot tip)
     {
         for (int y = tip.Y - 4; y <= tip.Y + 2; y++)
         {
@@ -41,11 +41,11 @@ public sealed class Glow
             if (LightAt(leaf) < Dimmest) LightUp(leaf);
     }
 
-    void LightUp((int X, int Y, int Z) leaf)
+    void LightUp(Spot leaf)
     {
         blocks.Add(leaf);
         light[leaf] = Level;
-        var next = new Queue<(int X, int Y, int Z)>([leaf]);
+        var next = new Queue<Spot>([leaf]);
         while (next.TryDequeue(out var cell))
         {
             int left = light[cell] - Loss(cell);
@@ -59,6 +59,6 @@ public sealed class Glow
     }
 
     // as in the game: leaves dim it more than air, logs stop it
-    int Loss((int X, int Y, int Z) cell) =>
+    int Loss(Spot cell) =>
         wood.Logs.Contains(cell) ? Level : leaves.Blocks.Contains(cell) || wood.Twigs.Contains(cell) ? 2 : 1;
 }

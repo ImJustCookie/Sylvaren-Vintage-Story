@@ -43,7 +43,7 @@ public class DyingTrees : ModSystem
     void Die(DeadTree tree)
     {
         busy.Add(tree);
-        Queue<((int X, int Y, int Z) At, float When, bool IsGone)>? leaves = null;
+        Queue<(Spot At, float When, bool IsGone)>? leaves = null;
         TyronThreadPool.QueueTask(() =>
         {
             var found = LeavesOf(tree);
@@ -71,13 +71,13 @@ public class DyingTrees : ModSystem
         }, Interval);
     }
 
-    static Queue<((int X, int Y, int Z) At, float When, bool IsGone)> LeavesOf(DeadTree tree)
+    static Queue<(Spot At, float When, bool IsGone)> LeavesOf(DeadTree tree)
     {
         var wood = new Wood(new Skeleton(tree.Seed), tree.Height);
         return new(Shedding.Of(wood, new Leaves(wood), tree.Seed, tree.Height));
     }
 
-    void Shed(DeadTree tree, IBulkBlockAccessor bulk, (int X, int Y, int Z) at, bool isGone)
+    void Shed(DeadTree tree, IBulkBlockAccessor bulk, Spot at, bool isGone)
     {
         var world = api.World.BlockAccessor;
         var pos = tree.Foot.AddCopy(at.X, at.Y, at.Z);

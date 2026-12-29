@@ -4,7 +4,7 @@ namespace Sylvaren.Tests.Core.Trees;
 
 public class SheddingTests
 {
-    static readonly (int Height, Wood Wood, Leaves Leaves, IReadOnlyList<((int X, int Y, int Z) At, float When, bool IsGone)> Steps)[] trees = [.. new[] { 10, 28, 54 }.Select(height =>
+    static readonly (int Height, Wood Wood, Leaves Leaves, IReadOnlyList<(Spot At, float When, bool IsGone)> Steps)[] trees = [.. new[] { 10, 28, 54 }.Select(height =>
     {
         var wood = new Wood(new Skeleton(3), height);
         var leaves = new Leaves(wood);

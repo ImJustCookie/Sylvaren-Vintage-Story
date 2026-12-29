@@ -5,7 +5,7 @@ using Vintagestory.API.MathTools;
 namespace Sylvaren.Tree;
 
 // only done if the block that was there still is
-readonly record struct Step((int X, int Y, int Z) At, int Was, int Block);
+readonly record struct Step(Spot At, int Was, int Block);
 
 // all that differs between a tree as it should be and the world
 sealed class Shape
@@ -19,8 +19,8 @@ sealed class Shape
     readonly AethornBlocks blocks;
     readonly IBlockAccessor world;
     readonly BlockPos foot, at;
-    readonly HashSet<(int X, int Y, int Z)> old = [];
-    readonly IReadOnlySet<(int X, int Y, int Z)> logs;
+    readonly HashSet<Spot> old = [];
+    readonly IReadOnlySet<Spot> logs;
 
     // where the land is still nobody's, the game's trees are cut to make room
     readonly bool isWild;
@@ -28,7 +28,7 @@ sealed class Shape
     // from: the height it grows from, 0 when it has its size
     // current: its heart when that one stays, null to look for a new place
     // side: where its heart has always been, null for a new tree
-    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, (int X, int Y, int Z)? side = null, bool isWild = false)
+    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, Spot? side = null, bool isWild = false)
     {
         (this.blocks, this.world, this.foot, at, this.isWild) = (blocks, world, foot, foot.Copy(), isWild);
         var tree = new Skeleton(seed);
@@ -78,7 +78,7 @@ sealed class Shape
     public static Shape InTheWild(AethornBlocks blocks, IBlockAccessor land, BlockPos foot, int seed, int height) => new(blocks, land, foot, seed, height, 0, null, isWild: true);
 
     // takes a while, so away from the main thread and back
-    public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, (int X, int Y, int Z)? side, System.Action<Shape> then)
+    public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, Spot? side, System.Action<Shape> then)
     {
         var world = api.World.GetBlockAccessor(false, false, false);
         TyronThreadPool.QueueTask(() =>
@@ -88,9 +88,9 @@ sealed class Shape
         }, "sylvaren-shape");
     }
 
-    static HashSet<(int X, int Y, int Z)> CellsOf(Wood wood) => [.. wood.Logs, .. wood.Twigs, .. new Leaves(wood).Blocks];
+    static HashSet<Spot> CellsOf(Wood wood) => [.. wood.Logs, .. wood.Twigs, .. new Leaves(wood).Blocks];
 
-    Dictionary<(int X, int Y, int Z), int> Wanted(Room room)
+    Dictionary<Spot, int> Wanted(Room room)
     {
         var glow = new Glow(room.Wood, room.Leaves);
         var wanted = room.Wood.Logs.ToDictionary(log => log, log => blocks.Trunk(room.Wood.Logs, log));
@@ -104,7 +104,7 @@ sealed class Shape
         wood.Logs.Contains(step.At) && step.At.Y <= heart.At.Y + AboveHeart || BlockAt(step.At) is BlockHeart;
 
     // its own old blocks give way to the new ones
-    Site SiteAt((int X, int Y, int Z) cell)
+    Site SiteAt(Spot cell)
     {
         var block = BlockAt(cell);
         // its trunk goes down to the bed
@@ -116,9 +116,9 @@ sealed class Shape
         return isCutting || isInTheWay || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
     }
 
-    Step Change((int X, int Y, int Z) cell, int block) => new(cell, BlockAt(cell).Id, block);
+    Step Change(Spot cell, int block) => new(cell, BlockAt(cell).Id, block);
 
-    Block BlockAt((int X, int Y, int Z) cell) => world.GetBlock(at.Set(foot.X + cell.X, foot.Y + cell.Y, foot.Z + cell.Z));
+    Block BlockAt(Spot cell) => world.GetBlock(at.Set(foot.X + cell.X, foot.Y + cell.Y, foot.Z + cell.Z));
 
-    static double Far((int X, int Y, int Z) at) => System.Math.Sqrt(at.X * at.X + at.Y * at.Y + at.Z * at.Z);
+    static double Far(Spot at) => System.Math.Sqrt(at.X * at.X + at.Y * at.Y + at.Z * at.Z);
 }

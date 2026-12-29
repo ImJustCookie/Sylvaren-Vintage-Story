@@ -4,9 +4,9 @@ namespace Sylvaren.Tests.Core.Trees;
 
 public class LeafShadeTests
 {
-    static readonly (int X, int Y, int Z)[] cells = [.. from x in Enumerable.Range(-20, 40) from y in Enumerable.Range(100, 30) from z in Enumerable.Range(-20, 40) select (x, y, z)];
+    static readonly Spot[] cells = [.. from x in Enumerable.Range(-20, 40) from y in Enumerable.Range(100, 30) from z in Enumerable.Range(-20, 40) select (x, y, z)];
 
-    static float At((int X, int Y, int Z) cell) => LeafShade.At(cell.X, cell.Y, cell.Z);
+    static float At(Spot cell) => LeafShade.At(cell.X, cell.Y, cell.Z);
 
     [Fact]
     public void ShadesStayInRange() => Assert.All(cells, cell => Assert.InRange(At(cell), 0, 1));

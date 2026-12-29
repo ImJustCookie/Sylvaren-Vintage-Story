@@ -9,10 +9,10 @@ public static class Shedding
     public static float Seconds(int height) => 4 + 0.1f * height;
 
     // each leaf comes twice: when it gets thin and when it is gone
-    public static IReadOnlyList<((int X, int Y, int Z) At, float When, bool IsGone)> Of(Wood wood, Leaves leaves, int seed, int height)
+    public static IReadOnlyList<(Spot At, float When, bool IsGone)> Of(Wood wood, Leaves leaves, int seed, int height)
     {
         var all = leaves.Blocks.Concat(wood.Twigs).Distinct().OrderBy(at => Hold(wood, leaves, seed, at)).ThenBy(at => at).ToList();
-        var steps = new List<((int X, int Y, int Z) At, float When, bool IsGone)>(all.Count * 2);
+        var steps = new List<(Spot At, float When, bool IsGone)>(all.Count * 2);
         for (int n = 0; n < all.Count; n++)
         {
             var at = all[n];
@@ -25,7 +25,7 @@ public static class Shedding
     }
 
     // how long it holds on
-    static float Hold(Wood wood, Leaves leaves, int seed, (int X, int Y, int Z) at)
+    static float Hold(Wood wood, Leaves leaves, int seed, Spot at)
     {
         float tuft = (Cell.Smooth(seed, at.X / Tuft, at.Z / Tuft, 7) + Cell.Smooth(seed, at.X / Tuft, at.Y / Tuft, 8) + Cell.Smooth(seed, at.Z / Tuft, at.Y / Tuft, 9)) / 3;
         float covered = Cell.Around(at).Count(near => leaves.Blocks.Contains(near) || wood.Twigs.Contains(near)) / 6f;

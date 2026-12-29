@@ -1,17 +1,17 @@
 namespace Sylvaren.Core.Trees;
 
 // one side of a log, where a rune can be carved
-public readonly record struct BarkFace((int X, int Y, int Z) At, int Side)
+public readonly record struct BarkFace(Spot At, int Side)
 {
     // a log more or less in front is nearer than one beside
     const double Ahead = 0.3, OtherSide = 1000;
 
     // north, east, south, west
-    public static IReadOnlyList<(int X, int Y, int Z)> Sides { get; } = [(0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0)];
+    public static IReadOnlyList<Spot> Sides { get; } = [(0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0)];
 
-    public (int X, int Y, int Z) Facing => Sides[Side];
+    public Spot Facing => Sides[Side];
 
-    public (int X, int Y, int Z) Front => Cell.Beside(At, Facing);
+    public Spot Front => Cell.Beside(At, Facing);
 
     // the bark of a grown tree each of the old faces comes to, never two to the same
     public static IReadOnlyList<BarkFace> Carry(IReadOnlyList<BarkFace> old, IReadOnlyCollection<BarkFace> bark)

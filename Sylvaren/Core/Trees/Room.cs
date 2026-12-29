@@ -16,11 +16,11 @@ public sealed class Room
     const int Gap = 2, Headroom = 2;
     const int Walls = 4, Roof = 6;
 
-    readonly Func<(int X, int Y, int Z), Site> look;
-    readonly Dictionary<(int X, int Y, int Z), Site> seen = [];
-    readonly HashSet<(int X, int Y, int Z)> standing = [];
+    readonly Func<Spot, Site> look;
+    readonly Dictionary<Spot, Site> seen = [];
+    readonly HashSet<Spot> standing = [];
 
-    public Room(Wood wood, Leaves leaves, Func<(int X, int Y, int Z), Site> look)
+    public Room(Wood wood, Leaves leaves, Func<Spot, Site> look)
     {
         this.look = look;
         if (HasRoomForWood((0, 0, 0))) standing.Add((0, 0, 0));
@@ -45,24 +45,24 @@ public sealed class Room
     public bool IsTight { get; }
 
     // from what stands already, so nothing grows on behind a wall
-    void Spread(IReadOnlySet<(int X, int Y, int Z)> blocks, Func<(int X, int Y, int Z), bool> hasRoom) =>
+    void Spread(IReadOnlySet<Spot> blocks, Func<Spot, bool> hasRoom) =>
         standing.UnionWith(Cell.Reached(standing, block => blocks.Contains(block) && hasRoom(block)));
 
     // the nearest wood each hanging block is held by
-    internal static Dictionary<(int X, int Y, int Z), (int X, int Y, int Z)> Bearers(IEnumerable<(int X, int Y, int Z)> wood, Func<(int X, int Y, int Z), bool> hangs)
+    internal static Dictionary<Spot, Spot> Bearers(IEnumerable<Spot> wood, Func<Spot, bool> hangs)
     {
         var bearers = wood.ToDictionary(block => block);
-        var next = new Queue<(int X, int Y, int Z)>(bearers.Keys);
+        var next = new Queue<Spot>(bearers.Keys);
         while (next.TryDequeue(out var block))
             foreach (var near in Cell.Around(block))
                 if (hangs(near) && bearers.TryAdd(near, bearers[block])) next.Enqueue(near);
         return bearers;
     }
 
-    bool HasRoomForWood((int X, int Y, int Z) at) =>
+    bool HasRoomForWood(Spot at) =>
         !IsBuilt(at) && !Enumerable.Range(1, Headroom).Any(down => IsBuilt((at.X, at.Y - down, at.Z))) && !IsIndoors(at);
 
-    bool HasRoomForLeaf((int X, int Y, int Z) at)
+    bool HasRoomForLeaf(Spot at)
     {
         for (int x = -Gap; x <= Gap; x++)
             for (int y = -Gap; y <= Gap; y++)
@@ -72,7 +72,7 @@ public sealed class Room
     }
 
     // a hut without a door is still a hut
-    bool IsIndoors((int X, int Y, int Z) at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => IsBuilt((at.X, at.Y + up, at.Z)));
+    bool IsIndoors(Spot at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => IsBuilt((at.X, at.Y + up, at.Z)));
 
     bool IsInTheOpen(HeartPlace place) =>
         place.Blocks.All(at => SiteAt(at) == Site.Free && SiteAt(Cell.Beside(at, place.Side)) == Site.Free);
@@ -86,9 +86,9 @@ public sealed class Room
         return blocked >= FewLogs && blocked > trunk.Count * TrunkInTheWay;
     }
 
-    bool IsBuilt((int X, int Y, int Z) at) => SiteAt(at) == Site.Built;
+    bool IsBuilt(Spot at) => SiteAt(at) == Site.Built;
 
-    Site SiteAt((int X, int Y, int Z) at)
+    Site SiteAt(Spot at)
     {
         if (!seen.TryGetValue(at, out var site)) seen[at] = site = look(at);
         return site;

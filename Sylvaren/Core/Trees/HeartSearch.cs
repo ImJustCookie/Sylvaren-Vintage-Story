@@ -25,7 +25,7 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
 
     int Highest => wood.Height < 28 ? 2 : HeartPlace.ReachAt(wood.Height) + 1;
 
-    IEnumerable<(double Score, HeartPlace Place)> At((int X, int Y, int Z) log, (int X, int Y, int Z) side, int floor)
+    IEnumerable<(double Score, HeartPlace Place)> At(Spot log, Spot side, int floor)
     {
         double score = Seen(log, side, floor) - 0.05 * Math.Abs(log.Y - floor - 2.5);
         yield return (score - 0.3 * Math.Abs(OffCentre(0)), new(log, side, 1));
@@ -48,15 +48,15 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
         int WidthAt(int up) => IsBark(log, side, 0, up) ? Run(-1, up) + 1 + Run(1, up) : 0;
     }
 
-    bool IsBark((int X, int Y, int Z) log, (int X, int Y, int Z) side, int right, int up) =>
+    bool IsBark(Spot log, Spot side, int right, int up) =>
         IsBark((log.X + side.Z * right, log.Y + up, log.Z - side.X * right), side);
 
-    bool IsBark((int X, int Y, int Z) block, (int X, int Y, int Z) side) => wood.Logs.Contains(block) && !IsFull(Cell.Beside(block, side));
+    bool IsBark(Spot block, Spot side) => wood.Logs.Contains(block) && !IsFull(Cell.Beside(block, side));
 
     bool AllBark(HeartPlace place) => place.Blocks.All(block => IsBark(block, place.Side));
 
     // a young trunk has to be two by two itself, from under the heart to above it
-    bool IsSquare((int X, int Y, int Z) log, (int X, int Y, int Z) side)
+    bool IsSquare(Spot log, Spot side)
     {
         for (int up = -1; up <= 2; up++)
             for (int right = 0; right <= 1; right++)
@@ -66,7 +66,7 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
     }
 
     // from how many spots in front of it a player sees it, 0 to 1
-    double Seen((int X, int Y, int Z) log, (int X, int Y, int Z) side, int floor)
+    double Seen(Spot log, Spot side, int floor)
     {
         double x = log.X + 0.5 + side.X * 0.55, y = log.Y + 0.5, z = log.Z + 0.5 + side.Z * 0.55, ahead = Math.Atan2(side.Z, side.X);
         int clear = 0, spots = 0;
@@ -86,5 +86,5 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
         return true;
     }
 
-    bool IsFull((int X, int Y, int Z) block) => wood.Logs.Contains(block) || wood.Twigs.Contains(block) || leaves.Blocks.Contains(block);
+    bool IsFull(Spot block) => wood.Logs.Contains(block) || wood.Twigs.Contains(block) || leaves.Blocks.Contains(block);
 }

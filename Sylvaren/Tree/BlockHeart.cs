@@ -16,7 +16,7 @@ public class BlockHeart : Block
     public static float[] TintOf(IWorldAccessor world, string color) =>
         world.GetBlock(new AssetLocation("sylvaren", $"aethornheart-{color}-small-north"))?.Attributes["tints"][color].AsArray<float>() ?? [1, 1, 1];
 
-    internal HeartPlace PlaceAt((int X, int Y, int Z) at)
+    internal HeartPlace PlaceAt(Spot at)
     {
         var side = BlockFacing.FromCode(Variant["side"]).Normali;
         return new(at, (side.X, side.Y, side.Z), Array.IndexOf(Sizes, Variant["size"]) + 1);

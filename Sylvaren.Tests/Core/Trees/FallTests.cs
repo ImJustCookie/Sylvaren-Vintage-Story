@@ -7,7 +7,7 @@ public class FallTests
     static readonly Wood wood = new(new Skeleton(28), 40);
     static readonly Leaves leaves = new(wood);
 
-    static (IReadOnlyList<(int X, int Y, int Z)> Logs, IReadOnlyList<(int X, int Y, int Z)> Leaves) After(Func<(int X, int Y, int Z), bool> isCut, Func<(int X, int Y, int Z), bool>? wasGone = null)
+    static (IReadOnlyList<Spot> Logs, IReadOnlyList<Spot> Leaves) After(Func<Spot, bool> isCut, Func<Spot, bool>? wasGone = null)
     {
         var there = wood.Logs.Where(log => wasGone?.Invoke(log) != true).ToHashSet();
         var cut = there.Where(isCut).ToHashSet();
@@ -53,8 +53,8 @@ public class FallTests
     [Fact]
     public void ALowPieceOverNothingFalls()
     {
-        HashSet<(int X, int Y, int Z)> beam = [(0, 0, 0), (1, 0, 0), (2, 0, 0)];
-        Assert.Equal([(2, 0, 0)], Fall.Logs(new HashSet<(int X, int Y, int Z)> { (1, 0, 0) }, log => log != (1, 0, 0) && beam.Contains(log), at => at == (0, -1, 0)));
+        HashSet<Spot> beam = [(0, 0, 0), (1, 0, 0), (2, 0, 0)];
+        Assert.Equal([(2, 0, 0)], Fall.Logs(new HashSet<Spot> { (1, 0, 0) }, log => log != (1, 0, 0) && beam.Contains(log), at => at == (0, -1, 0)));
     }
 
     [Fact]

@@ -56,7 +56,7 @@ public class Felling : ModSystem
         TyronThreadPool.QueueTask(() =>
         {
             var at = new BlockPos(cut[0].dimension);
-            Block BlockAt((int X, int Y, int Z) cell) => world.GetBlock(at.Set(cell.X, cell.Y, cell.Z));
+            Block BlockAt(Spot cell) => world.GetBlock(at.Set(cell.X, cell.Y, cell.Z));
             var here = cut.Select(pos => (pos.X, pos.Y, pos.Z)).ToHashSet();
             var logs = Fall.Logs(here, cell => IsWood(BlockAt(cell)), cell => Land.Holds(BlockAt(cell)));
             here.UnionWith(logs);
@@ -77,7 +77,7 @@ public class Felling : ModSystem
 
     static bool IsWood(Block block) => block is BlockAethornWood or BlockHeart;
 
-    void BringDown(IReadOnlyList<(int X, int Y, int Z)> loose, bool drops)
+    void BringDown(IReadOnlyList<Spot> loose, bool drops)
     {
         if (loose.Count >= LoudFrom) api.World.PlaySoundAt(new AssetLocation("game:sounds/effect/treefell"), loose[^1].X, loose[loose.Count / 2].Y, loose[^1].Z, null, false, 64);
         Slowly(loose, LogsAtOnce, logs =>
@@ -95,7 +95,7 @@ public class Felling : ModSystem
         });
     }
 
-    void Shed(AethornBlocks blocks, BlockPos foot, IReadOnlyList<(int X, int Y, int Z)> loose) => Slowly(loose, loose.Count / LeafSteps + 1, leaves =>
+    void Shed(AethornBlocks blocks, BlockPos foot, IReadOnlyList<Spot> loose) => Slowly(loose, loose.Count / LeafSteps + 1, leaves =>
     {
         foreach (var leaf in leaves)
         {
@@ -107,7 +107,7 @@ public class Felling : ModSystem
         api.World.BulkBlockAccessor.Commit();
     });
 
-    void Slowly(IReadOnlyList<(int X, int Y, int Z)> all, int atOnce, System.Action<IEnumerable<(int X, int Y, int Z)>> take)
+    void Slowly(IReadOnlyList<Spot> all, int atOnce, System.Action<IEnumerable<Spot>> take)
     {
         if (all.Count == 0) return;
         int done = 0;

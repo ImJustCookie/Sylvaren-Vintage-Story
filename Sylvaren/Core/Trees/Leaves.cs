@@ -8,7 +8,7 @@ public sealed class Leaves
     const float Thickness = 2.6f;
 
     readonly Wood wood;
-    readonly HashSet<(int X, int Y, int Z)> blocks = [];
+    readonly HashSet<Spot> blocks = [];
 
     public Leaves(Wood wood)
     {
@@ -22,9 +22,9 @@ public sealed class Leaves
     }
 
     // what is left of them
-    internal Leaves(Leaves whole, IReadOnlySet<(int X, int Y, int Z)> standing) => (wood, blocks) = (whole.wood, [.. whole.blocks.Where(standing.Contains)]);
+    internal Leaves(Leaves whole, IReadOnlySet<Spot> standing) => (wood, blocks) = (whole.wood, [.. whole.blocks.Where(standing.Contains)]);
 
-    public IReadOnlySet<(int X, int Y, int Z)> Blocks => blocks;
+    public IReadOnlySet<Spot> Blocks => blocks;
 
     void AlongTwigs()
     {
@@ -35,13 +35,13 @@ public sealed class Leaves
 
     void Tufts()
     {
-        var depths = new Dictionary<(int X, int Y, int Z), float>();
+        var depths = new Dictionary<Spot, float>();
         foreach (var (at, grown) in wood.Tips) Tuft(depths, at, wood.Tuft * (0.5f + 0.5f * grown));
         blocks.UnionWith(depths.Where(leaf => leaf.Value < Thickness).Select(leaf => leaf.Key));
     }
 
     // round, flat, and open below so the wood shows
-    void Tuft(Dictionary<(int X, int Y, int Z), float> depths, Vector3 tip, float radius)
+    void Tuft(Dictionary<Spot, float> depths, Vector3 tip, float radius)
     {
         var (tx, ty, tz) = Cell.Of(tip);
         float r = radius * (0.85f + 0.3f * Noise(tx, ty, tz, 3)), up = r * 0.75f, down = r * 0.45f;
@@ -98,9 +98,9 @@ public sealed class Leaves
 
     void DropLoose() => blocks.IntersectWith(Cell.Reached(wood.Logs.Concat(wood.Twigs), blocks.Contains));
 
-    bool Taken((int X, int Y, int Z) block) => blocks.Contains(block) || wood.Logs.Contains(block) || wood.Twigs.Contains(block);
+    bool Taken(Spot block) => blocks.Contains(block) || wood.Logs.Contains(block) || wood.Twigs.Contains(block);
 
-    void Add((int X, int Y, int Z) block)
+    void Add(Spot block)
     {
         if (!Taken(block)) blocks.Add(block);
     }

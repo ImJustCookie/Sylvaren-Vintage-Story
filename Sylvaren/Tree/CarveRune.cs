@@ -4,7 +4,6 @@ using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
-using Vintagestory.API.Util;
 
 namespace Sylvaren.Tree;
 
@@ -28,15 +27,7 @@ public class CarveRune
 
     public static void Receive(IServerPlayer player, BlockEntityHeart heart, byte[] data)
     {
-        CarveRune carving;
-        try
-        {
-            carving = SerializerUtil.Deserialize<CarveRune>(data);
-        }
-        catch (Exception e) when (e is ProtoException or InvalidOperationException or EndOfStreamException)
-        {
-            return;
-        }
+        if (Incoming.Read<CarveRune>(data) is not { } carving) return;
         var figure = new Figure(carving.Strokes, carving.Marks);
         if (carving.Side < 0 || carving.Side >= BarkFace.Sides.Count || !figure.IsEmpty && !figure.IsValid) return;
         var face = new BarkFace((carving.X, carving.Y, carving.Z), carving.Side);

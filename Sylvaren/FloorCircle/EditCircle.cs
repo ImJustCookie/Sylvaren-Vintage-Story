@@ -5,7 +5,6 @@ using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
-using Vintagestory.API.Util;
 
 namespace Sylvaren.FloorCircle;
 
@@ -17,27 +16,21 @@ public static class EditCircle
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
         if (ChalkStick.Ink(slot) is not { Magic: true } ink || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
-        try
+        int? chalk = packet switch
         {
-            int? chalk = packet switch
-            {
-                RuneEdit.Packet => Rune(circle.Circle, SerializerUtil.Deserialize<RuneEdit>(data), ink),
-                RuneMove.Packet => Move(circle, SerializerUtil.Deserialize<RuneMove>(data)),
-                LineEdit.Packet => Line(circle.Circle, SerializerUtil.Deserialize<LineEdit>(data), ink),
-                TriggerEdit.Packet => CycleTrigger(circle.Circle, SerializerUtil.Deserialize<TriggerEdit>(data)),
-                SpellChoice.Packet => Choose(circle, player, SerializerUtil.Deserialize<SpellChoice>(data), ink),
-                _ => null,
-            };
-            if (chalk is not int used) return;
-            circle.DropLoose();
-            if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
-            circle.MarkDirty(true);
-            if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
-                stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);
-        }
-        catch (Exception e) when (e is ProtoBuf.ProtoException or InvalidOperationException or EndOfStreamException)
-        {
-        }
+            RuneEdit.Packet when Incoming.Read<RuneEdit>(data) is { } edit => Rune(circle.Circle, edit, ink),
+            RuneMove.Packet when Incoming.Read<RuneMove>(data) is { } move => Move(circle, move),
+            LineEdit.Packet when Incoming.Read<LineEdit>(data) is { } edit => Line(circle.Circle, edit, ink),
+            TriggerEdit.Packet when Incoming.Read<TriggerEdit>(data) is { } edit => CycleTrigger(circle.Circle, edit),
+            SpellChoice.Packet when Incoming.Read<SpellChoice>(data) is { } choice => Choose(circle, player, choice, ink),
+            _ => null,
+        };
+        if (chalk is not int used) return;
+        circle.DropLoose();
+        if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
+        circle.MarkDirty(true);
+        if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
+            stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);
     }
 
     static int? Rune(Circle circle, RuneEdit edit, ChalkInk ink)

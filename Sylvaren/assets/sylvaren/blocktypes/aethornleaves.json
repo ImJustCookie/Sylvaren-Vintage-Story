@@ -3,20 +3,42 @@
     class: "BlockWithLeavesMotion",
     behaviors: [{ name: "RainDrip" }],
     variantgroups: [
-        { code: "type", states: ["plain", "branchy", "lit"] },
+        { code: "type", states: ["plain", "branchy", "lit", "thin", "twig"] },
         { code: "color", states: ["blood", "bone", "night", "oak", "yew", "birch", "silver"] }
     ],
-    creativeinventory: { "general": ["*"], "flora": ["*"] },
+    creativeinventory: { "general": ["*-plain-*", "*-branchy-*", "*-lit-*"], "flora": ["*-plain-*", "*-branchy-*", "*-lit-*"] },
     attributes: {
         treeFellingGroupCode: "1aethorn",
         treeFellingGroupSpreadIndex: 0
     },
-    shape: {
-        base: "game:block/plant/leaves/normal",
-        rotateY: 10,
-        alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+    shapeByType: {
+        "*-thin-*": {
+            base: "block/aethorn/leaves-thin",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*-twig-*": {
+            base: "block/aethorn/leaves-twig",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*": {
+            base: "game:block/plant/leaves/normal",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        }
     },
     lod0ShapeByType: {
+        "*-thin-*": {
+            base: "block/aethorn/leaves-thin",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*-twig-*": {
+            base: "block/aethorn/leaves-twig",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
         "*-branchy-*": {
             base: "block/aethorn/leaves-branchy",
             rotateY: 10,
@@ -30,6 +52,8 @@
     },
     shapeInventoryByType: {
         "*-branchy-*": { base: "block/aethorn/leaves-branchy" },
+        "*-thin-*": { base: "block/aethorn/leaves-thin" },
+        "*-twig-*": { base: "block/aethorn/leaves-twig" },
         "*": { base: "game:block/plant/leaves/normal-lod0" }
     },
     textures: {

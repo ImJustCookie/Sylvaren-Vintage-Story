@@ -1,0 +1,50 @@
+{
+    "textureWidth": 32,
+    "textureHeight": 32,
+    "textureSizes": {
+        "smallleaves": [16, 16],
+        "largeleaves": [32, 32],
+        "branch": [16, 16]
+    },
+    "textures": {
+        "largeleaves": "sylvaren:block/aethorn/leaves/large1",
+        "smallleaves": "sylvaren:block/aethorn/leaves/small1",
+        "branch": "sylvaren:block/aethorn/leaves/branch"
+    },
+    "elements": [
+        {
+            "name": "BranchN",
+            "climateColorMap": "none",
+            "from": [-4.0, -3.0, 8.0],
+            "to": [20.0, 17.0, 8.0],
+            "rotationOrigin": [8.0, 7.0, 8.0],
+            "rotationX": 0.7,
+            "rotationY": 45.0,
+            "rotationZ": -0.54,
+            "faces": {
+                "north": {
+                    "texture": "#branch",
+                    "uv": [0.0, 0.0, 16.0, 16.0],
+                    "autoUv": false
+                }
+            }
+        },
+        {
+            "name": "BranchS",
+            "climateColorMap": "none",
+            "from": [-4.0, -3.0, 8.0],
+            "to": [20.0, 17.0, 8.0],
+            "rotationOrigin": [8.0, 5.0, 8.0],
+            "rotationX": 0.51,
+            "rotationY": -45.0,
+            "rotationZ": -0.43,
+            "faces": {
+                "north": {
+                    "texture": "#branch",
+                    "uv": [0.0, 0.0, 16.0, 16.0],
+                    "autoUv": false
+                }
+            }
+        }
+    ]
+}

@@ -27,13 +27,8 @@ public class LeavesTests
     [Fact]
     public void NoLeafFloats() => Assert.All(trees, tree =>
     {
-        var held = tree.Wood.Logs.Concat(tree.Wood.Twigs).ToHashSet();
-        int wood = held.Count;
-        var next = new Queue<(int X, int Y, int Z)>(held);
-        while (next.TryDequeue(out var b))
-            foreach (var near in new[] { (b.X + 1, b.Y, b.Z), (b.X - 1, b.Y, b.Z), (b.X, b.Y + 1, b.Z), (b.X, b.Y - 1, b.Z), (b.X, b.Y, b.Z + 1), (b.X, b.Y, b.Z - 1) })
-                if (tree.Leaves.Blocks.Contains(near) && held.Add(near)) next.Enqueue(near);
-        Assert.Equal(tree.Leaves.Blocks.Count, held.Count - wood);
+        var wood = tree.Wood.Logs.Concat(tree.Wood.Twigs).ToHashSet();
+        Assert.Equal(wood.Count + tree.Leaves.Blocks.Count, Cell.Reached(wood, tree.Leaves.Blocks.Contains).Count);
     });
 
     [Fact]

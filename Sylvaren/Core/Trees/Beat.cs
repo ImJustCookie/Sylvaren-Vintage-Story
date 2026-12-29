@@ -20,7 +20,7 @@ public static class Beat
     }
 
     // quick to rise, slow to fall
-    static float Knock(float t, float rise, float fall)
+    internal static float Knock(float t, float rise, float fall)
     {
         float x = t / (t < 0 ? rise : fall);
         return MathF.Exp(-x * x);

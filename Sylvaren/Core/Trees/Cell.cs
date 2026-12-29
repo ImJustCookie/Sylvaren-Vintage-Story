@@ -12,6 +12,20 @@ public static class Cell
 
     public static IEnumerable<(int X, int Y, int Z)> Around((int X, int Y, int Z) cell) => Sides.Select(side => Beside(cell, side));
 
+    public static HashSet<(int X, int Y, int Z)> Reached(IEnumerable<(int X, int Y, int Z)> from, Func<(int X, int Y, int Z), bool> goesOn)
+    {
+        var reached = new HashSet<(int X, int Y, int Z)>(from);
+        var next = new Queue<(int X, int Y, int Z)>(reached);
+        while (next.TryDequeue(out var cell))
+            foreach (var near in Around(cell))
+                if (!reached.Contains(near) && goesOn(near))
+                {
+                    reached.Add(near);
+                    next.Enqueue(near);
+                }
+        return reached;
+    }
+
     // 0 to 1, always the same for the same numbers
     public static float Noise(int seed, int x, int y, int z, int salt)
     {

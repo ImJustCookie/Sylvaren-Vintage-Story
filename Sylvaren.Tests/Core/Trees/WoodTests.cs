@@ -37,13 +37,5 @@ public class WoodTests
 
     static int Top(Wood wood) => wood.Logs.Concat(wood.Twigs).Max(block => block.Y);
 
-    static int Held(IReadOnlySet<(int, int, int)> wood)
-    {
-        var held = new HashSet<(int, int, int)> { (0, 0, 0) };
-        var next = new Queue<(int X, int Y, int Z)>(held);
-        while (next.TryDequeue(out var b))
-            foreach (var near in new[] { (b.X + 1, b.Y, b.Z), (b.X - 1, b.Y, b.Z), (b.X, b.Y + 1, b.Z), (b.X, b.Y - 1, b.Z), (b.X, b.Y, b.Z + 1), (b.X, b.Y, b.Z - 1) })
-                if (wood.Contains(near) && held.Add(near)) next.Enqueue(near);
-        return held.Count;
-    }
+    static int Held(IReadOnlySet<(int X, int Y, int Z)> wood) => Cell.Reached([(0, 0, 0)], wood.Contains).Count;
 }

@@ -17,8 +17,6 @@ public static class Layout
 
     static readonly (double Angle, double Radius)[] places = Placed();
 
-    public static double PlaceRadius => LetterRadius(MaxSize);
-
     public static double LetterRadius(int size) => RuneRadius * (1 + 0.2 * (size - 1));
 
     public static (double X, double Z) PlaceCentre(int place) =>
@@ -31,8 +29,6 @@ public static class Layout
 
     public static (double X, double Y) Rosette((double X, double Y) centre, double radius, double rotation, int dot) =>
         dot == Figure.Middle ? centre : Geometry.OnCircle(centre, radius, rotation - Math.PI / 2 + dot * Math.PI / 3);
-
-    public static bool InGrid(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
 
     public static int? PlaceAt(double x, double z)
     {

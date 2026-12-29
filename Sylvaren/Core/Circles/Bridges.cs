@@ -80,7 +80,7 @@ public static class Bridges
     static double Side((double X, double Z) a, (double X, double Z) b, (double X, double Z) c) =>
         (b.X - a.X) * (c.Z - a.Z) - (b.Z - a.Z) * (c.X - a.X);
 
-    static bool Joined(List<int> written, IReadOnlyCollection<(int A, int B)> lines)
+    internal static bool Joined(List<int> written, IReadOnlyCollection<(int A, int B)> lines)
     {
         if (written.Count == 0) return true;
         var reached = new HashSet<int> { written[0] };

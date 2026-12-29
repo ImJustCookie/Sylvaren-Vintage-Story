@@ -45,17 +45,8 @@ public sealed class Room
     public bool IsTight { get; }
 
     // from what stands already, so nothing grows on behind a wall
-    void Spread(IReadOnlySet<(int X, int Y, int Z)> blocks, Func<(int X, int Y, int Z), bool> hasRoom)
-    {
-        var next = new Queue<(int X, int Y, int Z)>(standing);
-        while (next.TryDequeue(out var block))
-            foreach (var near in Cell.Around(block))
-                if (blocks.Contains(near) && !standing.Contains(near) && hasRoom(near))
-                {
-                    standing.Add(near);
-                    next.Enqueue(near);
-                }
-    }
+    void Spread(IReadOnlySet<(int X, int Y, int Z)> blocks, Func<(int X, int Y, int Z), bool> hasRoom) =>
+        standing.UnionWith(Cell.Reached(standing, block => blocks.Contains(block) && hasRoom(block)));
 
     // the nearest wood each hanging block is held by
     internal static Dictionary<(int X, int Y, int Z), (int X, int Y, int Z)> Bearers(IEnumerable<(int X, int Y, int Z)> wood, Func<(int X, int Y, int Z), bool> hangs)

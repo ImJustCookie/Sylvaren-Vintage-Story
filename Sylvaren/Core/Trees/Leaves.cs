@@ -96,15 +96,7 @@ public sealed class Leaves
         }
     }
 
-    void DropLoose()
-    {
-        var held = new HashSet<(int X, int Y, int Z)>();
-        var next = new Queue<(int X, int Y, int Z)>(wood.Logs.Concat(wood.Twigs));
-        while (next.TryDequeue(out var block))
-            foreach (var near in Cell.Around(block))
-                if (blocks.Contains(near) && held.Add(near)) next.Enqueue(near);
-        blocks.IntersectWith(held);
-    }
+    void DropLoose() => blocks.IntersectWith(Cell.Reached(wood.Logs.Concat(wood.Twigs), blocks.Contains));
 
     bool Taken((int X, int Y, int Z) block) => blocks.Contains(block) || wood.Logs.Contains(block) || wood.Twigs.Contains(block);
 

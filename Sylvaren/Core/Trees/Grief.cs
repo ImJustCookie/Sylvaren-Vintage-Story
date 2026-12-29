@@ -16,10 +16,7 @@ public static class Grief
     {
         float dark = 0;
         for (int beat = 0; beat < Beats; beat++)
-        {
-            float t = seconds - beat * Every - 3 * Rise, x = t / (t < 0 ? Rise : Fall);
-            dark = Math.Max(dark, MathF.Exp(-x * x) * (1 - 0.2f * beat));
-        }
+            dark = Math.Max(dark, Beat.Knock(seconds - beat * Every - 3 * Rise, Rise, Fall) * (1 - 0.2f * beat));
         return dark;
     }
 

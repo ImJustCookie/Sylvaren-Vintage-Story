@@ -174,17 +174,7 @@ public static class Puzzle
             if (st.Loose.Count > 0) return false;
             var placed = Placed(st).ToList();
             if (placed.Any(p => st.Used[p] != st.Exits[p])) return false;
-            var reached = new HashSet<int> { placed[0] };
-            for (bool grew = true; grew;)
-            {
-                grew = false;
-                foreach (var (a, b) in st.Lines)
-                {
-                    if (reached.Contains(a) && reached.Add(b)) grew = true;
-                    if (reached.Contains(b) && reached.Add(a)) grew = true;
-                }
-            }
-            return placed.All(reached.Contains) && SmallestSizes(st.Board, st.Lines) != null;
+            return Bridges.Joined(placed, st.Lines) && SmallestSizes(st.Board, st.Lines) != null;
         }
 
         State? Search(State st)

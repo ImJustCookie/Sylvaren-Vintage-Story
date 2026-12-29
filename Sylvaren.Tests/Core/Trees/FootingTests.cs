@@ -33,12 +33,7 @@ public class FootingTests
     [Fact]
     public void AllOfItHoldsTogether() => Assert.All(all, tree =>
     {
-        var held = new HashSet<(int X, int Y, int Z)> { (0, 0, 0) };
-        var next = new Queue<(int X, int Y, int Z)>(held);
-        while (next.TryDequeue(out var log))
-            foreach (var near in Cell.Around(log))
-                if (tree.Set.Logs.Contains(near) && held.Add(near)) next.Enqueue(near);
-        Assert.Equal(tree.Set.Logs.Count, held.Count);
+        Assert.Equal(tree.Set.Logs.Count, Cell.Reached([(0, 0, 0)], tree.Set.Logs.Contains).Count);
     });
 
     [Fact]

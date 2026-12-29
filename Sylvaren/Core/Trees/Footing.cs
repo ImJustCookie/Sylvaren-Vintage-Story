@@ -74,11 +74,6 @@ public static class Footing
     static HashSet<(int X, int Y, int Z)> Held(HashSet<(int X, int Y, int Z)> logs)
     {
         var start = logs.Contains((0, 0, 0)) ? (0, 0, 0) : logs.MinBy(log => log.X * log.X + log.Y * log.Y + log.Z * log.Z);
-        var held = new HashSet<(int X, int Y, int Z)> { start };
-        var next = new Queue<(int X, int Y, int Z)>(held);
-        while (next.TryDequeue(out var log))
-            foreach (var near in Cell.Around(log))
-                if (logs.Contains(near) && held.Add(near)) next.Enqueue(near);
-        return held;
+        return Cell.Reached([start], logs.Contains);
     }
 }

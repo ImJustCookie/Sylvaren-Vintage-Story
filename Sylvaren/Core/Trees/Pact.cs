@@ -15,7 +15,7 @@ public static class Pact
     public static float Pulse(float seconds)
     {
         float most = 0;
-        for (int beat = 0; beat < Beats; beat++) most = Math.Max(most, Knock(seconds - BeatAt(beat), Rise, Fall) * (0.6f + 0.2f * beat));
+        for (int beat = 0; beat < Beats; beat++) most = Math.Max(most, Beat.Knock(seconds - BeatAt(beat), Rise, Fall) * (0.6f + 0.2f * beat));
         return most;
     }
 
@@ -29,13 +29,7 @@ public static class Pact
         return Math.Max(come * (0.15f + 0.3f * name + 0.15f * Pulse(seconds)), Ease((seconds - Last + Snap) / Snap)) * (1 - Ease((seconds - Leaves) / (Seconds - Leaves)));
     }
 
-    public static float Blow(float seconds) => Knock(seconds - Last, Rise, Fall);
+    public static float Blow(float seconds) => Beat.Knock(seconds - Last, Rise, Fall);
 
     static float Ease(float t) => (t = Math.Clamp(t, 0, 1)) * t * (3 - 2 * t);
-
-    static float Knock(float t, float rise, float fall)
-    {
-        float x = t / (t < 0 ? rise : fall);
-        return MathF.Exp(-x * x);
-    }
 }

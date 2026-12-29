@@ -53,12 +53,7 @@ public class RoomTests
     public void WhatStandsHoldsToTheFoot() => Assert.All(trees, tree =>
     {
         var blocks = Blocks(In(tree, Hut(9, 0))).ToHashSet();
-        var held = new HashSet<(int X, int Y, int Z)> { (0, 0, 0) };
-        var next = new Queue<(int X, int Y, int Z)>(held);
-        while (next.TryDequeue(out var block))
-            foreach (var near in Cell.Around(block))
-                if (blocks.Contains(near) && held.Add(near)) next.Enqueue(near);
-        Assert.Equal(blocks.Count, held.Count);
+        Assert.Equal(blocks.Count, Cell.Reached([(0, 0, 0)], blocks.Contains).Count);
     });
 
     [Fact]

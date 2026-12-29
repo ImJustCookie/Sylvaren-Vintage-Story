@@ -4,6 +4,8 @@ using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
+using Vintagestory.GameContent;
 
 namespace Sylvaren.Tree;
 
@@ -44,16 +46,32 @@ sealed class Withering
     {
         var blocks = world.BlockAccessor;
         var at = foot.AddCopy(x, Footing.Highest, z);
-        for (int down = Footing.Highest + Footing.Deepest; down > 0 && Land.SiteOf(blocks.GetBlock(at)) == Site.Free; down--) at.Down();
-        var ground = blocks.GetBlock(at);
-        if (ground.FirstCodePart() != "soil" || IsRaised(at) || ClaimsAt(at).Except(claims).Any()) return;
-        string soil = ground.Variant["fertility"], poorer = Barren.SoilAt(tree.Seed, x, z, reach, soil);
-        bool dies = Barren.Kills(tree.Seed, x, z, reach);
-        string grass = dies ? "none" : ground.Variant["grasscoverage"];
-        if (world.GetBlock(ground.CodeWithVariants(["fertility", "grasscoverage"], [poorer, grass])) is { } bare && bare.Id != ground.Id) bulk.SetBlock(bare.Id, at);
+        for (int down = Footing.Highest + Footing.Deepest; down > 0 && IsUnder(blocks, at); down--) at.Down();
+        if (Barren.GrassAt(tree.Seed, x, z, reach) is not { } grass || GrassOn(blocks.GetBlock(at)) is not { } now || IsRaised(at) || ClaimsAt(at).Except(claims).Any()) return;
+        if (grass < now && world.GetBlock(new AssetLocation($"forestfloor-{grass}")) is { } dead) bulk.SetBlock(dead.Id, at);
         var above = at.UpCopy();
-        if (dies && IsWild(blocks.GetBlock(above))) bulk.SetBlock(0, above);
+        var plant = blocks.GetBlock(above);
+        if (!IsWild(plant)) return;
+        if (Barren.Kills(tree.Seed, x, z, grass)) bulk.SetBlock(0, above);
+        else if (plant.FirstCodePart() == "tallgrass" && grass < Barren.MostGrass && world.GetBlock(plant.CodeWithVariant("tallgrass", "veryshort")) is { } low) bulk.SetBlock(low.Id, above);
     }
+
+    // the land dies under the tree's own wood and under chalk too
+    static bool IsUnder(IBlockAccessor blocks, BlockPos at)
+    {
+        var block = blocks.GetBlock(at);
+        // a circle is three blocks wide
+        if (block is BlockMultiblock part) block = blocks.GetBlock(at.AddCopy(part.OffsetInv));
+        return Land.SiteOf(block) == Site.Free || block.FirstCodePart() is "aethornwood" or "aethornheart" or "aethornheartpart" or "chalk" or "circle";
+    }
+
+    // null for what does not die
+    static int? GrassOn(Block ground) => ground.FirstCodePart() switch
+    {
+        "soil" when Barren.IsWild(ground.Variant["fertility"]) => Barren.MostGrass + 1,
+        "forestfloor" => ground.Variant["grass"].ToInt(),
+        _ => null,
+    };
 
     // a dirt hut is above the land as it was made
     bool IsRaised(BlockPos at)

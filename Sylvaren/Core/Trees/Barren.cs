@@ -2,25 +2,28 @@ using System;
 
 namespace Sylvaren.Core.Trees;
 
-// the ground a dead tree leaves: bare at the trunk, as before further out, in patches
+// the ground a dead tree leaves: dead leaves at the trunk, grass again little by little
 public static class Barren
 {
-    const float Nearest = 0.65f, Uneven = 0.7f, Patchy = 0.35f, Fingers = 3.2f, PoorestTo = 0.5f, PoorTo = 0.95f;
-    const float PlantsAtTrunk = 1.1f, PlantsAtEdge = 0.2f;
+    public const int MostGrass = 7;
 
-    // the wild soils, poorest first: what is richer was brought by a player
-    static readonly string[] soils = ["verylow", "low", "medium"];
+    const float Nearest = 0.65f, Uneven = 0.7f, Patchy = 0.35f, Fingers = 3.2f;
+    const float BareTo = 0.3f, Mixed = 0.14f;
 
-    public static string SoilAt(int seed, int x, int z, int reach, string soil)
+    // what is richer was brought by a player
+    public static bool IsWild(string soil) => soil is "verylow" or "low" or "medium";
+
+    // how much is left, null where the land lives
+    public static int? GrassAt(int seed, int x, int z, int reach)
     {
         float far = Far(seed, x, z, reach);
-        int most = far < PoorestTo ? 0 : far < PoorTo ? 1 : 2;
-        int now = Array.IndexOf(soils, soil);
-        return now > most ? soils[most] : soil;
+        if (far >= 1) return null;
+        far += Mixed * (Cell.Noise(seed, x, 1, z, 12) - 0.5f);
+        return Math.Clamp((int)((far - BareTo) / (1 - BareTo) * (MostGrass + 1)), 0, MostGrass);
     }
 
-    public static bool Kills(int seed, int x, int z, int reach) =>
-        Far(seed, x, z, reach) is < 1 and var far && Cell.Noise(seed, x, 0, z, 12) < PlantsAtTrunk + (PlantsAtEdge - PlantsAtTrunk) * far;
+    // none in the dead leaves, most of them where the grass is back
+    public static bool Kills(int seed, int x, int z, int grass) => Cell.Noise(seed, x, 0, z, 12) < 1.4f - 1.2f * grass / MostGrass;
 
     // 0 at the trunk, 1 at the edge: it runs out in fingers
     static float Far(int seed, int x, int z, int reach)

@@ -6,40 +6,35 @@ public class BarrenTests
 {
     static readonly int reach = DeathWave.Reach(40);
 
-    static readonly (int X, int Z)[] land = [.. from x in Enumerable.Range(-36, 73) from z in Enumerable.Range(-36, 73) select (x, z)];
+    static readonly (int Far, int? Grass, bool Dies)[] land = [.. from x in Enumerable.Range(-36, 73)
+                                                                  from z in Enumerable.Range(-36, 73)
+                                                                  let grass = Barren.GrassAt(3, x, z, reach)
+                                                                  select ((int)Math.Sqrt(x * x + z * z), grass, grass is { } left && Barren.Kills(3, x, z, left))];
 
     [Fact]
-    public void TheTrunkStandsOnThePoorestGround()
+    public void TheTrunkStandsInDeadLeaves() => Assert.All(land.Where(at => at.Far < 4), at => Assert.Equal((0, true), (at.Grass, at.Dies)));
+
+    [Fact]
+    public void NothingChangesFurtherOut() => Assert.All(land.Where(at => at.Far >= reach), at => Assert.Null(at.Grass));
+
+    [Fact]
+    public void GrassComesBackLittleByLittle()
     {
-        Assert.Equal("verylow", Barren.SoilAt(3, 1, 0, reach, "medium"));
-        Assert.True(Barren.Kills(3, 1, 0, reach));
+        var rings = land.Where(at => at.Far < reach).GroupBy(at => at.Far / 4).OrderBy(ring => ring.Key).Select(ring => ring.Average(at => at.Grass ?? Barren.MostGrass + 1)).ToList();
+        Assert.All(rings.Zip(rings.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 0, 2.5));
+        Assert.Equal(Barren.MostGrass + 1, land.Where(at => at.Grass != null).Select(at => at.Grass).Distinct().Count());
     }
 
-    [Fact]
-    public void NothingChangesFurtherOut() => Assert.All(land.Where(at => at.X * at.X + at.Z * at.Z >= reach * reach), at =>
-    {
-        Assert.Equal("medium", Barren.SoilAt(3, at.X, at.Z, reach, "medium"));
-        Assert.False(Barren.Kills(3, at.X, at.Z, reach));
-    });
-
     [Theory]
-    [InlineData("high")]
-    [InlineData("compost")]
-    [InlineData("verylow")]
-    public void WhatAPlayerBroughtStays(string soil) => Assert.All(land, at => Assert.Equal(soil, Barren.SoilAt(3, at.X, at.Z, reach, soil)));
-
-    // it starts again after a stop
-    [Fact]
-    public void TwiceIsNoWorse() => Assert.All(land, at =>
-    {
-        string once = Barren.SoilAt(3, at.X, at.Z, reach, "medium");
-        Assert.Equal(once, Barren.SoilAt(3, at.X, at.Z, reach, once));
-    });
+    [InlineData("high", false)]
+    [InlineData("compost", false)]
+    [InlineData("medium", true)]
+    public void WhatAPlayerBroughtStays(string soil, bool dies) => Assert.Equal(dies, Barren.IsWild(soil));
 
     [Fact]
     public void SomePlantsLive()
     {
-        var near = land.Where(at => at.X * at.X + at.Z * at.Z < reach * reach).ToList();
-        Assert.InRange(near.Count(at => Barren.Kills(3, at.X, at.Z, reach)) / (double)near.Count, 0.25, 0.75);
+        var near = land.Where(at => at.Far < reach).ToList();
+        Assert.InRange(near.Count(at => at.Dies) / (double)near.Count, 0.25, 0.75);
     }
 }

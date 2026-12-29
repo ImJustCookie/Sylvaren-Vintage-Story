@@ -14,7 +14,7 @@ public class BlockEntityChalk : BlockEntity
 
     public BlockEntityChalk() => Light = new(this);
 
-    public ChalkLight Light { get; }
+    public BlockLight Light { get; }
 
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
@@ -27,7 +27,7 @@ public class BlockEntityChalk : BlockEntity
         RegisterDelayedCallback(_ => Relight(), 0);
     }
 
-    public void Relight() => Light.Set(ChalkGlow.Of(faces.OfType<Scribble>().SelectMany(face => face.Marks().Select(mark => face.InkAt(mark.U, mark.V)))));
+    public void Relight() => Light.Set(ChalkLight.HsvOf(Api.World, ChalkGlow.Of(faces.OfType<Scribble>().SelectMany(face => face.Marks().Select(mark => face.InkAt(mark.U, mark.V))))));
 
     public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach, ChalkInk ink = default)
     {

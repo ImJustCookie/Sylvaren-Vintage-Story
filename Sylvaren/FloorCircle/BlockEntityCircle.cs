@@ -27,9 +27,9 @@ public class BlockEntityCircle : BlockEntity
 
     public Offerings Offerings { get; }
 
-    public ChalkLight Light { get; }
+    public BlockLight Light { get; }
 
-    public void Relight() => Light.Set((Circle.BorderInk, ChalkGlow.LevelOfCircle));
+    public void Relight() => Light.Set(ChalkLight.HsvOf(Api.World, (Circle.BorderInk, ChalkGlow.LevelOfCircle)));
 
     public int? PlaceAt(BlockSelection selection)
     {

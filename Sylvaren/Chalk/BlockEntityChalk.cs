@@ -9,6 +9,8 @@ namespace Sylvaren.Chalk;
 public class BlockEntityChalk : BlockEntity
 {
     readonly Scribble?[] faces = new Scribble?[6];
+    int changes;
+    Drawing? drawing;
     byte[]? shown;
 
     public byte[]? Light => shown;
@@ -16,7 +18,6 @@ public class BlockEntityChalk : BlockEntity
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
     public Scribble? On(BlockFacing face) => faces[face.Index];
-
 
     public override void Initialize(ICoreAPI api)
     {
@@ -38,6 +39,7 @@ public class BlockEntityChalk : BlockEntity
         var scribble = faces[face.Index] ??= new Scribble();
         int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV, ink);
         if (scribble.IsEmpty) faces[face.Index] = null;
+        changes++;
         if (IsEmpty && Api.Side == EnumAppSide.Server) Api.World.BlockAccessor.SetBlock(0, Pos);
         return changed;
     }
@@ -76,6 +78,7 @@ public class BlockEntityChalk : BlockEntity
             faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
         if (Api is not ICoreClientAPI capi) return;
         DrawChalk.Replay(this);
+        changes++;
         // the one drawing already sees it
         bool same = faces.Zip(was).All(f => f.First == null ? f.Second == null : f.Second != null && f.First.SameAs(f.Second));
         if (same) return;
@@ -85,9 +88,19 @@ public class BlockEntityChalk : BlockEntity
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
-        tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
-        ChalkShape.Grain(mesh, Pos);
-        mesher.AddMeshData(mesh);
+        // read first: a mark made meanwhile gets its own drawing
+        int change = changes;
+        if (drawing?.Change != change) drawing = new(Draw(tesselator), change);
+        mesher.AddMeshData(drawing.Mesh);
         return true;
     }
+
+    MeshData Draw(ITesselatorAPI tesselator)
+    {
+        tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
+        ChalkShape.Grain(mesh, Pos);
+        return mesh;
+    }
+
+    sealed record Drawing(MeshData Mesh, int Change);
 }

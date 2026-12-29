@@ -7,7 +7,6 @@ namespace Sylvaren.Tree;
 sealed class HeartGrowth(BlockEntityHeart heart)
 {
     const int BuildEvery = 50, StepsAtOnce = 100, WaitForSomeone = 2000;
-    const int DaysToHealWhole = 50, LeastHealedInADay = 40;
 
     double monthsOld, lastCountedDay;
     bool isLookingForRoom;
@@ -60,7 +59,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
             var garden = heart.CountGarden();
             heart.ReadRunes();
             Magic = Reserve.MagicAfter(Magic, days, heart.LitShare, heart.Height);
-            int healable = Math.Max(LeastHealedInADay, shape.BlocksOnceWhole / DaysToHealWhole) * (int)Math.Clamp(days, 1, DaysToHealWhole);
+            int healable = Reserve.HealableIn(days, shape.BlocksOnceWhole);
             bool isWounded = shape.Rest.Count > healable;
             if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth, garden);
             if (!isLookingForRoom) Heal(shape, healable);
@@ -70,9 +69,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     void Heal(Shape shape, int most)
     {
-        double cost = Reserve.CostPerBlock(heart.Height, shape.BlocksOnceWhole);
-        int healed = Math.Min(Math.Min(most, shape.Rest.Count), (int)(Magic / cost));
-        Magic -= healed * cost;
+        (int healed, Magic) = Reserve.Heal(Magic, Math.Min(most, shape.Rest.Count), heart.Height, shape.BlocksOnceWhole);
         if (healed > 0) Build(shape.Rest.Take(healed));
     }
 

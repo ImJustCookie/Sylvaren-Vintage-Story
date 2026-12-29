@@ -53,6 +53,27 @@ public class ReserveTests
     public void AFullReserveGrowsBackAQuarter() => Assert.Equal(1000, Reserve.Most(40) / Reserve.CostPerBlock(40, 4000), 6);
 
     [Fact]
+    public void HealingStopsWhenTheMagicRunsOut()
+    {
+        double three = 3.5 * Reserve.CostPerBlock(40, 4000);
+        var (healed, left) = Reserve.Heal(three, 10, 40, 4000);
+        Assert.Equal(3, healed);
+        Assert.Equal(0.5 * Reserve.CostPerBlock(40, 4000), left, 9);
+        Assert.Equal((0, 0), Reserve.Heal(0, 10, 40, 4000));
+    }
+
+    [Fact]
+    public void AWoundIsPaidOnlyForWhatItNeeds() =>
+        Assert.Equal((2, 100 - 2 * Reserve.CostPerBlock(40, 4000)), Reserve.Heal(100, 2, 40, 4000));
+
+    [Theory]
+    [InlineData(0.2, 100, 40)]
+    [InlineData(1, 5000, 100)]
+    [InlineData(3.7, 5000, 300)]
+    [InlineData(400, 5000, 5000)]
+    public void HealingTakesItsDays(double days, int size, int healable) => Assert.Equal(healable, Reserve.HealableIn(days, size));
+
+    [Fact]
     public void EveryFamilyHasARuneOfTheWorld()
     {
         Assert.Equal(all.Order(), Rune.All.Select(rune => Reserve.FamilyOf(rune.Code)).OfType<Family>().Order());

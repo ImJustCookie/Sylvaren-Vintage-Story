@@ -229,11 +229,11 @@ public class CircleTests
         circle.InkStrokes(3, 0b101, blue);
         circle.InkMarks(3, 0b10, red);
         Assert.Equal(blue, circle.StrokeInk(3, 0));
-        Assert.Equal(ChalkInk.Old, circle.StrokeInk(3, 1));
+        Assert.Equal(ChalkInk.MagicWhite, circle.StrokeInk(3, 1));
         Assert.Equal(blue, circle.StrokeInk(3, 2));
         Assert.Equal(red, circle.MarkInk(3, 1));
-        Assert.Equal(ChalkInk.Old, circle.MarkInk(3, 0));
-        Assert.Equal(ChalkInk.Old, circle.StrokeInk(4, 0));
+        Assert.Equal(ChalkInk.MagicWhite, circle.MarkInk(3, 0));
+        Assert.Equal(ChalkInk.MagicWhite, circle.StrokeInk(4, 0));
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public class CircleTests
     {
         var circle = new Circle();
         circle.Write(3, default(Figure).WithMark(4, Mark.Ring), 2, 0, blue);
-        Assert.Equal(blue, circle.RuneInk(3));
+        Assert.Equal(blue, circle.MainInkOfRune(3));
     }
 
     [Fact]
@@ -335,7 +335,7 @@ public class CircleTests
         var circle = new Circle();
         circle.Write(3, line.WithMark(4, Mark.Dot), 2, 0, blue);
         circle.SetSize(3, 2);
-        Assert.True(circle.Move(3, 7));
+        Assert.True(circle.MoveOrSwap(3, 7));
         Assert.True(circle.FigureAt(3).IsEmpty);
         Assert.Equal(1, circle.SizeAt(3));
         Assert.Equal(line.WithMark(4, Mark.Dot), circle.WrittenAt(7));
@@ -351,7 +351,7 @@ public class CircleTests
         var circle = new Circle();
         circle.Write(3, line, 0, 0, blue);
         circle.Write(7, line.With(1, 2), 1, 0, red);
-        Assert.True(circle.Move(3, 7));
+        Assert.True(circle.MoveOrSwap(3, 7));
         Assert.Equal(line, circle.WrittenAt(7));
         Assert.Equal(line.With(1, 2), circle.WrittenAt(3));
         Assert.Equal(red, circle.StrokeInk(3, 1, 2));
@@ -363,7 +363,7 @@ public class CircleTests
         var circle = Written();
         circle.AddLine(1, 2);
         circle.AddLine(1, 7);
-        Assert.True(circle.Move(3, 7));
+        Assert.True(circle.MoveOrSwap(3, 7));
         Assert.Equal([(1, 2)], circle.Lines);
     }
 
@@ -380,7 +380,7 @@ public class CircleTests
         circle.Choose("kindledspirit", [new Anchor(6, 0, 0)]);
         circle.SetFigure(3, line);
         circle.SetFigure(6, line);
-        Assert.False(circle.Move(from, to));
+        Assert.False(circle.MoveOrSwap(from, to));
         Assert.Equal(line, circle.FigureAt(3));
     }
 
@@ -388,11 +388,11 @@ public class CircleTests
     public void AMeditationCircleStaysOneWhenSaved()
     {
         var circle = new Circle();
-        circle.Choose(Circle.Meditation, []);
-        circle.Tilt = 37;
+        circle.Choose(Circle.MeditationSigil, []);
+        circle.SigilTilt = 37;
         var loaded = Circle.FromBytes(circle.ToBytes());
         Assert.True(loaded.IsMeditation);
-        Assert.Equal(37, loaded.Tilt);
+        Assert.Equal(37, loaded.SigilTilt);
         Assert.False(new Circle().IsMeditation);
     }
 
@@ -401,7 +401,7 @@ public class CircleTests
     {
         var bytes = new Circle().ToBytes();
         bytes[^1] = 45;
-        Assert.Equal(0, Circle.FromBytes(bytes).Tilt);
+        Assert.Equal(0, Circle.FromBytes(bytes).SigilTilt);
     }
 
     [Fact]
@@ -411,7 +411,7 @@ public class CircleTests
         circle.Write(3, line.WithMark(1, Mark.Dot), 2, 0, blue);
         Assert.Equal(blue, circle.LaidStrokeInk(3, 2, 3));
         Assert.Equal(blue, circle.LaidMarkInk(3, 3));
-        Assert.Equal(ChalkInk.Old, circle.LaidMarkInk(3, 1));
+        Assert.Equal(ChalkInk.MagicWhite, circle.LaidMarkInk(3, 1));
     }
 
     [Fact]
@@ -420,6 +420,6 @@ public class CircleTests
         var circle = new Circle();
         circle.Write(3, line.With(1, 2).With(2, 3), 0, 0, blue);
         circle.Write(3, line.With(1, 2).With(2, 3), 0, Bit(0, 1), red);
-        Assert.Equal(blue, circle.RuneInk(3));
+        Assert.Equal(blue, circle.MainInkOfRune(3));
     }
 }

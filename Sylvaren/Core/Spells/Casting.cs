@@ -30,7 +30,7 @@ public sealed record Casting(Spell? Spell, IReadOnlyList<string>? Variant, Hint?
         if (faults.Contains(BridgeFault.OpenMark)) return Fails(Hint.OpenMark);
         if (faults.Contains(BridgeFault.Apart)) return Fails(Hint.Apart);
         var burnt = new List<int>();
-        foreach (var (slot, item) in spell.Offerings)
+        foreach (var (slot, item) in spell.OfferingBySlot)
         {
             int place = runes.First(r => r.Value!.Code == variant[slot]).Key;
             if (offered.GetValueOrDefault(place) != item) return Fails(Hint.NoOffering);

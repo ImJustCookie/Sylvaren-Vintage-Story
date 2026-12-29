@@ -66,7 +66,7 @@ public class RuneRenderer : ModSystem, IRenderer
     // from the middle of the face, 1 is as far as a dot
     public static (double X, double Y) OnFace(BlockSelection looked)
     {
-        const double dot = RuneCut.Radius / RuneCut.Pixels;
+        const double dot = RuneCut.PixelsToDot / RuneCut.Pixels;
         var (side, hit) = (looked.Face.Normali, looked.HitPosition);
         return (((hit.X - 0.5) * side.Z - (hit.Z - 0.5) * side.X) / dot, (hit.Y - 0.5) / dot);
     }
@@ -174,7 +174,7 @@ public class RuneRenderer : ModSystem, IRenderer
     {
         if (pictures.TryGetValue(figure, out var known)) return known;
         if (pictures.Count >= MostPictures) Forget();
-        var pixels = RuneCut.Of(figure).Select(isCut => (isCut ? 255 : 0) | 255 << 24).ToArray();
+        var pixels = RuneCut.RowsFromBottom(figure).Select(isCut => (isCut ? 255 : 0) | 255 << 24).ToArray();
         var picture = new LoadedTexture(capi) { Width = RuneCut.Pixels, Height = RuneCut.Pixels };
         capi.Render.LoadOrUpdateTextureFromRgba(pixels, false, 0, ref picture);
         return pictures[figure] = picture;

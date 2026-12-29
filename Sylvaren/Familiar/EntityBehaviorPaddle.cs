@@ -53,7 +53,7 @@ public class EntityBehaviorPaddle(Entity entity) : EntityBehavior(entity)
     void Follow(EntityControls c, Entity owner, float dt)
     {
         var to = owner.Pos.XYZ.Add(owner.LocalEyePos).Sub(entity.Pos.XYZ);
-        var (x, y, z) = Swim.Toward(to.X, to.Y, to.Z, near, follow);
+        var (x, y, z) = Swim.StepToward(to.X, to.Y, to.Z, near, follow);
         c.WalkVector.Set(x, 0, z);
         c.FlyVector.Set(x, y, z);
         var m = entity.Pos.Motion;

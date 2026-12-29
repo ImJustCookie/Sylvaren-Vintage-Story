@@ -88,11 +88,11 @@ public sealed class CirclePainter
     void Sigil()
     {
         (double, double) centre = (size / 2, size / 2);
-        var rng = new Random(Hand.Seed(circle.Tilt, 5));
+        var rng = new Random(Hand.Seed(circle.SigilTilt, 5));
         ctx.LineWidth = Width(4);
         for (int side = 0; side < 8; side++)
         {
-            double from = circle.Tilt + side % 2 * 45 + side / 2 * 90;
+            double from = circle.SigilTilt + side % 2 * 45 + side / 2 * 90;
             var (ax, ay) = Geometry.OnCircle(centre, size * SigilReach, from * Math.PI / 180);
             var (bx, by) = Geometry.OnCircle(centre, size * SigilReach, (from + 90) * Math.PI / 180);
             Ink.Use(ctx, Ink.Stroke(side + 1, circle.BorderInk), 0.9);
@@ -139,7 +139,7 @@ public sealed class CirclePainter
         var (x, y) = At(place);
         double r = RadiusOf(place), rotation = Layout.Rotation(place == view.MovingFrom ? landing ?? place : place);
         var figure = circle.FigureAt(place);
-        var inks = new RuneInks((a, b) => circle.LaidStrokeInk(place, a, b), dot => circle.LaidMarkInk(place, dot), circle.RuneInk(place));
+        var inks = new RuneInks((a, b) => circle.LaidStrokeInk(place, a, b), dot => circle.LaidMarkInk(place, dot), circle.MainInkOfRune(place));
         int seed = RunePainter.PlaceSeed(place);
         void Written() => RunePainter.DrawRune(ctx, x, y, r, rotation, figure, Math.Max(Layout.RuneRadius * scale * 0.09 * Ink.Weight, pixel), seed, LetterCircle.Bold, inks);
         if (circle.IsAnchored(place)) RunePainter.DrawInDisc(ctx, x, y, r, rotation, figure, Ink.Stroke(Hand.Seed(seed, 17), inks.Ring), Written);

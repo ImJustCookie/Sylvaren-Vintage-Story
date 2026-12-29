@@ -132,9 +132,9 @@ public class HeartRenderer : ModSystem, IRenderer
 
     static void Learn(Lamp lamp, Figure name)
     {
-        var (x, y) = TrueName.CentreOf(name);
+        var (x, y) = TrueName.CentreOfWhatIsDrawn(name);
         (lamp.Name, lamp.Held, lamp.Middle) = (name, 0, new((float)x, (float)y));
-        var strokes = TrueName.Written(name);
+        var strokes = TrueName.StrokesInWritingOrder(name);
         for (int n = 0; n < strokes.Count; n++)
         {
             int at = Figure.StrokeIndex(strokes[n].From, strokes[n].To)!.Value;

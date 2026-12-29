@@ -44,7 +44,7 @@ public class TrueNameTests
         for (int player = 0; player < 200; player++)
         {
             var name = TrueName.Draw(5, "player" + player, script, []);
-            var written = TrueName.Written(name);
+            var written = TrueName.StrokesInWritingOrder(name);
             var again = written.Aggregate(default(Figure), (figure, stroke) => figure.With(stroke.From, stroke.To));
             Assert.Equal(name.Strokes, again.Strokes);
             for (int n = 1; n < written.Count; n++)
@@ -55,9 +55,9 @@ public class TrueNameTests
     [Fact]
     public void ANameOnOneSideIsCentred()
     {
-        var (x, y) = TrueName.CentreOf(default(Figure).With(0, Figure.Middle).With(1, Figure.Middle).WithMark(0, Mark.Dot));
+        var (x, y) = TrueName.CentreOfWhatIsDrawn(default(Figure).With(0, Figure.Middle).With(1, Figure.Middle).WithMark(0, Mark.Dot));
         Assert.Equal(Math.Sin(Math.PI / 3) / 2 - 0.05, x, 3);
         Assert.Equal(0.55, y, 3);
-        Assert.Equal((0, 0), TrueName.CentreOf(default));
+        Assert.Equal((0, 0), TrueName.CentreOfWhatIsDrawn(default));
     }
 }

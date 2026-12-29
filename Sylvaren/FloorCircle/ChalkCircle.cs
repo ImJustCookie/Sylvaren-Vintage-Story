@@ -59,11 +59,11 @@ public static class ChalkCircle
         }
         RubOut(world, y, joined);
         if (!circle.TryPlaceBlock(world, player, slot.Itemstack, at, ref failure) || world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(at.Position) is not { } placed) return;
-        placed.Circle.BorderInk = ChalkInk.MostUsed(ring.Select(m => floor[m]), ink);
+        placed.Circle.BorderInk = ChalkInk.MostUsedOr(ring.Select(m => floor[m]), ink);
         if (tilt is int turned)
         {
-            placed.Circle.Choose(Circle.Meditation, [], 0, player.PlayerUID);
-            placed.Circle.Tilt = turned;
+            placed.Circle.Choose(Circle.MeditationSigil, [], 0, player.PlayerUID);
+            placed.Circle.SigilTilt = turned;
         }
         placed.MarkDirty(true);
         placed.Relight();

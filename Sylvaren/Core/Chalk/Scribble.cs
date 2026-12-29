@@ -30,7 +30,6 @@ public sealed class Scribble
                 if (Has(u, v)) yield return (u, v);
     }
 
-    // drawing over a mark in another ink takes that ink, and counts
     public int Draw(int fromU, int fromV, int toU, int toV, ChalkInk ink = default) => Trace(fromU, fromV, toU, toV, true, 0, ink.ToByte());
 
     public int RubOut(int fromU, int fromV, int toU, int toV, int reach = 0) => Trace(fromU, fromV, toU, toV, false, reach, 0);
@@ -47,7 +46,6 @@ public sealed class Scribble
 
     public byte[] ToBytes()
     {
-        // rows, the inks used, then an ink per mark only when there are several
         var used = Marks().Select(m => inks[m.V * Size + m.U]).Distinct().ToList();
         var head = new byte[Size * 2];
         Buffer.BlockCopy(rows, 0, head, 0, head.Length);

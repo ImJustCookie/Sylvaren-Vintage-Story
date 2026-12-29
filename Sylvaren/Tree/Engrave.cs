@@ -89,7 +89,7 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     {
         if (rubbing is not var (heart, face, left) || blockSel == null || Runes(capi).BarkAt(blockSel) != (heart, face)) return;
         var (x, y) = RuneRenderer.OnFace(blockSel);
-        var now = RuneCut.Rubbed(heart.Runes[face], left, x * RuneCut.Radius, y * RuneCut.Radius);
+        var now = RuneCut.RubbedAt(heart.Runes[face], left, x * RuneCut.PixelsToDot, y * RuneCut.PixelsToDot);
         rubbing = (heart, face, now);
         Runes(capi).Carving = (heart, face, now);
         if (now != left) Chip(capi, blockSel, "game:sounds/player/scrape");

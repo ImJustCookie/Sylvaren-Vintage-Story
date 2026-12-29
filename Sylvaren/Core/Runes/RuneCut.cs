@@ -1,17 +1,14 @@
 namespace Sylvaren.Core.Runes;
 
-// a rune as a chisel leaves it, in pixels
 public static class RuneCut
 {
     public const int Pixels = 32;
 
-    // from the middle to a dot around it
-    public const double Radius = 11;
+    public const double PixelsToDot = 11;
 
-    const double Middle = (Pixels - 1) / 2.0, Wide = 1, Finger = 2;
+    const double Middle = (Pixels - 1) / 2.0, StrokeWidth = 1, FingerWidth = 2;
 
-    // rows from the bottom up
-    public static bool[] Of(Figure figure)
+    public static bool[] RowsFromBottom(Figure figure)
     {
         var cut = new bool[Pixels * Pixels];
         for (int y = 0; y < Pixels; y++)
@@ -20,21 +17,19 @@ public static class RuneCut
     }
 
     // up is up here, a screen would have it down; between whole pixels, or a mark is off its middle
-    public static (double X, double Y) Dot(int dot) =>
-        dot == Figure.Middle ? (0, 0) : (Math.Round(Radius * Math.Sin(dot * Math.PI / 3)), Math.Truncate(Radius * Math.Cos(dot * Math.PI / 3)));
+    public static (double X, double Y) DotUpwards(int dot) =>
+        dot == Figure.Middle ? (0, 0) : (Math.Round(PixelsToDot * Math.Sin(dot * Math.PI / 3)), Math.Truncate(PixelsToDot * Math.Cos(dot * Math.PI / 3)));
 
-    // what is left once rubbed there, before: when the button went down
-    public static Figure Rubbed(Figure before, Figure figure, double x, double y)
+    public static Figure RubbedAt(Figure before, Figure figure, double x, double y)
     {
         for (int dot = 0; dot < Figure.Dots; dot++)
-            if (before.MarkAt(dot) != Mark.None && Distance(x - Dot(dot).X, y - Dot(dot).Y) < Finger + 2) return figure.WithMark(dot, Mark.None);
-        // where several meet, none goes
-        var under = figure.StrokePairs().Where(stroke => IsOn(stroke.A, stroke.B, x, y, Finger)).Take(2).ToList();
+            if (before.MarkAt(dot) != Mark.None && Distance(x - DotUpwards(dot).X, y - DotUpwards(dot).Y) < FingerWidth + 2) return figure.WithMark(dot, Mark.None);
+        var under = figure.StrokePairs().Where(stroke => IsOn(stroke.A, stroke.B, x, y, FingerWidth)).Take(2).ToList();
         return under.Count == 1 ? figure.Without(under[0].A, under[0].B) : figure;
     }
 
     static bool IsOn(int a, int b, double x, double y, double wide) =>
-        a == Figure.Middle || b == Figure.Middle ? IsOnSpoke(Dot(Math.Min(a, b)), x, y, wide) : IsOnArc(a, b, x, y, wide);
+        a == Figure.Middle || b == Figure.Middle ? IsOnSpoke(DotUpwards(Math.Min(a, b)), x, y, wide) : IsOnArc(a, b, x, y, wide);
 
     static bool IsCut(Figure figure, double x, double y)
     {
@@ -42,13 +37,12 @@ public static class RuneCut
         {
             var mark = figure.MarkAt(dot);
             if (mark == Mark.None) continue;
-            double away = Distance(x - Dot(dot).X, y - Dot(dot).Y);
+            double away = Distance(x - DotUpwards(dot).X, y - DotUpwards(dot).Y);
             switch (mark)
             {
                 case Mark.Dot when away < 2.3:
                 case Mark.BigDot when away < 3.7:
                     return true;
-                // nothing runs through a ring
                 case Mark.Ring when away < 4.6:
                     return away > 2.6;
                 case Mark.DoubleRing when away < 4.6:
@@ -56,7 +50,7 @@ public static class RuneCut
             }
         }
         foreach (var (a, b) in figure.StrokePairs())
-            if (IsOn(a, b, x, y, Wide)) return true;
+            if (IsOn(a, b, x, y, StrokeWidth)) return true;
         return false;
     }
 
@@ -70,7 +64,7 @@ public static class RuneCut
     {
         int start = b == (a + 1) % Figure.RingDots ? a : b;
         double turn = (Math.Atan2(x, y) / (Math.PI / 3) - start + 2 * Figure.RingDots) % Figure.RingDots;
-        return (turn <= 1.05 || turn >= Figure.RingDots - 0.05) && Math.Abs(Distance(x, y) - Radius) <= wide;
+        return (turn <= 1.05 || turn >= Figure.RingDots - 0.05) && Math.Abs(Distance(x, y) - PixelsToDot) <= wide;
     }
 
     static double Distance(double x, double y) => Math.Sqrt(x * x + y * y);

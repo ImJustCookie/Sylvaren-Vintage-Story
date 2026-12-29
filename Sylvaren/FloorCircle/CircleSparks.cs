@@ -75,7 +75,7 @@ public sealed class CircleSparks(ICoreClientAPI capi, BlockEntityCircle entity)
     void Shimmer() => capi.World.SpawnParticles(new SimpleParticleProperties(2, 4, ColorUtil.ToRgba(255, 0, 255, 255), entity.Pos.ToVec3d().Add(-1, 0.05, -1), entity.Pos.ToVec3d().Add(2, 0.1, 2),
         new Vec3f(0, 0.05f, 0), new Vec3f(0, 0.25f, 0), 1.5f, -0.02f, 0.15f, 0.3f));
 
-    static (double X, double Z) OnBorder(double angle) => Geometry.OnCircle((Layout.Centre, Layout.Centre), Gap.Radius, angle);
+    static (double X, double Z) OnBorder(double angle) => Geometry.OnCircle((Layout.Centre, Layout.Centre), Gap.RadiusOfBorder, angle);
 
     Vec3d InWorld((double X, double Z) at) => new(entity.Pos.X - 1 + at.X / Layout.VoxelsPerBlock, entity.Pos.Y + 0.05, entity.Pos.Z - 1 + at.Z / Layout.VoxelsPerBlock);
 }

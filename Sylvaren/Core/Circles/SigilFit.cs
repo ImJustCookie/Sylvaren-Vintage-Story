@@ -18,16 +18,15 @@ public static class SigilFit
         var dz = points.Select(m => m.Z + 0.5 - cz).ToArray();
 
         if (!IsSpreadLikeOne(dx, dz)) return none;
-        // the whole rosette first, then each square again on its own marks to catch a skewed pair
-        if (Fit(dx, dz, null, false, 0, 45) is not { } both) return none;
+        if (BestSquare(dx, dz, null, false, 0, 45) is not { } both) return none;
         var onSecond = new bool[dx.Length];
         for (int i = 0; i < dx.Length; i++)
         {
             var (u, v) = Turned(dx[i], dz[i], both.Turn);
             onSecond[i] = Math.Abs((Math.Abs(u) + Math.Abs(v)) / Math.Sqrt(2) - both.Inner) < Math.Abs(Math.Max(Math.Abs(u), Math.Abs(v)) - both.Inner);
         }
-        if (Fit(dx, dz, onSecond, false, both.Turn - Search, 2 * Search + 1) is not { } first
-            || Fit(dx, dz, onSecond, true, both.Turn + 45 - Search, 2 * Search + 1) is not { } second) return none;
+        if (BestSquare(dx, dz, onSecond, false, both.Turn - Search, 2 * Search + 1) is not { } first
+            || BestSquare(dx, dz, onSecond, true, both.Turn + 45 - Search, 2 * Search + 1) is not { } second) return none;
         int skew = ((second.Turn - first.Turn - 45) % 90 + 135) % 90 - 45;
         if (Math.Abs(skew) > MaxSkew || Math.Abs(second.Inner - first.Inner) > SameSize * first.Inner) return none;
 
@@ -37,7 +36,7 @@ public static class SigilFit
         bool spills = false;
         for (int i = 0; i < dx.Length; i++)
         {
-            bool onFirst = Cover(dx[i], dz[i], first, sides, 0), onOther = Cover(dx[i], dz[i], second, sides, 4 * SideBins);
+            bool onFirst = LiesOnSquare(dx[i], dz[i], first, sides, 0), onOther = LiesOnSquare(dx[i], dz[i], second, sides, 4 * SideBins);
             if (!onFirst && !onOther) continue;
             onFigure++;
             spills |= !CircleFit.InThreeByThree(points[i].X - (blockX - 1) * 16, points[i].Z - (blockZ - 1) * 16);
@@ -70,8 +69,7 @@ public static class SigilFit
         return false;
     }
 
-    // the turn and half-width that best fit the rosette (pick null) or one square (the marks pick says)
-    static (int Turn, double Inner)? Fit(double[] dx, double[] dz, bool[]? pick, bool picked, int from, int turns)
+    static (int Turn, double Inner)? BestSquare(double[] dx, double[] dz, bool[]? pick, bool picked, int from, int turns)
     {
         var votes = new double[(int)((LargestInner - SmallestInner) / Step) + 1];
         double best = 0;
@@ -86,8 +84,8 @@ public static class SigilFit
                 if (pick != null && pick[i] != picked) continue;
                 double u = dx[i] * cos + dz[i] * sin, v = dz[i] * cos - dx[i] * sin;
                 double square = Math.Max(Math.Abs(u), Math.Abs(v)), other = pick == null ? (Math.Abs(u) + Math.Abs(v)) / Math.Sqrt(2) : -LargestInner;
-                Add(votes, square, other, true);
-                Add(votes, other, square, false);
+                VoteOnce(votes, square, other, true);
+                VoteOnce(votes, other, square, false);
             }
             for (int b = 0; b < votes.Length; b++)
                 if (votes[b] > best) (best, found) = (votes[b], (turn, SmallestInner + b * Step));
@@ -95,8 +93,7 @@ public static class SigilFit
         return found;
     }
 
-    // a mark near both squares votes once per half-width, for the nearer one
-    static void Add(double[] votes, double side, double other, bool wins)
+    static void VoteOnce(double[] votes, double side, double other, bool wins)
     {
         int at = (int)Math.Round((side - SmallestInner) / Step), spread = (int)(Vote / Step);
         for (int b = Math.Max(at - spread, 0); b <= Math.Min(at + spread, votes.Length - 1); b++)
@@ -114,8 +111,7 @@ public static class SigilFit
         return (dx * cos + dz * sin, dz * cos - dx * sin);
     }
 
-    // whether the mark lies on the square, ticking the bit of side it falls on
-    static bool Cover(double dx, double dz, (int Turn, double Inner) square, bool[] sides, int offset)
+    static bool LiesOnSquare(double dx, double dz, (int Turn, double Inner) square, bool[] sides, int offset)
     {
         var (u, v) = Turned(dx, dz, square.Turn);
         double a = square.Inner;

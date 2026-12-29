@@ -10,7 +10,6 @@ public sealed class WorldScript
 
     public WorldScript(long seed) : this(seed, new Dictionary<string, int>()) { }
 
-    // kept: figures the world already has, the others are drawn around them and around the players' names
     public WorldScript(long seed, IReadOnlyDictionary<string, int> exits, IReadOnlyDictionary<string, Figure>? kept = null, IEnumerable<Figure>? names = null)
     {
         var taken = (names ?? []).SelectMany(Turns).ToHashSet();

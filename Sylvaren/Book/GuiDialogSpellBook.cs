@@ -72,7 +72,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
         {
             int first = selected / BookPainter.Rows * BookPainter.Rows;
             var contents = pages.Skip(first).Take(BookPainter.Rows)
-                .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.Of(first + i), first + i == selected)).ToList();
+                .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.RightPageOf(first + i), first + i == selected)).ToList();
             var runes = SpellRunes();
             BookPainter.Frame(ctx, art, text, false, true, selected < pages.Length - 1);
             BookPainter.Spells(ctx, art, text, contents, new SpellPage(Lang.Get("sylvaren:spell-" + Code), SpellRiddle(), runes, runes.Count > 0, note.Text, caret));

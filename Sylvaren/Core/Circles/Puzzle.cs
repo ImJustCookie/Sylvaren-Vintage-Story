@@ -49,7 +49,7 @@ public static class Puzzle
     static int ReachNeeded(int a, int b)
     {
         double length = Geometry.Distance(Layout.PlaceCentre(a), Layout.PlaceCentre(b));
-        return length <= Bridges.Reach[1] ? 1 : length <= Bridges.Reach[2] ? 2 : 3;
+        return length <= Bridges.ReachBySize[1] ? 1 : length <= Bridges.ReachBySize[2] ? 2 : 3;
     }
 
     static int Exits(Figure figure) => Enumerable.Range(0, Figure.RingDots).Sum(dot => Bridges.IsExit(figure, dot) ? 1 << dot : 0);

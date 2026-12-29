@@ -1,10 +1,8 @@
 namespace Sylvaren.Core.Book;
 
-// the plum of the book turned to the colour of a tree, never lighter nor brighter than it was
 public static class Dye
 {
-    // the palest trees would only give grey
-    const double Weakest = 0.42;
+    const double WeakestSaturation = 0.42;
 
     public static (double R, double G, double B) Of((double R, double G, double B) plum, (double R, double G, double B) tint)
     {
@@ -16,8 +14,8 @@ public static class Dye
     static (double R, double G, double B) Deepened((double R, double G, double B) c)
     {
         double most = Brightest(c), least = Math.Min(c.R, Math.Min(c.G, c.B)), strength = (most - least) / Math.Max(0.01, most);
-        if (strength <= 0 || strength >= Weakest) return c;
-        double by = Weakest / strength;
+        if (strength <= 0 || strength >= WeakestSaturation) return c;
+        double by = WeakestSaturation / strength;
         return (most - (most - c.R) * by, most - (most - c.G) * by, most - (most - c.B) * by);
     }
 

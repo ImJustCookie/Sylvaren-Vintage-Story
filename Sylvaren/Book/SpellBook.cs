@@ -40,7 +40,7 @@ public static class SpellBook
     {
         var book = Book(player.Entity);
         var solved = (TreeAttribute)book.GetOrAddTreeAttribute("solved");
-        solved.SetStringArray(spell.Code, [.. spell.InOrder(Solved(book, spell.Code).Concat(variant))]);
+        solved.SetStringArray(spell.Code, [.. spell.InSpellOrder(Solved(book, spell.Code).Concat(variant))]);
         foreach (var code in variant) WriteFigure(book, code, script);
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }

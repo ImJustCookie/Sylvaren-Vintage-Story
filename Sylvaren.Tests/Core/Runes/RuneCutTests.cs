@@ -8,9 +8,9 @@ public class RuneCutTests
 
     static (double X, double Y) Halfway(int a, int b)
     {
-        if (a == Figure.Middle || b == Figure.Middle) return (RuneCut.Dot(Math.Min(a, b)).X / 2, RuneCut.Dot(Math.Min(a, b)).Y / 2);
+        if (a == Figure.Middle || b == Figure.Middle) return (RuneCut.DotUpwards(Math.Min(a, b)).X / 2, RuneCut.DotUpwards(Math.Min(a, b)).Y / 2);
         double turn = ((b == (a + 1) % Figure.RingDots ? a : b) + 0.5) * Math.PI / 3;
-        return (RuneCut.Radius * Math.Sin(turn), RuneCut.Radius * Math.Cos(turn));
+        return (RuneCut.PixelsToDot * Math.Sin(turn), RuneCut.PixelsToDot * Math.Cos(turn));
     }
 
     [Fact]
@@ -19,7 +19,7 @@ public class RuneCutTests
         for (int drawn = 0; drawn < Figure.StrokeCount; drawn++)
         {
             var (a, b) = Figure.StrokeEnds(drawn);
-            var cut = RuneCut.Of(default(Figure).With(a, b));
+            var cut = RuneCut.RowsFromBottom(default(Figure).With(a, b));
             for (int other = 0; other < Figure.StrokeCount; other++)
             {
                 var (x, y) = Halfway(Figure.StrokeEnds(other).A, Figure.StrokeEnds(other).B);
@@ -31,9 +31,9 @@ public class RuneCutTests
     [Fact]
     public void NothingRunsThroughARing()
     {
-        var cut = RuneCut.Of(default(Figure).With(0, Figure.Middle).WithMark(Figure.Middle, Mark.Ring));
+        var cut = RuneCut.RowsFromBottom(default(Figure).With(0, Figure.Middle).WithMark(Figure.Middle, Mark.Ring));
         Assert.False(At(cut, 0, 0));
-        Assert.True(At(RuneCut.Of(default(Figure).WithMark(Figure.Middle, Mark.DoubleRing)), 0, 0));
+        Assert.True(At(RuneCut.RowsFromBottom(default(Figure).WithMark(Figure.Middle, Mark.DoubleRing)), 0, 0));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class RuneCutTests
         {
             var (a, b) = Figure.StrokeEnds(stroke);
             var (x, y) = Halfway(a, b);
-            Assert.Equal(whole.Without(a, b), RuneCut.Rubbed(whole, whole, x, y));
+            Assert.Equal(whole.Without(a, b), RuneCut.RubbedAt(whole, whole, x, y));
         }
     }
 
@@ -52,7 +52,7 @@ public class RuneCutTests
     public void RubbingWhereStrokesMeetTakesNone()
     {
         var figure = default(Figure).With(0, Figure.Middle).With(3, Figure.Middle);
-        Assert.Equal(figure, RuneCut.Rubbed(figure, figure, 0, 0));
+        Assert.Equal(figure, RuneCut.RubbedAt(figure, figure, 0, 0));
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public class RuneCutTests
     {
         var stroke = default(Figure).With(0, Figure.Middle);
         var marked = stroke.WithMark(0, Mark.Ring);
-        Assert.Equal(stroke, RuneCut.Rubbed(marked, marked, 0, RuneCut.Radius));
-        Assert.Equal(stroke, RuneCut.Rubbed(marked, stroke, 0, RuneCut.Radius));
+        Assert.Equal(stroke, RuneCut.RubbedAt(marked, marked, 0, RuneCut.PixelsToDot));
+        Assert.Equal(stroke, RuneCut.RubbedAt(marked, stroke, 0, RuneCut.PixelsToDot));
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public class RuneCutTests
     {
         for (int dot = 0; dot < Figure.Dots; dot++)
         {
-            var cut = RuneCut.Of(default(Figure).WithMark(dot, Mark.Ring));
-            var (x, y) = RuneCut.Dot(dot);
+            var cut = RuneCut.RowsFromBottom(default(Figure).WithMark(dot, Mark.Ring));
+            var (x, y) = RuneCut.DotUpwards(dot);
             for (double i = 0.5; i < 5; i++)
                 for (double j = 0.5; j < 5; j++)
                 {
@@ -81,5 +81,5 @@ public class RuneCutTests
     }
 
     [Fact]
-    public void AnEmptyFigureIsNotCut() => Assert.DoesNotContain(true, RuneCut.Of(default));
+    public void AnEmptyFigureIsNotCut() => Assert.DoesNotContain(true, RuneCut.RowsFromBottom(default));
 }

@@ -17,7 +17,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     SkillItem[]? modes;
 
     static ChalkStroke? stroke;
-    static (BlockEntityCircle Circle, GapTrace Trace)? closing;
+    static (BlockEntityCircle Circle, ClosingStroke Trace)? closing;
     static bool moved;
     static long sentAt;
 
@@ -49,9 +49,9 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             return;
         }
         var (x, z) = circle.GridAt(blockSel);
-        if (circle.Circle is { Spell: not null, IsMeditation: false, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && GapTrace.StartsAt(open.Gap, x, z))
+        if (circle.Circle is { Spell: not null, IsMeditation: false, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
         {
-            closing = (circle, new GapTrace(open.Gap));
+            closing = (circle, new ClosingStroke(open.Gap));
             Trace(blockSel);
             return;
         }

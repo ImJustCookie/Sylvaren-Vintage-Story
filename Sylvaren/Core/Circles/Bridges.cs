@@ -10,8 +10,7 @@ public enum BridgeFault
 
 public static class Bridges
 {
-    // by size: neighbours and the heart, two places over, anywhere
-    public static readonly double[] Reach = [0, 15.5, 22, double.PositiveInfinity];
+    public static readonly double[] ReachBySize = [0, 15.5, 22, double.PositiveInfinity];
 
     public static int MarkTowards(int from, int to)
     {
@@ -32,7 +31,7 @@ public static class Bridges
         if (a == b || circle.FigureAt(a).IsEmpty || circle.FigureAt(b).IsEmpty) return false;
         if (!IsExit(circle.FigureAt(a), MarkTowards(a, b)) || !IsExit(circle.FigureAt(b), MarkTowards(b, a))) return false;
         double length = Geometry.Distance(Layout.PlaceCentre(a), Layout.PlaceCentre(b));
-        if (length > Reach[circle.SizeAt(a)] || length > Reach[circle.SizeAt(b)]) return false;
+        if (length > ReachBySize[circle.SizeAt(a)] || length > ReachBySize[circle.SizeAt(b)]) return false;
         if (Written(circle).Any(p => p != a && p != b && Clearance(p, a, b) < Layout.LetterRadius(circle.SizeAt(p)))) return false;
         return !circle.Lines.Any(m => Cross((a, b), m));
     }

@@ -254,6 +254,6 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
         RunePanelPainter.Draw(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected,
-            new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.RuneInk(selected)), drag, removing, cursor,
+            new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.MainInkOfRune(selected)), drag, removing, cursor,
             hasCross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, isLocked: Circle.IsAnchored(selected));
 }

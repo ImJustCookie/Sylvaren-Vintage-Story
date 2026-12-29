@@ -36,7 +36,7 @@ public static class Vision
             .Where(p => Distance(p.At, centre) <= range).ToList();
         // whole blocks: the moon never stops moving, and every change resends the vision
         if (moon is { } m) points.Add(new(Moon, (Math.Round(centre.X + m.X * MoonAway), Math.Round(centre.Y + m.Y * MoonAway), Math.Round(centre.Z + m.Z * MoonAway))));
-        return [.. points.GroupBy(p => p.Rune).SelectMany(rune => Spread(rune.OrderBy(p => Distance(p.At, centre)), perRune))
+        return [.. points.GroupBy(p => p.Rune).SelectMany(rune => KeepApart(rune.OrderBy(p => Distance(p.At, centre)), perRune))
             .OrderBy(p => Distance(p.At, centre)).Take(total)];
     }
 
@@ -44,22 +44,19 @@ public static class Vision
         sunHeight < 0 && moonHeight > 0 && open && precipitation <= 0 && clouds < Cloudy;
 
     // doors let daylight through, so only a room mostly under open sky or glass counts as lit by the sun
-    public static bool IsDark(int exits, int underSky, int underRoof, bool lit) => exits == 0 && underSky <= underRoof && !lit;
+    public static bool IsDarkRoom(int exits, int underSky, int underRoof, bool lit) => exits == 0 && underSky <= underRoof && !lit;
 
     public static bool IsAmongFlowers(int others) => others >= 3;
 
-    // the block in front of a trunk, on the side of whoever sits there
-    public static (int X, int Z) Towards(double x, double z) => Math.Abs(x) >= Math.Abs(z) ? (Math.Sign(x), 0) : (0, Math.Sign(z));
+    public static (int X, int Z) SideFacing(double x, double z) => Math.Abs(x) >= Math.Abs(z) ? (Math.Sign(x), 0) : (0, Math.Sign(z));
 
-    // near the middle of the room, but not in the face of whoever sits there
     public static (double X, double Y, double Z) DarkSpot(IEnumerable<(double X, double Y, double Z)> room, (double X, double Y, double Z) middle, (double X, double Y, double Z) eyes) =>
         room.OrderBy(at => Distance(at, eyes) < Close).ThenBy(at => Distance(at, middle)).First();
 
     public static bool CanReveal(string rune, IEnumerable<Point> shown, double secondsSince, double chargeSeconds) =>
         secondsSince >= chargeSeconds && shown.Any(point => point.Rune == rune);
 
-    // a row of torches would otherwise show the same rune twice side by side
-    static List<Point> Spread(IEnumerable<Point> nearestFirst, int count)
+    static List<Point> KeepApart(IEnumerable<Point> nearestFirst, int count)
     {
         var kept = new List<Point>();
         foreach (var point in nearestFirst)

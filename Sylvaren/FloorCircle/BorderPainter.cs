@@ -59,7 +59,7 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
     void NewSeam(double from, double to)
     {
         Ink.Use(ctx, Ink.Highlight, 0.95);
-        ArcInGap(size * Gap.Radius / Layout.Size, 5, from, to);
+        ArcInGap(size * Gap.RadiusOfBorder / Layout.Size, 5, from, to);
     }
 
     void ArcInGap(double radius, double width, double from, double to)

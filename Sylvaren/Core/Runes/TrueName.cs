@@ -1,6 +1,5 @@
 namespace Sylvaren.Core.Runes;
 
-// a rune of a player's own, like no other in the world even turned
 public static class TrueName
 {
     public static Figure Draw(long seed, string uid, WorldScript script, IEnumerable<Figure> others)
@@ -13,8 +12,7 @@ public static class TrueName
         return name;
     }
 
-    // as a hand would write it, each stroke from where another one has been
-    public static List<(int From, int To)> Written(Figure name)
+    public static List<(int From, int To)> StrokesInWritingOrder(Figure name)
     {
         var left = name.StrokePairs().ToList();
         var written = new List<(int From, int To)>();
@@ -31,8 +29,7 @@ public static class TrueName
         static bool Touches((int From, int To) stroke, int dot) => stroke.From == dot || stroke.To == dot;
     }
 
-    // the middle of what is drawn, a dot is 1 away from the middle of the figure
-    public static (double X, double Y) CentreOf(Figure name)
+    public static (double X, double Y) CentreOfWhatIsDrawn(Figure name)
     {
         var seen = name.StrokePairs().SelectMany(stroke => new[] { (Dot: stroke.A, Out: 0.0), (Dot: stroke.B, Out: 0.0) })
             .Concat(Enumerable.Range(0, Figure.Dots).Where(dot => name.MarkAt(dot) != Mark.None).Select(dot => (Dot: dot, Out: name.MarkAt(dot) == Mark.Dot ? 0.1 : 0.2)))

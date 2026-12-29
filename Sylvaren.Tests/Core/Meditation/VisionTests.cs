@@ -83,7 +83,7 @@ public class VisionTests
     [InlineData(0, 9, 0, false, false)]
     [InlineData(0, 0, 9, true, false)]
     public void OnlyAClosedRoomWithNoLightIsDark(int exits, int underSky, int underRoof, bool lit, bool dark) =>
-        Assert.Equal(dark, Vision.IsDark(exits, underSky, underRoof, lit));
+        Assert.Equal(dark, Vision.IsDarkRoom(exits, underSky, underRoof, lit));
 
     [Fact]
     public void TheDarkGathersNearTheMiddleButNotInYourFace()
@@ -98,7 +98,7 @@ public class VisionTests
     [InlineData(5, 2, 1, 0)]
     [InlineData(-5, 2, -1, 0)]
     [InlineData(1, -2, 0, -1)]
-    public void ATrunkShowsItsRuneOnYourSide(double x, double z, int towardsX, int towardsZ) => Assert.Equal((towardsX, towardsZ), Vision.Towards(x, z));
+    public void ATrunkShowsItsRuneOnYourSide(double x, double z, int towardsX, int towardsZ) => Assert.Equal((towardsX, towardsZ), Vision.SideFacing(x, z));
 
     [Fact]
     public void ALoneFlowerIsNoMeadow()

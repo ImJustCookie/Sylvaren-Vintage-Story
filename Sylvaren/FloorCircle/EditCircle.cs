@@ -51,7 +51,7 @@ public static class EditCircle
 
     static int? Move(BlockEntityCircle entity, RuneMove move)
     {
-        if (!entity.Circle.Move(move.From, move.To)) return null;
+        if (!entity.Circle.MoveOrSwap(move.From, move.To)) return null;
         entity.Offerings.Move(move.From, move.To);
         Bridges.Prune(entity.Circle);
         return 0;

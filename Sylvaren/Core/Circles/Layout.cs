@@ -42,7 +42,6 @@ public static class Layout
         return best;
     }
 
-    // x, y around an upright rune of radius 1
     public static int? DotOnRune(double x, double y)
     {
         for (int dot = 0; dot < Figure.Dots; dot++)

@@ -28,7 +28,7 @@ public static class Surroundings
             if (TraceOf(world, block, x, y, z) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5), new(x, y, z, middle.dimension)));
             else if (y == middle.Y + 1 && IsTrunk(world, block, x, y, z))
             {
-                var (dx, dz) = Vision.Towards(middle.X - x, middle.Z - z);
+                var (dx, dz) = Vision.SideFacing(middle.X - x, middle.Z - z);
                 if (world.BlockAccessor.GetBlock(new BlockPos(x + dx, y, z + dz, middle.dimension)).Id == 0)
                     traces.Add((Trace.Trunk, (x + dx + 0.5, y + 0.5, z + dz + 0.5), new(x, y, z, middle.dimension)));
             }
@@ -65,7 +65,7 @@ public static class Surroundings
     static (double, double, double)? Dark(IWorldAccessor world, IServerPlayer player, Vec3d centre)
     {
         var room = world.Api.ModLoader.GetModSystem<RoomRegistry>().GetRoomForPosition(centre.AsBlockPos);
-        if (!Vision.IsDark(room.ExitCount, room.SkylightCount, room.NonSkylightCount, Shines(player.Entity.LeftHandItemSlot) || Shines(player.Entity.RightHandItemSlot))) return null;
+        if (!Vision.IsDarkRoom(room.ExitCount, room.SkylightCount, room.NonSkylightCount, Shines(player.Entity.LeftHandItemSlot) || Shines(player.Entity.RightHandItemSlot))) return null;
         var blocks = world.BlockAccessor;
         var free = new List<(double, double, double)>();
         var at = new BlockPos(centre.AsBlockPos.dimension);

@@ -166,9 +166,10 @@ public class BlockEntityHeart : BlockEntity
     public void Carve(BarkFace face, Figure figure)
     {
         if (Script == null || Foot == null) return;
+        var lit = Runes.Lit.ToList();
         Runes.Set(face, figure);
         ReadRunes();
-        CountGarden();
+        if (Runes.Lit.Except(lit).Any()) CountGarden();
         MarkDirty();
     }
 

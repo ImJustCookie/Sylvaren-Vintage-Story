@@ -29,6 +29,7 @@ public class LeafTint : ModSystem, IRenderer
     // the mesh threads read it, so it is replaced whole
     static volatile Tree[] trees = [];
 
+    readonly Dictionary<int, System.Numerics.Vector3> forks = [];
     readonly Dictionary<BlockEntityHeart, Tree> followed = [];
     readonly Dictionary<string, (int Moment, Vec3f Tint)> plain = [];
     ICoreClientAPI api = null!;
@@ -71,7 +72,8 @@ public class LeafTint : ModSystem, IRenderer
     public void Follow(BlockEntityHeart heart)
     {
         if (heart.Foot is not { } foot) return;
-        var fork = new Skeleton(heart.Seed).Fork * heart.Height;
+        if (!forks.TryGetValue(heart.Seed, out var fork)) forks[heart.Seed] = fork = new Skeleton(heart.Seed).Fork;
+        fork *= heart.Height;
         var (x, y, z) = (foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z));
         var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", x, y, z, heart.Height - fork.Y, LeafShade.VigourOf(heart.Fullness));
         if (followed.TryGetValue(heart, out var was) && was == tree) return;

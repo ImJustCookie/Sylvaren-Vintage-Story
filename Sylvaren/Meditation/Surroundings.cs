@@ -22,15 +22,17 @@ public static class Surroundings
         int range = (int)SylvarenConfig.VisionRangeOf(world);
         var traces = new List<(Trace, (double, double, double), BlockPos)>();
         var middle = centre.AsBlockPos;
+        var at = middle.Copy();
         world.BlockAccessor.WalkBlocks(middle.AddCopy(-range), middle.AddCopy(range), (block, x, y, z) =>
         {
             if (block.Id == 0) return;
-            if (TraceOf(world, block, x, y, z) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5), new(x, y, z, middle.dimension)));
-            else if (y == middle.Y + 1 && IsTrunk(world, block, x, y, z))
+            at.Set(x, y, z);
+            if (TraceOf(world, block, at) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5), at.Copy()));
+            else if (y == middle.Y + 1 && IsTrunk(world, block, at))
             {
                 var (dx, dz) = Vision.SideFacing(middle.X - x, middle.Z - z);
-                if (world.BlockAccessor.GetBlock(new BlockPos(x + dx, y, z + dz, middle.dimension)).Id == 0)
-                    traces.Add((Trace.Trunk, (x + dx + 0.5, y + 0.5, z + dz + 0.5), new(x, y, z, middle.dimension)));
+                if (BlockBeside(world, at, dx, 0, dz).Id == 0)
+                    traces.Add((Trace.Trunk, (x + dx + 0.5, y + 0.5, z + dz + 0.5), at.Copy()));
             }
         });
         return traces;
@@ -59,7 +61,7 @@ public static class Surroundings
         var at = seen.From;
         var block = world.BlockAccessor.GetBlock(at);
         if (block.Id == 0) return false;
-        return seen.Trace == Trace.Trunk ? IsTrunk(world, block, at.X, at.Y, at.Z) : TraceOf(world, block, at.X, at.Y, at.Z) == seen.Trace;
+        return seen.Trace == Trace.Trunk ? IsTrunk(world, block, at) : TraceOf(world, block, at) == seen.Trace;
     }
 
     static (double, double, double)? Dark(IWorldAccessor world, IServerPlayer player, Vec3d centre)
@@ -87,46 +89,44 @@ public static class Surroundings
     static bool Shines(ItemSlot? hand) =>
         hand?.Itemstack is { } held && held.Collectible.Code.Domain != "sylvaren" && held.Collectible.GetLightHsv(null, null, held) is { } light && light[2] > 0;
 
-    static Trace? TraceOf(IWorldAccessor world, Block block, int x, int y, int z)
+    static Trace? TraceOf(IWorldAccessor world, Block block, BlockPos at)
     {
         string path = block.Code?.Path ?? "";
         if (Starts(path, remains)) return Trace.Remains;
-        if (path.StartsWith("flower-", StringComparison.Ordinal)) return Vision.IsAmongFlowers(FlowersAround(world, x, y, z)) ? Trace.Flowers : null;
-        if (block.LiquidCode == "water") return x % Sparse == 0 && z % Sparse == 0 && IsOpenWater(world, x, y, z) ? Trace.Water : null;
+        if (path.StartsWith("flower-", StringComparison.Ordinal)) return Vision.IsAmongFlowers(FlowersAround(world, at)) ? Trace.Flowers : null;
+        if (block.LiquidCode == "water") return at.X % Sparse == 0 && at.Z % Sparse == 0 && IsOpenWater(world, at) ? Trace.Water : null;
         if (block.LightHsv[2] == 0) return null;
         if (path.StartsWith("torch-", StringComparison.Ordinal)) return block.Variant["state"] == "lit" ? Trace.Fire : null;
         if (Starts(path, flames)) return Trace.Fire;
-        var pos = new BlockPos(x, y, z);
-        return block.GetInterface<IHeatSource>(world, pos)?.GetHeatStrength(world, pos, pos) > 0 ? Trace.Fire : null;
+        return block.GetInterface<IHeatSource>(world, at)?.GetHeatStrength(world, at, at) > 0 ? Trace.Fire : null;
     }
 
-    static int FlowersAround(IWorldAccessor world, int x, int y, int z)
+    static int FlowersAround(IWorldAccessor world, BlockPos at)
     {
         int flowers = -1;
-        world.BlockAccessor.WalkBlocks(new BlockPos(x - Meadow, y - 1, z - Meadow), new BlockPos(x + Meadow, y + 1, z + Meadow), (block, _, _, _) =>
+        world.BlockAccessor.WalkBlocks(at.AddCopy(-Meadow, -1, -Meadow), at.AddCopy(Meadow, 1, Meadow), (block, _, _, _) =>
         {
             if (block.Code?.Path.StartsWith("flower-", StringComparison.Ordinal) == true) flowers++;
         });
         return flowers;
     }
 
-    static bool IsOpenWater(IWorldAccessor world, int x, int y, int z)
-    {
-        var blocks = world.BlockAccessor;
-        return blocks.GetBlock(new BlockPos(x, y + 1, z)).Id == 0
-            && blocks.GetBlock(new BlockPos(x + 1, y, z)).LiquidCode == "water" && blocks.GetBlock(new BlockPos(x, y, z + 1)).LiquidCode == "water";
-    }
+    static bool IsOpenWater(IWorldAccessor world, BlockPos at) =>
+        BlockBeside(world, at, 0, 1, 0).Id == 0 && BlockBeside(world, at, 1, 0, 0).LiquidCode == "water" && BlockBeside(world, at, 0, 0, 1).LiquidCode == "water";
 
-    static bool IsTrunk(IWorldAccessor world, Block block, int x, int y, int z)
+    static Block BlockBeside(IWorldAccessor world, BlockPos at, int dx, int dy, int dz) =>
+        world.BlockAccessor.GetBlockRaw(at.X + dx, at.InternalY + dy, at.Z + dz);
+
+    static bool IsTrunk(IWorldAccessor world, Block block, BlockPos at)
     {
         if (block is BlockAethornWood) return true;
         if (!IsGrownLog(block)) return false;
         for (int dx = -1; dx <= 1; dx += 2)
             for (int dz = -1; dz <= 1; dz += 2)
-                if (Log(x + dx, z) && Log(x, z + dz) && Log(x + dx, z + dz)) return true;
+                if (Log(dx, 0) && Log(0, dz) && Log(dx, dz)) return true;
         return false;
 
-        bool Log(int atX, int atZ) => IsGrownLog(world.BlockAccessor.GetBlock(new BlockPos(atX, y, atZ)));
+        bool Log(int dx, int dz) => IsGrownLog(BlockBeside(world, at, dx, 0, dz));
     }
 
     static bool IsGrownLog(Block block) => block.Code?.Path.StartsWith("log-grown-", StringComparison.Ordinal) == true;

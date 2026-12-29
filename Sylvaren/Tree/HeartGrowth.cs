@@ -25,13 +25,13 @@ sealed class HeartGrowth(BlockEntityHeart heart)
     public void Plant(Shape shape)
     {
         BeWhole(World.Calendar.TotalDays);
-        Magic *= Reserve.Planted;
+        Magic *= Reserve.ShareWhenPlanted;
         UnfinishedFrom = heart.Height;
         heart.MarkDirty();
         Build(shape.Rest);
     }
 
-    public void BeWhole(double today) => (monthsOld, lastCountedDay, Magic) = (Growth.AgeOf(heart.Height), today, Reserve.Most(heart.Height));
+    public void BeWhole(double today) => (monthsOld, lastCountedDay, Magic) = (Growth.MonthsAt(heart.Height), today, Reserve.Most(heart.Height));
 
     public void GoOnFrom(HeartGrowth before, int height, Shape shape)
     {
@@ -59,7 +59,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         {
             var garden = heart.CountGarden();
             heart.ReadRunes();
-            Magic = Reserve.After(Magic, days, heart.Share, heart.Height);
+            Magic = Reserve.MagicAfter(Magic, days, heart.Share, heart.Height);
             int healable = Math.Max(LeastHealedInADay, shape.Size / DaysToHealWhole) * (int)Math.Clamp(days, 1, DaysToHealWhole);
             bool isWounded = shape.Rest.Count > healable;
             if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth, garden);
@@ -70,7 +70,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     void Heal(Shape shape, int most)
     {
-        double cost = Reserve.CostOf(heart.Height, shape.Size);
+        double cost = Reserve.CostPerBlock(heart.Height, shape.Size);
         int healed = Math.Min(Math.Min(most, shape.Rest.Count), (int)(Magic / cost));
         Magic -= healed * cost;
         if (healed > 0) Build(shape.Rest.Take(healed));
@@ -78,9 +78,9 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     void GetOlder(double months, Grove garden)
     {
-        monthsOld = Growth.Older(monthsOld, months, garden.Pace, heart.Height);
+        monthsOld = Growth.AgeAfter(monthsOld, months, garden.AgeingPace, heart.Height);
         SaveQuietly();
-        if (Growth.HeightAt(monthsOld, garden.Richness, heart.Height) > heart.Height && Growth.After(heart.Height) is { } next) FindShape(next.Height, heart.Height, null, shape => GrowTo(next.Height, shape));
+        if (Growth.HeightAt(monthsOld, garden.Richness, heart.Height) > heart.Height && Growth.NextStage(heart.Height) is { } next) FindShape(next.Height, heart.Height, null, shape => GrowTo(next.Height, shape));
     }
 
     void GrowTo(int height, Shape shape)
@@ -142,7 +142,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
     public void Load(ITreeAttribute tree, IWorldAccessor world)
     {
         UnfinishedFrom = tree.GetInt("from");
-        monthsOld = tree.GetDouble("age", Growth.AgeOf(heart.Height));
+        monthsOld = tree.GetDouble("age", Growth.MonthsAt(heart.Height));
         lastCountedDay = tree.GetDouble("counted", world.Calendar?.TotalDays ?? 0);
         Magic = tree.GetDouble("magic", Reserve.Most(heart.Height));
     }

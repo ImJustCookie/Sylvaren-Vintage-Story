@@ -46,7 +46,7 @@ static class Garden
     {
         foreach (var animal in Animals(world, foot, Grove.Reach(height)))
         {
-            var trail = TrailOf(animal).To(animal.Pos.X, animal.Pos.Z, world.Calendar.TotalDays);
+            var trail = TrailOf(animal).MovedTo(animal.Pos.X, animal.Pos.Z, world.Calendar.TotalDays);
             var kept = animal.Attributes.GetOrAddTreeAttribute(TrailKey);
             kept.SetDouble("x", trail.X);
             kept.SetDouble("z", trail.Z);

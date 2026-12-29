@@ -2,7 +2,6 @@ using System.Numerics;
 
 namespace Sylvaren.Core.Trees;
 
-// where the twigs of an old tree end: foliage in separate clouds all over a half dome
 public sealed class Crown
 {
     public const int TwigCount = 260;
@@ -19,7 +18,7 @@ public sealed class Crown
         int count = random.Next(24, 30);
         Turn = Pick(0, MathF.Tau);
         Middle = new(fork.X * 0.55f, fork.Y - Pick(0.02f, 0.06f), fork.Z * 0.55f);
-        Tips = Spread(Clouds(count, height));
+        Tips = TipsOf(Clouds(count, height));
     }
 
     public float Wide { get; }
@@ -28,7 +27,6 @@ public sealed class Crown
 
     public Vector3 Middle { get; }
 
-    // the most spread out first: a young tree only has the first ones
     public Vector3[] Tips { get; }
 
     float Pick(float from, float to) => from + (float)random.NextDouble() * (to - from);
@@ -48,7 +46,6 @@ public sealed class Crown
         return [.. ways.Zip(sizes, (way, size) => (Middle + way * dome * size.Out, size.Radius))];
     }
 
-    // the first one stays at the top
     static void PushApart(Vector3[] ways, (float Radius, float Out)[] sizes, Vector3 dome)
     {
         for (int i = 1; i < ways.Length; i++)
@@ -65,7 +62,7 @@ public sealed class Crown
 
     static Vector3 OnDome(Vector3 way) => Vector3.Normalize(way with { Y = MathF.Max(0.2f, way.Y) });
 
-    Vector3[] Spread(List<(Vector3 At, float Radius)> clouds)
+    Vector3[] TipsOf(List<(Vector3 At, float Radius)> clouds)
     {
         var free = new List<Vector3>();
         foreach (var (at, radius) in clouds)
@@ -76,7 +73,11 @@ public sealed class Crown
                 if (!clouds.Any(c => c.At != at && Inside(tip - c.At, c.Radius))) free.Add(tip);
             }
 
-        // each one as far as possible from those before
+        return FarthestApart(free);
+    }
+
+    static Vector3[] FarthestApart(List<Vector3> free)
+    {
         var tips = new Vector3[TwigCount];
         var gaps = new float[free.Count];
         Array.Fill(gaps, 1);

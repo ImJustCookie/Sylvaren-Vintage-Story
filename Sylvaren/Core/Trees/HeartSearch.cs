@@ -1,6 +1,5 @@
 namespace Sylvaren.Core.Trees;
 
-// every flat place on the bark, with a score: big, centred, easy to see
 sealed class HeartSearch(Wood wood, Leaves leaves)
 {
     const int Widest = 6;
@@ -8,31 +7,29 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
 
     public IEnumerable<(double Score, HeartPlace Place)> Places() =>
         from log in wood.Logs
-        where log.Y <= Highest + Footing.Highest
+        where log.Y <= Highest + Footing.HighestRoot
         from side in Cell.Sides
         where side.Y == 0 && IsBark(log, side, 0, 0)
         let ahead = wood.GroundAt(log.X + 2 * side.X, log.Z + 2 * side.Z)
         where ahead != null
-        // where a player stands to touch it
         let floor = ahead.Value
         where log.Y >= floor + 1 && log.Y <= floor + Highest
-        from found in At(log, side, floor)
-        where found.Place.Lowest - floor <= HeartPlace.ReachAt(wood.Height) && IsOnTrunk(found.Place)
+        from found in PlacesAt(log, side, floor)
+        where found.Place.Lowest - floor <= HeartPlace.HighestInReach(wood.Height) && IsOnTrunk(found.Place)
         select (found.Score - 2 * Math.Max(0, found.Place.Lowest - floor - (wood.Height < 54 ? 2 : 4)), found.Place);
 
-    // on uneven ground a root may stand as high as a trunk
-    bool IsOnTrunk(HeartPlace place) => wood.IsOnFlatGround || place.Blocks.All(wood.Trunk.Contains) && place.IsInReach(wood.Height, wood.GroundAt);
+    bool IsOnTrunk(HeartPlace place) => wood.IsOnFlatGround || place.Blocks.All(wood.Trunk.Contains) && place.IsInReachOfAHand(wood.Height, wood.GroundAt);
 
-    int Highest => wood.Height < 28 ? 2 : HeartPlace.ReachAt(wood.Height) + 1;
+    int Highest => wood.Height < 28 ? 2 : HeartPlace.HighestInReach(wood.Height) + 1;
 
-    IEnumerable<(double Score, HeartPlace Place)> At(Spot log, Spot side, int floor)
+    IEnumerable<(double Score, HeartPlace Place)> PlacesAt(Spot log, Spot side, int floor)
     {
-        double score = Seen(log, side, floor) - 0.05 * Math.Abs(log.Y - floor - 2.5);
+        double score = ShareOfViewsClear(log, side, floor) - 0.05 * Math.Abs(log.Y - floor - 2.5);
         yield return (score - 0.3 * Math.Abs(OffCentre(0)), new(log, side, 1));
 
         var two = new HeartPlace(log, side, 2);
         int width = Math.Min(WidthAt(0), WidthAt(1));
-        if ((width == 2 || width >= 4) && AllBark(two) && (wood.Height >= 28 || IsSquare(log, side)))
+        if ((width == 2 || width >= 4) && AllBark(two) && (wood.Height >= 28 || IsThickEnough(log, side)))
             yield return (score + 0.5 - 0.15 * (Math.Abs(OffCentre(0) + 1) + Math.Abs(OffCentre(1) + 1)), two);
 
         var three = new HeartPlace(log, side, 3);
@@ -55,8 +52,7 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
 
     bool AllBark(HeartPlace place) => place.Blocks.All(block => IsBark(block, place.Side));
 
-    // a young trunk has to be two by two itself, from under the heart to above it
-    bool IsSquare(Spot log, Spot side)
+    bool IsThickEnough(Spot log, Spot side)
     {
         for (int up = -1; up <= 2; up++)
             for (int right = 0; right <= 1; right++)
@@ -65,8 +61,7 @@ sealed class HeartSearch(Wood wood, Leaves leaves)
         return true;
     }
 
-    // from how many spots in front of it a player sees it, 0 to 1
-    double Seen(Spot log, Spot side, int floor)
+    double ShareOfViewsClear(Spot log, Spot side, int floor)
     {
         double x = log.X + 0.5 + side.X * 0.55, y = log.Y + 0.5, z = log.Z + 0.5 + side.Z * 0.55, ahead = Math.Atan2(side.Z, side.X);
         int clear = 0, spots = 0;

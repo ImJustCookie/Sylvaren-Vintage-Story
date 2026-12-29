@@ -53,7 +53,7 @@ static class Land
         var at = foot.Copy();
         return (x, z) =>
         {
-            for (int y = Footing.Highest - 1; y >= -Footing.Deepest; y--)
+            for (int y = Footing.HighestRoot - 1; y >= -Footing.DeepestFoot; y--)
             {
                 var block = blocks.GetBlock(at.Set(foot.X + x, foot.Y + y, foot.Z + z));
                 if (block.Id == 0) continue;

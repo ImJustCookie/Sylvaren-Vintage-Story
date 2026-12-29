@@ -6,7 +6,7 @@ public class BeatTests
 {
     const int Steps = 200;
 
-    static readonly float[] turn = [.. Enumerable.Range(0, Steps).Select(i => Beat.At(i / (float)Steps))];
+    static readonly float[] turn = [.. Enumerable.Range(0, Steps).Select(i => Beat.BrightnessAt(i / (float)Steps))];
 
     [Fact]
     public void LeavesAreNeverOutNorTooBright() => Assert.All(turn, light => Assert.InRange(light, 0.25f, 0.95f));
@@ -14,8 +14,8 @@ public class BeatTests
     [Fact]
     public void ATurnFollowsTheOther()
     {
-        Assert.Equal(Beat.At(0), Beat.At(1), 4);
-        Assert.Equal(Beat.At(0.9f), Beat.At(-0.1f), 4);
+        Assert.Equal(Beat.BrightnessAt(0), Beat.BrightnessAt(1), 4);
+        Assert.Equal(Beat.BrightnessAt(0.9f), Beat.BrightnessAt(-0.1f), 4);
         Assert.InRange(Math.Abs(turn[0] - turn[^1]), 0, 0.03f);
     }
 

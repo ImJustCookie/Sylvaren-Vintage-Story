@@ -43,14 +43,14 @@ sealed class Withering
     void Wither(IBulkBlockAccessor bulk, int x, int z)
     {
         var blocks = world.BlockAccessor;
-        var at = foot.AddCopy(x, Footing.Highest, z);
-        for (int down = Footing.Highest + Footing.Deepest; down > 0 && IsUnder(blocks, at); down--) at.Down();
-        if (Barren.GrassAt(tree.Seed, x, z, reach) is not { } grass || GrassOn(blocks.GetBlock(at)) is not { } now || IsRaised(at) || ClaimsAt(at).Except(claims).Any()) return;
+        var at = foot.AddCopy(x, Footing.HighestRoot, z);
+        for (int down = Footing.HighestRoot + Footing.DeepestFoot; down > 0 && IsUnder(blocks, at); down--) at.Down();
+        if (Barren.GrassLeftAt(tree.Seed, x, z, reach) is not { } grass || GrassOn(blocks.GetBlock(at)) is not { } now || IsRaised(at) || ClaimsAt(at).Except(claims).Any()) return;
         if (grass < now && world.GetBlock(new AssetLocation($"forestfloor-{grass}")) is { } dead) bulk.SetBlock(dead.Id, at);
         var above = at.UpCopy();
         var plant = blocks.GetBlock(above);
         if (!IsWild(plant)) return;
-        if (Barren.Kills(tree.Seed, x, z, grass)) bulk.SetBlock(0, above);
+        if (Barren.KillsPlantAt(tree.Seed, x, z, grass)) bulk.SetBlock(0, above);
         else if (plant.FirstCodePart() == "tallgrass" && grass < Barren.MostGrass && world.GetBlock(plant.CodeWithVariant("tallgrass", "veryshort")) is { } low) bulk.SetBlock(low.Id, above);
     }
 
@@ -66,7 +66,7 @@ sealed class Withering
     // null for what does not die
     static int? GrassOn(Block ground) => ground.FirstCodePart() switch
     {
-        "soil" when Barren.IsWild(ground.Variant["fertility"]) => Barren.MostGrass + 1,
+        "soil" when Barren.IsWildSoil(ground.Variant["fertility"]) => Barren.MostGrass + 1,
         "forestfloor" => ground.Variant["grass"].ToInt(),
         _ => null,
     };

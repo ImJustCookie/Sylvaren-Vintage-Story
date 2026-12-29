@@ -84,7 +84,7 @@ public class FallingLeaves : ModSystem, IRenderer
         for (int n = leaves.Count - 1; n >= 0; n--)
         {
             var leaf = leaves[n].Leaf;
-            leaf.Pass(seconds, wind.X, wind.Z);
+            leaf.Advance(seconds, wind.X, wind.Z);
             if (leaf.IsGone || Math.Abs(eye.X - leaf.X) + Math.Abs(eye.Z - leaf.Z) > TooFar)
             {
                 leaves.RemoveAt(n);
@@ -150,7 +150,7 @@ public class FallingLeaves : ModSystem, IRenderer
     void Lay(int n, Fallen fallen, Vec3d eye, Vec3f sun)
     {
         var leaf = fallen.Leaf;
-        var (across, along) = leaf.Sides();
+        var (across, along) = leaf.Axes();
         float size = Half * leaf.Size, x = (float)(leaf.X - eye.X), y = (float)(leaf.Y - eye.Y), z = (float)(leaf.Z - eye.Z);
         var light = fallen.Light;
         byte r = Lit(fallen.Tint.X, light.R, sun.X * light.A), g = Lit(fallen.Tint.Y, light.G, sun.Y * light.A), b = Lit(fallen.Tint.Z, light.B, sun.Z * light.A);

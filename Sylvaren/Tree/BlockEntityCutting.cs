@@ -40,7 +40,7 @@ public class BlockEntityCutting : BlockEntity
 
     void TakeRoot()
     {
-        if (SylvarenConfig.CuttingsWitherIn(Api.World) && Api.World.Rand.NextDouble() >= Cutting.Chance(Garden.Around(Api.World, Pos, 0)))
+        if (SylvarenConfig.CuttingsWitherIn(Api.World) && Api.World.Rand.NextDouble() >= Cutting.ChanceToRoot(Garden.Around(Api.World, Pos, 0)))
         {
             Api.World.BlockAccessor.BreakBlock(Pos, null, 0);
             return;
@@ -58,7 +58,7 @@ public class BlockEntityCutting : BlockEntity
     }
 
     // as long as the world wants for its saplings
-    double DaysToSprout => Growth.AgeOf(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1);
+    double DaysToSprout => Growth.MonthsAt(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1);
 
     bool IsCold() => Api.World.BlockAccessor.GetClimateAt(Pos, EnumGetClimateMode.NowValues)?.Temperature < TooCold;
 

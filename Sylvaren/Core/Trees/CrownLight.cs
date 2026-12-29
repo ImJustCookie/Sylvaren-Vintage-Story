@@ -1,7 +1,6 @@
 namespace Sylvaren.Core.Trees;
 
-// the few leaves that light the others: a leaf left in the dark turns blue at night
-public sealed class Glow
+public sealed class CrownLight
 {
     public const int Level = 14, Dimmest = 3;
 
@@ -10,21 +9,20 @@ public sealed class Glow
     readonly HashSet<Spot> blocks = [];
     readonly Dictionary<Spot, int> light = [];
 
-    public Glow(Wood wood, Leaves leaves)
+    public CrownLight(Wood wood, Leaves leaves)
     {
         this.wood = wood;
         this.leaves = leaves;
         foreach (var (at, grown) in wood.Tips)
-            if (grown > 0.4f) UnderTuft(Cell.Of(at));
-        DarkCorners();
+            if (grown > 0.4f) LightLowInTuft(Cell.Of(at));
+        LightDarkCorners();
     }
 
     public IReadOnlySet<Spot> Blocks => blocks;
 
     public int LightAt(Spot cell) => light.GetValueOrDefault(cell);
 
-    // low, so the light falls on the wood
-    void UnderTuft(Spot tip)
+    void LightLowInTuft(Spot tip)
     {
         for (int y = tip.Y - 4; y <= tip.Y + 2; y++)
         {
@@ -35,7 +33,7 @@ public sealed class Glow
         }
     }
 
-    void DarkCorners()
+    void LightDarkCorners()
     {
         foreach (var leaf in leaves.Blocks.OrderBy(leaf => (leaf.Y, leaf.X, leaf.Z)))
             if (LightAt(leaf) < Dimmest) LightUp(leaf);
@@ -48,7 +46,7 @@ public sealed class Glow
         var next = new Queue<Spot>([leaf]);
         while (next.TryDequeue(out var cell))
         {
-            int left = light[cell] - Loss(cell);
+            int left = light[cell] - LostThrough(cell);
             foreach (var near in Cell.Around(cell))
             {
                 if (LightAt(near) >= left) continue;
@@ -58,7 +56,6 @@ public sealed class Glow
         }
     }
 
-    // as in the game: leaves dim it more than air, logs stop it
-    int Loss(Spot cell) =>
+    int LostThrough(Spot cell) =>
         wood.Logs.Contains(cell) ? Level : leaves.Blocks.Contains(cell) || wood.Twigs.Contains(cell) ? 2 : 1;
 }

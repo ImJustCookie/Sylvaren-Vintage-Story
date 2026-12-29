@@ -4,8 +4,7 @@ namespace Sylvaren.Core.Trees;
 
 public sealed class Leaves
 {
-    // nobody sees deeper into the crown
-    const float Thickness = 2.6f;
+    const float ThicknessPlayersSee = 2.6f;
 
     readonly Wood wood;
     readonly HashSet<Spot> blocks = [];
@@ -17,11 +16,10 @@ public sealed class Leaves
         Tufts();
         blocks.ExceptWith(wood.Logs);
         blocks.ExceptWith(wood.Twigs);
-        Hang();
+        HangAtRim();
         DropLoose();
     }
 
-    // what is left of them
     internal Leaves(Leaves whole, IReadOnlySet<Spot> standing) => (wood, blocks) = (whole.wood, [.. whole.blocks.Where(standing.Contains)]);
 
     public IReadOnlySet<Spot> Blocks => blocks;
@@ -36,11 +34,10 @@ public sealed class Leaves
     void Tufts()
     {
         var depths = new Dictionary<Spot, float>();
-        foreach (var (at, grown) in wood.Tips) Tuft(depths, at, wood.Tuft * (0.5f + 0.5f * grown));
-        blocks.UnionWith(depths.Where(leaf => leaf.Value < Thickness).Select(leaf => leaf.Key));
+        foreach (var (at, grown) in wood.Tips) Tuft(depths, at, wood.TuftRadius * (0.5f + 0.5f * grown));
+        blocks.UnionWith(depths.Where(leaf => leaf.Value < ThicknessPlayersSee).Select(leaf => leaf.Key));
     }
 
-    // round, flat, and open below so the wood shows
     void Tuft(Dictionary<Spot, float> depths, Vector3 tip, float radius)
     {
         var (tx, ty, tz) = Cell.Of(tip);
@@ -55,13 +52,11 @@ public sealed class Leaves
                     var from = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) - middle;
                     from.Y *= r / (from.Y > 0 ? up : down);
                     float depth = r - from.Length();
-                    // ragged edges
                     if (depth > (Noise(x, y, z, 1) - 0.35f) * 1.1f) depths[(x, y, z)] = MathF.Max(depth, depths.GetValueOrDefault((x, y, z)));
                 }
     }
 
-    // mostly at the rim
-    void Hang()
+    void HangAtRim()
     {
         if (wood.Size <= 0.2f) return;
         var middle = wood.Tips.Aggregate(Vector3.Zero, (sum, tip) => sum + tip.At) / wood.Tips.Count;
@@ -78,7 +73,7 @@ public sealed class Leaves
     void HangFrom(Vector3 tip, float edge)
     {
         var (tx, ty, tz) = Cell.Of(tip);
-        var (x, y, z) = Cell.Of(tip + wood.Tuft * new Vector3(Noise(tx, 0, 0, 21) - 0.5f, 0, Noise(0, 0, tz, 22) - 0.5f));
+        var (x, y, z) = Cell.Of(tip + wood.TuftRadius * new Vector3(Noise(tx, 0, 0, 21) - 0.5f, 0, Noise(0, 0, tz, 22) - 0.5f));
         while (y > tip.Y - 5 && Taken((x, y, z))) y--;
         if (!Taken((x, y + 1, z))) return;
 
@@ -86,7 +81,6 @@ public sealed class Leaves
         for (int down = 0; down < length; down++)
         {
             Add((x, y - down, z));
-            // wide at the top, one leaf at the end
             if (down > length * 0.45f) continue;
             foreach (var side in Cell.Sides.Where(side => side.Y == 0))
             {

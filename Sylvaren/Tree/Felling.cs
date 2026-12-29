@@ -58,14 +58,14 @@ public class Felling : ModSystem
             var at = new BlockPos(cut[0].dimension);
             Block BlockAt(Spot cell) => world.GetBlock(at.Set(cell.X, cell.Y, cell.Z));
             var here = cut.Select(pos => (pos.X, pos.Y, pos.Z)).ToHashSet();
-            var logs = Fall.Logs(here, cell => IsWood(BlockAt(cell)), cell => Land.Holds(BlockAt(cell)));
+            var logs = Fall.LooseLogsTopDown(here, cell => IsWood(BlockAt(cell)), cell => Land.Holds(BlockAt(cell)));
             here.UnionWith(logs);
             var leaves = trees.Select(tree =>
             {
                 var foot = tree.Foot;
-                var wood = new Wood(new Skeleton(tree.Seed), tree.Height).On(Land.GroundUnder(world, foot));
+                var wood = new Wood(new Skeleton(tree.Seed), tree.Height).OnGround(Land.GroundUnder(world, foot));
                 var gone = here.Select(log => (log.X - foot.X, log.Y - foot.Y, log.Z - foot.Z)).ToHashSet();
-                return (tree.Color, Foot: foot, Blocks: Fall.Leaves(wood, new Leaves(wood), gone));
+                return (tree.Color, Foot: foot, Blocks: Fall.LeavesLeftWithoutWood(wood, new Leaves(wood), gone));
             }).ToList();
             api.Event.EnqueueMainThreadTask(() =>
             {

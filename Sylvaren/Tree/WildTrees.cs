@@ -91,7 +91,7 @@ public class WildTrees : ModSystem
     {
         var random = new LCGRandom(api.WorldManager.Seed ^ Salt);
         random.InitPositionSeed(chunkX, chunkZ);
-        return random.NextInt(Wilderness.OneIn) == 0 ? random : null;
+        return random.NextInt(Wilderness.OneColumnIn) == 0 ? random : null;
     }
 
     List<(int X, int Z)> Known

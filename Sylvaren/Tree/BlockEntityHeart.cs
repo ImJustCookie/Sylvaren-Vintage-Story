@@ -168,7 +168,7 @@ public class BlockEntityHeart : BlockEntity
     }
 
     // of what fills the reserve, 0 to 1
-    public double Share => Reserve.Share(Runes.Lit, Runes.Points, Height);
+    public double Share => Reserve.LitShare(Runes.Lit, Runes.Points, Height);
 
     public void Carve(BarkFace face, Figure figure)
     {

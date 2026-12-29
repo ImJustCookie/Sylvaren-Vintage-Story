@@ -36,5 +36,5 @@ public class LeafShadeTests
     });
 
     [Fact]
-    public void VigourGoesByFewSteps() => Assert.Equal(5, Enumerable.Range(0, 1000).Select(full => LeafShade.Vigour(full / 999f)).Distinct().Count());
+    public void VigourGoesByFewSteps() => Assert.Equal(5, Enumerable.Range(0, 1000).Select(full => LeafShade.VigourOf(full / 999f)).Distinct().Count());
 }

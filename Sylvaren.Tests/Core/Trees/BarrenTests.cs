@@ -8,8 +8,8 @@ public class BarrenTests
 
     static readonly (int Far, int? Grass, bool Dies)[] land = [.. from x in Enumerable.Range(-36, 73)
                                                                   from z in Enumerable.Range(-36, 73)
-                                                                  let grass = Barren.GrassAt(3, x, z, reach)
-                                                                  select ((int)Math.Sqrt(x * x + z * z), grass, grass is { } left && Barren.Kills(3, x, z, left))];
+                                                                  let grass = Barren.GrassLeftAt(3, x, z, reach)
+                                                                  select ((int)Math.Sqrt(x * x + z * z), grass, grass is { } left && Barren.KillsPlantAt(3, x, z, left))];
 
     [Fact]
     public void TheTrunkStandsInDeadLeaves() => Assert.All(land.Where(at => at.Far < 4), at => Assert.Equal((0, true), (at.Grass, at.Dies)));
@@ -29,7 +29,7 @@ public class BarrenTests
     [InlineData("high", false)]
     [InlineData("compost", false)]
     [InlineData("medium", true)]
-    public void WhatAPlayerBroughtStays(string soil, bool dies) => Assert.Equal(dies, Barren.IsWild(soil));
+    public void WhatAPlayerBroughtStays(string soil, bool dies) => Assert.Equal(dies, Barren.IsWildSoil(soil));
 
     [Fact]
     public void SomePlantsLive()

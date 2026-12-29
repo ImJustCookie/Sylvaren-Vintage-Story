@@ -25,11 +25,11 @@ public class UndergrowthTests
 
     [Fact]
     public void NeighboursAreMostlyOfOneKind() =>
-        Assert.True(Ground.Average(at => Undergrowth.KindOf(3, at.X, at.Z, 5) == Undergrowth.KindOf(3, at.X + 1, at.Z, 5) ? 1 : 0) > 0.5);
+        Assert.True(Ground.Average(at => Undergrowth.DriftingKindAt(3, at.X, at.Z, 5) == Undergrowth.DriftingKindAt(3, at.X + 1, at.Z, 5) ? 1 : 0) > 0.5);
 
     [Fact]
     public void EveryKindIsThere() =>
-        Assert.Equal(5, Enumerable.Range(1, 5).SelectMany(seed => Ground.Select(at => Undergrowth.KindOf(seed, at.X, at.Z, 5))).Distinct().Count());
+        Assert.Equal(5, Enumerable.Range(1, 5).SelectMany(seed => Ground.Select(at => Undergrowth.DriftingKindAt(seed, at.X, at.Z, 5))).Distinct().Count());
 
     [Theory]
     [InlineData(1)]
@@ -37,7 +37,7 @@ public class UndergrowthTests
     [InlineData(3)]
     public void TheCircleIsRoughAndBroken(int seed)
     {
-        var circle = Ground.Where(at => Undergrowth.IsOnCircle(seed, at.X, at.Z, Reach)).ToList();
+        var circle = Ground.Where(at => Undergrowth.IsOnUnevenCircle(seed, at.X, at.Z, Reach)).ToList();
         Assert.InRange(circle.Count, 60, 320);
         Assert.InRange(circle.Max(at => at.Blocks) - circle.Min(at => at.Blocks), 3, 12);
         // it goes most of the way round, not all of it
@@ -46,5 +46,5 @@ public class UndergrowthTests
 
     [Fact]
     public void NoCircleIsLikeAnother() =>
-        Assert.Contains(Ground, at => Undergrowth.IsOnCircle(1, at.X, at.Z, Reach) != Undergrowth.IsOnCircle(2, at.X, at.Z, Reach));
+        Assert.Contains(Ground, at => Undergrowth.IsOnUnevenCircle(1, at.X, at.Z, Reach) != Undergrowth.IsOnUnevenCircle(2, at.X, at.Z, Reach));
 }

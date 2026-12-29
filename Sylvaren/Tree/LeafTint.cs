@@ -75,7 +75,7 @@ public class LeafTint : ModSystem, IRenderer
     {
         if (heart.Foot is not { } foot) return;
         var fork = new Skeleton(heart.Seed).Fork * heart.Height;
-        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y, LeafShade.Vigour(heart.Fullness));
+        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y, LeafShade.VigourOf(heart.Fullness));
         if (followed.TryGetValue(heart, out var was) && was == tree) return;
         // a tree that grew has moved its heart
         foreach (var before in followed.Keys.Where(other => other != heart && foot.Equals(other.Foot)).ToList()) followed.Remove(before);
@@ -139,7 +139,7 @@ public class LeafTint : ModSystem, IRenderer
     static void Shade(TCTCache vars)
     {
         if (!Ours(vars.block)) return;
-        const float none = Beat.Reach * Beat.Reach;
+        const float none = Beat.BlocksPerTurn * Beat.BlocksPerTurn;
         float nearest = none, up = 0.5f, aside = 0.5f, vigour = 1;
         foreach (var tree in trees)
         {
@@ -177,7 +177,7 @@ public class LeafTint : ModSystem, IRenderer
             int at = (map.RectIndex & 63) * 4;
             rects[at] = spot.x1 + wide * (2 * veil + turn);
             rects[at + 1] = spot.y1 + row * (moment * Shades + 0.5f);
-            rects[at + 2] = wide * 255 / StepsPerBlock / Beat.Reach;
+            rects[at + 2] = wide * 255 / StepsPerBlock / Beat.BlocksPerTurn;
             rects[at + 3] = row * (Shades - 1);
         }
     }

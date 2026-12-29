@@ -33,8 +33,8 @@ sealed class Shape
         (this.blocks, this.world, this.foot, at, this.isWild) = (blocks, world, foot, foot.Copy(), isWild);
         var tree = new Skeleton(seed);
         var ground = Land.GroundUnder(world, foot);
-        if (from > 0) old = CellsOf(new Wood(tree, from).On(ground, side));
-        var whole = new Wood(tree, height).On(ground, side);
+        if (from > 0) old = CellsOf(new Wood(tree, from).OnGround(ground, side));
+        var whole = new Wood(tree, height).OnGround(ground, side);
         logs = whole.Logs;
         var room = new Room(whole, new Leaves(whole), SiteAt);
         IsTight = current == null && room.IsTight;
@@ -92,7 +92,7 @@ sealed class Shape
 
     Dictionary<Spot, int> Wanted(Room room)
     {
-        var glow = new Glow(room.Wood, room.Leaves);
+        var glow = new CrownLight(room.Wood, room.Leaves);
         var wanted = room.Wood.Logs.ToDictionary(log => log, log => blocks.Trunk(room.Wood.Logs, log));
         foreach (var twig in room.Wood.Twigs) wanted[twig] = blocks.Branchy;
         foreach (var leaf in room.Leaves.Blocks) wanted[leaf] = glow.Blocks.Contains(leaf) ? blocks.Lit : blocks.Plain;

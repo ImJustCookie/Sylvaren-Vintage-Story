@@ -18,7 +18,7 @@ static class LivingTint
         var made = new SKBitmap(2 * Turn * Frosts, tint.Height);
         for (int x = 0; x < made.Width; x++)
         {
-            int from = (int)MathF.Round(Beat.At(-x / (float)Turn) * (tint.Width - 1));
+            int from = (int)MathF.Round(Beat.BrightnessAt(-x / (float)Turn) * (tint.Width - 1));
             float white = Whitest * (x / (2 * Turn)) / (Frosts - 1);
             for (int y = 0; y < made.Height; y++) made.SetPixel(x, y, Mix(tint.GetPixel(from, y), white));
         }

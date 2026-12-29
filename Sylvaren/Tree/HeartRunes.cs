@@ -56,7 +56,7 @@ public sealed class HeartRunes
     // the tree has grown, they come out on its new bark
     public void Take(HeartRunes before, IReadOnlyCollection<BarkFace> bark)
     {
-        var faces = BarkFace.Carry([.. before.carvings.Select(carving => carving.Face)], bark);
+        var faces = BarkFace.OnNewBark([.. before.carvings.Select(carving => carving.Face)], bark);
         carvings.Clear();
         carvings.AddRange(before.carvings.Select((carving, i) => carving with { Face = faces[i] }));
         points = before.points;

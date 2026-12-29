@@ -11,14 +11,14 @@ public class HeartPlaceTests
     {
         var wood = new Wood(new Skeleton(seed), height);
         var leaves = new Leaves(wood);
-        return (height, wood, leaves, HeartPlace.Find(wood, leaves));
+        return (height, wood, leaves, HeartPlace.OtherPlaces(wood, leaves));
     }
 
     [Fact]
     public void EveryTreeHasAPlaceForItsHeart() => Assert.All(trees, tree => Assert.NotEmpty(tree.Places));
 
     [Fact]
-    public void AHandReachesItFromTheGround() => Assert.All(trees, tree => Assert.All(tree.Places, place => Assert.InRange(place.Lowest, 1, HeartPlace.ReachAt(tree.Height))));
+    public void AHandReachesItFromTheGround() => Assert.All(trees, tree => Assert.All(tree.Places, place => Assert.InRange(place.Lowest, 1, HeartPlace.HighestInReach(tree.Height))));
 
     [Fact]
     public void AHeartSitsOnBareBark() => Assert.All(trees, tree => Assert.All(tree.Places, place =>
@@ -64,11 +64,11 @@ public class HeartPlaceTests
     static readonly Func<int, int, int?>[] lands =
     [
         (_, _) => 0,
-        (x, z) => Math.Clamp((x + z) / 4, -Footing.Deepest, Footing.Highest - 1),
+        (x, z) => Math.Clamp((x + z) / 4, -Footing.DeepestFoot, Footing.HighestRoot - 1),
         (x, z) => (int)Math.Floor(Math.Sin(x * 0.5) * 1.4 + Math.Cos(z * 0.6) * 1.4 - 1.39),
     ];
 
-    static readonly HeartPlace[][] lives = [.. from seed in Enumerable.Range(1, 10) from land in lands select Growth.Heights.Select(height => new Wood(new Skeleton(seed), height).On(land).Heart!).ToArray()];
+    static readonly HeartPlace[][] lives = [.. from seed in Enumerable.Range(1, 10) from land in lands select Growth.Heights.Select(height => new Wood(new Skeleton(seed), height).OnGround(land).Heart!).ToArray()];
 
     [Fact]
     public void ItNeverTurnsAsTheTreeGrows() => Assert.All(lives, life => Assert.Single(life.Select(heart => heart.Side).Distinct()));
@@ -95,9 +95,9 @@ public class HeartPlaceTests
     }
 
     [Fact]
-    public void ItIsNotDownInTheGrass() => Assert.All(trees, tree => Assert.InRange(tree.Wood.Heart!.Lowest, 1, HeartPlace.ReachAt(tree.Height)));
+    public void ItIsNotDownInTheGrass() => Assert.All(trees, tree => Assert.InRange(tree.Wood.Heart!.Lowest, 1, HeartPlace.HighestInReach(tree.Height)));
 
     [Fact]
     public void ItKeepsItsSideWhenTheLandChanges() => Assert.All(Cell.Sides.Where(side => side.Y == 0), side =>
-        Assert.Equal(side, new Wood(new Skeleton(4), 54).On(lands[2], side).Heart!.Side));
+        Assert.Equal(side, new Wood(new Skeleton(4), 54).OnGround(lands[2], side).Heart!.Side));
 }

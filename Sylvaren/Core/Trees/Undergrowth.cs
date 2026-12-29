@@ -1,13 +1,11 @@
 namespace Sylvaren.Core.Trees;
 
-// what grows on the ground around a wild tree: a rough circle of the plants of the land, a few flowers inside
 public static class Undergrowth
 {
     const float DriftSize = 7, PatchSize = 4;
     const double Thickest = 0.4, Thinnest = 0.06, Bare = 0.2;
     const double CircleAt = 0.48, Uneven = 0.36, Gap = 0.3, CircleChance = 0.75;
 
-    // far: 0 at the trunk, 1 at the edge
     public static bool HasFlower(int seed, int x, int z, double far)
     {
         if (far >= 1) return false;
@@ -16,12 +14,10 @@ public static class Undergrowth
         return Cell.Noise(seed, x, 0, z, 2) < chance * (isInPatch ? 1 : Bare);
     }
 
-    // neighbours are mostly of one kind, as if they had spread
-    public static int KindOf(int seed, int x, int z, int kinds) =>
+    public static int DriftingKindAt(int seed, int x, int z, int kinds) =>
         Math.Clamp((int)((Cell.Smooth(seed, x / DriftSize, z / DriftSize, 3) - 0.2f) / 0.6f * kinds + (Cell.Noise(seed, x, 0, z, 4) - 0.5f) * 1.2f), 0, kinds - 1);
 
-    // drawn by an unsteady hand: never quite round, thick here, broken there
-    public static bool IsOnCircle(int seed, int x, int z, int reach)
+    public static bool IsOnUnevenCircle(int seed, int x, int z, int reach)
     {
         double blocks = Math.Sqrt(x * x + z * z);
         if (blocks == 0 || Along(8) < Gap) return false;

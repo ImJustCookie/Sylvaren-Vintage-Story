@@ -3,12 +3,10 @@ namespace Sylvaren.Core.Trees;
 public enum Site
 {
     Free,
-    // the land and what grows on it: never replaced, but a tree may touch it
     Natural,
     Built,
 }
 
-// the part of a tree that can stand among what players built, and whether that is enough of it
 public sealed class Room
 {
     const double TrunkInTheWay = 0.1, CrownLeft = 0.6;
@@ -24,15 +22,14 @@ public sealed class Room
     {
         this.look = look;
         if (HasRoomForWood((0, 0, 0))) standing.Add((0, 0, 0));
-        Spread(wood.Logs, HasRoomForWood);
-        Spread(wood.Twigs, HasRoomForLeaf);
-        // a leaf goes with the branch it hangs from
-        var bearers = Bearers(wood.Logs.Concat(wood.Twigs), leaves.Blocks.Contains);
-        Spread(leaves.Blocks.Where(leaf => standing.Contains(bearers[leaf])).ToHashSet(), HasRoomForLeaf);
+        GrowFromWhatStands(wood.Logs, HasRoomForWood);
+        GrowFromWhatStands(wood.Twigs, HasRoomForLeaf);
+        var bearers = NearestBearers(wood.Logs.Concat(wood.Twigs), leaves.Blocks.Contains);
+        GrowFromWhatStands(leaves.Blocks.Where(leaf => standing.Contains(bearers[leaf])).ToHashSet(), HasRoomForLeaf);
 
         Wood = new Wood(wood, standing);
         Leaves = new Leaves(leaves, standing);
-        Heart = wood.Heart is { } best && best.Blocks.All(standing.Contains) && IsInTheOpen(best) ? best : HeartPlace.Find(Wood, Leaves).FirstOrDefault(IsInTheOpen);
+        Heart = wood.Heart is { } best && best.Blocks.All(standing.Contains) && IsInTheOpen(best) ? best : HeartPlace.OtherPlaces(Wood, Leaves).FirstOrDefault(IsInTheOpen);
         IsTight = Heart == null || IsTrunkBlocked(wood) || standing.Count < CrownLeft * (wood.Logs.Count + wood.Twigs.Count + leaves.Blocks.Count);
     }
 
@@ -44,12 +41,10 @@ public sealed class Room
 
     public bool IsTight { get; }
 
-    // from what stands already, so nothing grows on behind a wall
-    void Spread(IReadOnlySet<Spot> blocks, Func<Spot, bool> hasRoom) =>
+    void GrowFromWhatStands(IReadOnlySet<Spot> blocks, Func<Spot, bool> hasRoom) =>
         standing.UnionWith(Cell.Reached(standing, block => blocks.Contains(block) && hasRoom(block)));
 
-    // the nearest wood each hanging block is held by
-    internal static Dictionary<Spot, Spot> Bearers(IEnumerable<Spot> wood, Func<Spot, bool> hangs)
+    internal static Dictionary<Spot, Spot> NearestBearers(IEnumerable<Spot> wood, Func<Spot, bool> hangs)
     {
         var bearers = wood.ToDictionary(block => block);
         var next = new Queue<Spot>(bearers.Keys);
@@ -60,7 +55,7 @@ public sealed class Room
     }
 
     bool HasRoomForWood(Spot at) =>
-        !IsBuilt(at) && !Enumerable.Range(1, Headroom).Any(down => IsBuilt((at.X, at.Y - down, at.Z))) && !IsIndoors(at);
+        !IsBuilt(at) && !Enumerable.Range(1, Headroom).Any(down => IsBuilt((at.X, at.Y - down, at.Z))) && !IsUnderARoof(at);
 
     bool HasRoomForLeaf(Spot at)
     {
@@ -68,16 +63,14 @@ public sealed class Room
             for (int y = -Gap; y <= Gap; y++)
                 for (int z = -Gap; z <= Gap; z++)
                     if (IsBuilt((at.X + x, at.Y + y, at.Z + z))) return false;
-        return !IsIndoors(at);
+        return !IsUnderARoof(at);
     }
 
-    // a hut without a door is still a hut
-    bool IsIndoors(Spot at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => IsBuilt((at.X, at.Y + up, at.Z)));
+    bool IsUnderARoof(Spot at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => IsBuilt((at.X, at.Y + up, at.Z)));
 
     bool IsInTheOpen(HeartPlace place) =>
         place.Blocks.All(at => SiteAt(at) == Site.Free && SiteAt(Cell.Beside(at, place.Side)) == Site.Free);
 
-    // without its roots
     bool IsTrunkBlocked(Wood wood)
     {
         int waist = Math.Max(2, (int)wood.Height / 12), top = Math.Max(3, (int)wood.Height / 8);

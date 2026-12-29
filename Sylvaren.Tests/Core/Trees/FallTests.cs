@@ -11,8 +11,8 @@ public class FallTests
     {
         var there = wood.Logs.Where(log => wasGone?.Invoke(log) != true).ToHashSet();
         var cut = there.Where(isCut).ToHashSet();
-        var logs = Fall.Logs(cut, log => there.Contains(log) && !cut.Contains(log), at => at.Y < 0);
-        return (logs, Fall.Leaves(wood, leaves, cut.Concat(logs).ToHashSet()));
+        var logs = Fall.LooseLogsTopDown(cut, log => there.Contains(log) && !cut.Contains(log), at => at.Y < 0);
+        return (logs, Fall.LeavesLeftWithoutWood(wood, leaves, cut.Concat(logs).ToHashSet()));
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class FallTests
     public void ALowPieceOverNothingFalls()
     {
         HashSet<Spot> beam = [(0, 0, 0), (1, 0, 0), (2, 0, 0)];
-        Assert.Equal([(2, 0, 0)], Fall.Logs(new HashSet<Spot> { (1, 0, 0) }, log => log != (1, 0, 0) && beam.Contains(log), at => at == (0, -1, 0)));
+        Assert.Equal([(2, 0, 0)], Fall.LooseLogsTopDown(new HashSet<Spot> { (1, 0, 0) }, log => log != (1, 0, 0) && beam.Contains(log), at => at == (0, -1, 0)));
     }
 
     [Fact]

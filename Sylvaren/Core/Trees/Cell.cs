@@ -26,7 +26,6 @@ public static class Cell
         return reached;
     }
 
-    // 0 to 1, always the same for the same numbers
     public static float Noise(int seed, int x, int y, int z, int salt)
     {
         unchecked
@@ -41,12 +40,11 @@ public static class Cell
         }
     }
 
-    // the same, from one patch to the next
     public static float Smooth(int seed, float x, float z, int salt)
     {
         int i = (int)MathF.Floor(x), j = (int)MathF.Floor(z);
         float a = x - i, b = z - j;
-        (a, b) = (a * a * (3 - 2 * a), b * b * (3 - 2 * b));
+        (a, b) = (Curve.Ease(a), Curve.Ease(b));
         float Row(int k) => Noise(seed, i, 0, k, salt) * (1 - a) + Noise(seed, i + 1, 0, k, salt) * a;
         return Row(j) * (1 - b) + Row(j + 1) * b;
     }

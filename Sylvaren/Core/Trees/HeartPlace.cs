@@ -1,24 +1,19 @@
 namespace Sylvaren.Core.Trees;
 
-// Width 1 to 4: an even one is centred up and right of its block
 public sealed record HeartPlace(Spot At, Spot Side, int Width)
 {
-    // a hand has to touch its lowest blocks from the ground
-    public static int ReachAt(float height) => height < 54 ? 3 : 5;
+    public static int HighestInReach(float height) => height < 54 ? 3 : 5;
 
-    // a player stands two blocks in front, and the ground stays under it
-    public bool IsInReach(float height, Func<int, int, int?> ground) =>
-        ground(At.X + 2 * Side.X, At.Z + 2 * Side.Z) is { } floor && Lowest - floor <= ReachAt(height)
+    public bool IsInReachOfAHand(float height, Func<int, int, int?> ground) =>
+        ground(At.X + 2 * Side.X, At.Z + 2 * Side.Z) is { } floor && Lowest - floor <= HighestInReach(height)
         && Blocks.All(at => new[] { 0, 1, 2 }.All(far => ground(at.X + far * Side.X, at.Z + far * Side.Z) is not { } under || at.Y > under));
 
-    // in front of it, over the ground a player stands on
-    public bool IsBefore(int x, int z)
+    public bool IsJustInFront(int x, int z)
     {
         int ahead = (x - At.X) * Side.X + (z - At.Z) * Side.Z;
         return ahead is > 0 and <= 3 && Blocks.Any(at => Math.Abs((x - at.X) * Side.Z - (z - at.Z) * Side.X) <= 1);
     }
 
-    // close, square to it and at its height, or an arm would miss it: y is under the feet
     public bool IsFacedFrom(double x, double y, double z)
     {
         double fromX = x - At.X - 0.5, fromZ = z - At.Z - 0.5, ahead = fromX * Side.X + fromZ * Side.Z - 0.5;
@@ -39,8 +34,7 @@ public sealed record HeartPlace(Spot At, Spot Side, int Width)
         }
     }
 
-    // when a house stands against its own: the best first, some on every side
-    public static IReadOnlyList<HeartPlace> Find(Wood wood, Leaves leaves)
+    public static IReadOnlyList<HeartPlace> OtherPlaces(Wood wood, Leaves leaves)
     {
         var some = new HeartSearch(wood, leaves).Places().GroupBy(found => found.Place.Side).SelectMany(side => BestFirst(side).Take(24));
         return [.. BestFirst(some).Select(found => found.Place)];

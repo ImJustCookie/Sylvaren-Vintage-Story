@@ -52,8 +52,8 @@ public sealed class Mourning(ICoreClientAPI capi) : IRenderer
             return;
         }
         if ((int)(seconds / Grief.Every) is var beat && beat > before && beat < Grief.Beats) Thud();
-        Kneel(Lowered * Grief.Down(seconds));
-        shade.A = Darkest * Grief.At(seconds);
+        Kneel(Lowered * Grief.ShareKneeling(seconds));
+        shade.A = Darkest * Grief.Darkness(seconds);
         capi.Render.Render2DTexture(veil!.TextureId, 0, 0, capi.Render.FrameWidth, capi.Render.FrameHeight, 10, shade);
     }
 

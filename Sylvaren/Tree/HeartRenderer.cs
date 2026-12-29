@@ -81,7 +81,7 @@ public class HeartRenderer : ModSystem, IRenderer
             // an even heart is up and right of its block
             float aside = heart.Width % 2 == 0 ? 0.5f : 0;
             centre.Set((float)(heart.Pos.X + 0.5 - eye.X) + face.X * Out + right.X * aside, (float)(heart.Pos.InternalY + 0.5 - eye.Y) + aside, (float)(heart.Pos.Z + 0.5 - eye.Z) + face.Z * Out + right.Z * aside);
-            if (isMine && before < Pact.In && lamp.Held >= Pact.In && lamp.Held < Pact.Out) capi.ModLoader.GetModSystem<Gift>().Begin(new(eye.X + centre.X, eye.Y + centre.Y, eye.Z + centre.Z), heart.Tint, lamp.Held);
+            if (isMine && before < Pact.ArmIsIn && lamp.Held >= Pact.ArmIsIn && lamp.Held < Pact.ArmIsOut) capi.ModLoader.GetModSystem<Gift>().Begin(new(eye.X + centre.X, eye.Y + centre.Y, eye.Z + centre.Z), heart.Tint, lamp.Held);
             float far = centre.Length();
             if (far > Far || centre.Dot(face) > 0) continue;
             if (!drawing)
@@ -95,7 +95,7 @@ public class HeartRenderer : ModSystem, IRenderer
             program.Uniform("right", right);
             program.Uniform("facing", face);
             // the offset of the game's own hands
-            (arm.X, arm.Y) = (isMine && isArmOver && lamp.Held < Pact.Out ? Reach : 0, -0.3f - Math.Max(0, capi.Settings.Int["fieldOfView"] / 90f - 1) / 2);
+            (arm.X, arm.Y) = (isMine && isArmOver && lamp.Held < Pact.ArmIsOut ? Reach : 0, -0.3f - Math.Max(0, capi.Settings.Int["fieldOfView"] / 90f - 1) / 2);
             program.Uniform("arm", arm);
             program.Uniform("size", holes[heart.Width - 1]);
             program.Uniform("tint", tint);
@@ -104,8 +104,8 @@ public class HeartRenderer : ModSystem, IRenderer
             program.Uniform("strokes", (int)lamp.Name.Strokes);
             program.Uniform("marks", (int)lamp.Name.Marks);
             program.Uniform("middle", lamp.Middle);
-            program.Uniform("written", Pact.Written(lamp.Held));
-            program.Uniform("pulse", heart.Name.IsEmpty ? 0f : Pact.Pulse(lamp.Held));
+            program.Uniform("written", Pact.ShareOfNameWritten(lamp.Held));
+            program.Uniform("pulse", heart.Name.IsEmpty ? 0f : Pact.PulseUnderHand(lamp.Held));
             program.Uniforms4("turns", 12, lamp.Turns);
             program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
             render.RenderMesh(effect.Mesh);
@@ -121,8 +121,8 @@ public class HeartRenderer : ModSystem, IRenderer
         lamp.Seen += deltaTime;
         if (heart.Name.IsEmpty)
         {
-            lamp.Held = Math.Min(lamp.Held, Pact.Given) - deltaTime;
-            if (lamp.Held <= Pact.In) lamp.Name = default;
+            lamp.Held = Math.Min(lamp.Held, Pact.NameIsGiven) - deltaTime;
+            if (lamp.Held <= Pact.ArmIsIn) lamp.Name = default;
             return;
         }
         if (lamp.Name != heart.Name) Learn(lamp, heart.Name);

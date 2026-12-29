@@ -56,7 +56,7 @@ public class DyingTrees : ModSystem
         {
             float seconds = (api.World.ElapsedMilliseconds - began) / 1000f;
             var bulk = api.World.BulkBlockAccessor;
-            ground.SpreadTo(bulk, DeathWave.Front(seconds, tree.Height));
+            ground.SpreadTo(bulk, DeathWave.BlocksReached(seconds, tree.Height));
             if (++ticks % LeavesEvery == 0)
                 for (int n = 0; n < Most && leaves?.TryPeek(out var next) == true && next.When <= seconds; n++)
                 {
@@ -74,7 +74,7 @@ public class DyingTrees : ModSystem
     static Queue<(Spot At, float When, bool IsGone)> LeavesOf(DeadTree tree)
     {
         var wood = new Wood(new Skeleton(tree.Seed), tree.Height);
-        return new(Shedding.Of(wood, new Leaves(wood), tree.Seed, tree.Height));
+        return new(Shedding.Steps(wood, new Leaves(wood), tree.Seed, tree.Height));
     }
 
     void Shed(DeadTree tree, IBulkBlockAccessor bulk, Spot at, bool isGone)

@@ -1,42 +1,34 @@
 namespace Sylvaren.Core.Trees;
 
-// the magic a tree holds: runes in its bark let its garden fill it
 public static class Reserve
 {
-    // to fill it with every rune lit, and with none
-    const double Days = 10, BareDays = 108;
+    const double DaysToFillAllLit = 10, DaysToFillUnlit = 108;
 
-    // what of a tree a full reserve grows back
-    const double Healed = 0.25;
+    const double TreeHealedByFullReserve = 0.25;
 
-    public const double Planted = 0.25;
+    public const double ShareWhenPlanted = 0.25;
 
-    // Enough: the points a family needs to do all it can for a tree of that size
     static readonly (int Height, double Most, int Enough)[] sizes = [(10, 100, 15), (18, 200, 15), (28, 400, 40), (40, 800, 70), (54, 1500, 100), (70, 2500, 100)];
 
     static readonly Dictionary<string, Family> families = new() { ["silva"] = Family.Trees, ["daelen"] = Family.Plants, ["avaen"] = Family.Water, ["eli"] = Family.Animals };
 
     public static double Most(int height) => SizeOf(height).Most;
 
-    // null when that rune does nothing for a tree
     public static Family? FamilyOf(string? rune) => rune != null && families.TryGetValue(rune, out var family) ? family : null;
 
     public static string RuneOf(Family family) => families.First(rune => rune.Value == family).Key;
 
-    // 0 when the family is missing, 1 when it could not do more for a tree of that size
     public static double Level(int points, int height) => Math.Min(1, (double)points / SizeOf(height).Enough);
 
-    // the same rune twice is worth one
-    public static double Share(IEnumerable<Family> lit, Func<Family, int> points, int height) =>
+    public static double LitShare(IEnumerable<Family> lit, Func<Family, int> points, int height) =>
         lit.Distinct().Sum(family => Level(points(family), height)) / families.Count;
 
-    public static double After(double now, double days, double share, int height) =>
+    public static double MagicAfter(double now, double days, double share, int height) =>
         Math.Clamp(now + days * PerDay(share, height), 0, Most(height));
 
-    public static double PerDay(double share, int height) => Most(height) * (1 / BareDays + share * (1 / Days - 1 / BareDays));
+    public static double PerDay(double share, int height) => Most(height) * (1 / DaysToFillUnlit + share * (1 / DaysToFillAllLit - 1 / DaysToFillUnlit));
 
-    // of a tree of that many blocks
-    public static double CostOf(int height, int size) => Most(height) / Math.Max(1, size * Healed);
+    public static double CostPerBlock(int height, int size) => Most(height) / Math.Max(1, size * TreeHealedByFullReserve);
 
     static (int Height, double Most, int Enough) SizeOf(int height) => sizes.LastOrDefault(size => size.Height <= height, sizes[0]);
 }

@@ -10,5 +10,5 @@ public class PainTests
     [InlineData(2.5f, 3, 1.5f)]
     [InlineData(1, 3, 0)]
     [InlineData(0.4f, 3, 0)]
-    public void ItNeverKills(float health, float much, float taken) => Assert.Equal(taken, Pain.Of(health, much));
+    public void ItNeverKills(float health, float much, float taken) => Assert.Equal(taken, Pain.Bearable(health, much));
 }

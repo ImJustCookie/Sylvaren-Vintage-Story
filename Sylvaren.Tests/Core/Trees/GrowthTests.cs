@@ -40,27 +40,27 @@ public class GrowthTests
     [Fact]
     public void ATreePlantedTallHasTheAgeOfIt()
     {
-        Assert.All(Growth.Heights, height => Assert.Equal(height, Growth.HeightAt(Growth.AgeOf(height), Plenty, 0)));
-        Assert.Equal(Growth.AgeOf(28), Growth.AgeOf(35));
+        Assert.All(Growth.Heights, height => Assert.Equal(height, Growth.HeightAt(Growth.MonthsAt(height), Plenty, 0)));
+        Assert.Equal(Growth.MonthsAt(28), Growth.MonthsAt(35));
     }
 
     [Fact]
     public void ATreeKnowsWhatComesNext()
     {
-        Assert.Equal((28, 9, 60), Growth.After(18));
-        Assert.Null(Growth.After(70));
+        Assert.Equal((28, 9, 60), Growth.NextStage(18));
+        Assert.Null(Growth.NextStage(70));
     }
 
     [Fact]
     public void MonthsCountForMoreInAFineGarden()
     {
-        Assert.Equal(6, Growth.Older(4, 2, 1, 18), 6);
-        Assert.Equal(5, Growth.Older(4, 2, 0.5, 18), 6);
+        Assert.Equal(6, Growth.AgeAfter(4, 2, 1, 18), 6);
+        Assert.Equal(5, Growth.AgeAfter(4, 2, 0.5, 18), 6);
     }
 
     [Fact]
-    public void ALongWaitDoesNotSkipASize() => Assert.Equal(9, Growth.Older(4, 500, 1, 18), 6);
+    public void ALongWaitDoesNotSkipASize() => Assert.Equal(9, Growth.AgeAfter(4, 500, 1, 18), 6);
 
     [Fact]
-    public void AGiantStopsAgeing() => Assert.Equal(36, Growth.Older(36, 500, 1, 70), 6);
+    public void AGiantStopsAgeing() => Assert.Equal(36, Growth.AgeAfter(36, 500, 1, 70), 6);
 }

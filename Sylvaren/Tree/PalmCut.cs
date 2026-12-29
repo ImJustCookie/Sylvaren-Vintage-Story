@@ -18,7 +18,7 @@ static class PalmCut
         if (player.Entity.Api.Side == EnumAppSide.Client && player.Entity.AnimManager.IsAnimationActive(Gesture)) return false;
         if (!May(player, at)) return false;
         player.Entity.AnimManager.StartAnimation(Gesture);
-        if (player.Entity.Api.Side == EnumAppSide.Client) player.Entity.Api.ModLoader.GetModSystem<Grip>().Take(BlockEntityHeart.At(player.Entity.World, at.Position)!.Middle, Seconds + Pact.Leaves);
+        if (player.Entity.Api.Side == EnumAppSide.Client) player.Entity.Api.ModLoader.GetModSystem<Grip>().Take(BlockEntityHeart.At(player.Entity.World, at.Position)!.Middle, Seconds + Pact.MagicFades);
         return true;
     }
 
@@ -52,7 +52,7 @@ static class PalmCut
         if (player is not IServerPlayer server || !May(player, at)) return;
         var bonds = player.Entity.Api.ModLoader.GetModSystem<Bonds>();
         if (BlockEntityHeart.At(player.Entity.World, at.Position) is not { } heart || !bonds.Bind(server, heart)) return;
-        Bonds.HoldStill(server, Pact.Leaves);
+        Bonds.HoldStill(server, Pact.MagicFades);
         Wound.Hurt(server, Blood);
     }
 

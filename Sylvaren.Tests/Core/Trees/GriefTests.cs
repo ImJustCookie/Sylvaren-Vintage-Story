@@ -4,7 +4,7 @@ namespace Sylvaren.Tests.Core.Trees;
 
 public class GriefTests
 {
-    static readonly float[] felt = [.. Enumerable.Range(0, (int)(Grief.Seconds * 100) + 1).Select(i => Grief.At(i / 100f))];
+    static readonly float[] felt = [.. Enumerable.Range(0, (int)(Grief.Seconds * 100) + 1).Select(i => Grief.Darkness(i / 100f))];
 
     [Fact]
     public void ItComesAndGoes()
@@ -17,9 +17,9 @@ public class GriefTests
     [Fact]
     public void TheyFallAndStandAgain()
     {
-        Assert.Equal(0, Grief.Down(0));
-        Assert.Equal(1, Grief.Down(2));
-        Assert.Equal(0, Grief.Down(Grief.Seconds));
+        Assert.Equal(0, Grief.ShareKneeling(0));
+        Assert.Equal(1, Grief.ShareKneeling(2));
+        Assert.Equal(0, Grief.ShareKneeling(Grief.Seconds));
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public class DeathWaveTests
     [Fact]
     public void ItOnlyGoesForward() => Assert.All(Growth.Heights, height =>
     {
-        var fronts = Enumerable.Range(0, 60).Select(i => DeathWave.Front(i / 10f, height)).ToList();
+        var fronts = Enumerable.Range(0, 60).Select(i => DeathWave.BlocksReached(i / 10f, height)).ToList();
         Assert.Equal(0, fronts[0]);
         Assert.Equal(DeathWave.Reach(height), fronts[^1]);
         Assert.All(fronts.Zip(fronts.Skip(1)), pair => Assert.True(pair.Second >= pair.First));
@@ -22,7 +22,7 @@ public class DeathWaveTests
 
     [Fact]
     public void AllKeepTheSameTime() => Assert.All(Growth.Heights, height => Assert.All(new[] { 0.1f, 0.4f, 0.8f }, far =>
-        Assert.Equal(far * DeathWave.Reach(height), DeathWave.Front(DeathWave.When(far, height), height), 0.01f)));
+        Assert.Equal(far * DeathWave.Reach(height), DeathWave.BlocksReached(DeathWave.SecondsToReach(far, height), height), 0.01f)));
 
     [Fact]
     public void ItsLightFades() => Assert.All(Growth.Heights, height =>

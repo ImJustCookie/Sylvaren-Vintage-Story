@@ -4,7 +4,6 @@ namespace Sylvaren.Core.Trees;
 
 public sealed record Joint(Vector3 At, Vector3 Along, int Parent);
 
-// an old aethorn, 1 high, its foot at 0
 public sealed class Skeleton
 {
     public const int TrunkSteps = 24;
@@ -18,11 +17,11 @@ public sealed class Skeleton
     {
         Seed = seed;
         random = new Random(seed);
-        Trunk();
+        BendTrunkLikeABonsai();
         Stout = Pick(0.9f, 1.15f);
         var crown = new Crown(random, Fork);
         Wide = crown.Wide;
-        Limbs(crown);
+        GrowLimbs(crown);
         roots = Roots(random.Next(6, 9));
     }
 
@@ -34,7 +33,6 @@ public sealed class Skeleton
 
     public IReadOnlyList<Vector3[]> RootPaths => roots;
 
-    // where the trunk parts into limbs
     public Vector3 Fork => joints[TrunkSteps].At;
 
     public float Wide { get; }
@@ -43,14 +41,13 @@ public sealed class Skeleton
 
     float Pick(float from, float to) => from + (float)random.NextDouble() * (to - from);
 
-    int Grow(Vector3 at, int parent)
+    int AddJoint(Vector3 at, int parent)
     {
         joints.Add(new Joint(at, parent < 0 ? Vector3.UnitY : Vector3.Normalize(at - joints[parent].At), parent));
         return joints.Count - 1;
     }
 
-    // leans in an S, like a bonsai
-    void Trunk()
+    void BendTrunkLikeABonsai()
     {
         float facing = Pick(0, MathF.Tau), sway = Pick(0.04f, 0.11f), wave = Pick(0.70f, 0.92f), lean = Pick(0.01f, 0.09f), twist = Pick(0.02f, 0.05f);
         float fork = Pick(0.24f, 0.32f);
@@ -59,47 +56,47 @@ public sealed class Skeleton
         {
             float t = i / (float)TrunkSteps;
             float bend = lean * t + sway * (MathF.Cos(MathF.Tau * wave * t) - 1) * 0.62f + sway * 1.1f * t * t;
-            Grow(along * bend + across * (twist * MathF.Sin(MathF.PI * 1.5f * t)) + Vector3.UnitY * (fork * t), i - 1);
+            AddJoint(along * bend + across * (twist * MathF.Sin(MathF.PI * 1.5f * t)) + Vector3.UnitY * (fork * t), i - 1);
         }
     }
 
-    // each limb takes its side of the crown, the lowest ones leave the trunk first
-    void Limbs(Crown crown)
+    void GrowLimbs(Crown crown)
     {
         var tips = crown.Tips;
         int count = random.Next(4, 6);
         int SideOf(Vector3 tip) => (int)((MathF.Atan2(tip.Z - crown.Middle.Z, tip.X - crown.Middle.X) + crown.Turn + MathF.Tau) / MathF.Tau * count) % count;
         int[][] sides = [.. Enumerable.Range(0, tips.Length).GroupBy(i => SideOf(tips[i])).Select(side => side.ToArray()).OrderByDescending(side => side.Average(i => tips[i].Y))];
-        for (int i = 0; i < sides.Length; i++) Split(TrunkSteps - i * 2 - (i > 1 ? 1 : 0), sides[i], tips);
+        for (int i = 0; i < sides.Length; i++) SplitUntilOneTwig(TrunkSteps - i * 2 - (i > 1 ? 1 : 0), sides[i], tips);
     }
 
-    // parts in two until one twig is left
-    void Split(int foot, int[] bears, Vector3[] tips)
+    void SplitUntilOneTwig(int foot, int[] bears, Vector3[] tips)
     {
         if (bears is [int twig])
         {
             int first = joints.Count;
-            twigs[twig] = (first, Bend(foot, tips[twig], true));
+            twigs[twig] = (first, GrowBranch(foot, tips[twig], true));
             return;
         }
         var start = joints[foot].At;
         var middle = bears.Aggregate(Vector3.Zero, (sum, i) => sum + tips[i]) / bears.Length;
-        // the branch stays under its leaves
         middle.Y -= 0.22f * Vector3.Distance(start, middle);
-        int fork = Bend(foot, Vector3.Lerp(start, middle, Pick(0.34f, 0.50f)), false);
+        int fork = GrowBranch(foot, Vector3.Lerp(start, middle, Pick(0.34f, 0.50f)), false);
+        var (one, other) = InTwoAtWidestGap(bears, middle, tips);
+        SplitUntilOneTwig(fork, one, tips);
+        SplitUntilOneTwig(fork, other, tips);
+    }
 
-        // cut at the widest gap along the longest way across
+    static (int[], int[]) InTwoAtWidestGap(int[] bears, Vector3 middle, Vector3[] tips)
+    {
         var one = tips[bears.MaxBy(i => Vector3.Distance(tips[i], middle))];
         var axis = one - tips[bears.MaxBy(i => Vector3.Distance(tips[i], one))];
         int[] row = [.. bears.OrderBy(i => Vector3.Dot(tips[i], axis))];
         int cut = Enumerable.Range(1, row.Length - 1).Where(i => i >= row.Length * 0.25f && i <= row.Length * 0.75f).DefaultIfEmpty(1)
             .MaxBy(i => Vector3.Dot(tips[row[i]] - tips[row[i - 1]], axis));
-        Split(fork, row[..cut], tips);
-        Split(fork, row[cut..], tips);
+        return (row[..cut], row[cut..]);
     }
 
-    // a curved branch, a twig turns up at its end
-    int Bend(int foot, Vector3 end, bool twig)
+    int GrowBranch(int foot, Vector3 end, bool twig)
     {
         var start = joints[foot].At;
         var span = end - start;
@@ -112,7 +109,7 @@ public sealed class Skeleton
         for (int s = 1; s <= steps; s++)
         {
             float t = s / (float)steps, u = 1 - t;
-            last = Grow(u * u * u * start + 3 * u * u * t * leave + 3 * u * t * t * arrive + t * t * t * end, last);
+            last = AddJoint(u * u * u * start + 3 * u * u * t * leave + 3 * u * t * t * arrive + t * t * t * end, last);
         }
         return last;
     }

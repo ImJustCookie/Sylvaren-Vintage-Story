@@ -8,7 +8,7 @@ public class SheddingTests
     {
         var wood = new Wood(new Skeleton(3), height);
         var leaves = new Leaves(wood);
-        return (height, wood, leaves, Shedding.Of(wood, leaves, 3, height));
+        return (height, wood, leaves, Shedding.Steps(wood, leaves, 3, height));
     })];
 
     [Fact]
@@ -32,7 +32,7 @@ public class SheddingTests
 
     [Fact]
     public void TheWaveComesFirst() => Assert.All(trees, tree => Assert.All(tree.Steps, step =>
-        Assert.True(step.When >= DeathWave.When(MathF.Sqrt(step.At.X * step.At.X + step.At.Z * step.At.Z) / DeathWave.Reach(tree.Height), tree.Height))));
+        Assert.True(step.When >= DeathWave.SecondsToReach(MathF.Sqrt(step.At.X * step.At.X + step.At.Z * step.At.Z) / DeathWave.Reach(tree.Height), tree.Height))));
 
     [Fact]
     public void TheTwigsHoldLongest() => Assert.All(trees, tree =>

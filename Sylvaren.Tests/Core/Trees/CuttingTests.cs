@@ -5,7 +5,7 @@ namespace Sylvaren.Tests.Core.Trees;
 public class CuttingTests
 {
     static double With(params (Life Life, string Kind, int Count)[] living) =>
-        Cutting.Chance(new(living.ToDictionary(some => (some.Life, some.Kind), some => some.Count)));
+        Cutting.ChanceToRoot(new(living.ToDictionary(some => (some.Life, some.Kind), some => some.Count)));
 
     [Fact]
     public void BareLandIsSeldomEnough() => Assert.Equal(0.1, With(), 6);

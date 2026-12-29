@@ -42,7 +42,7 @@ public sealed class LastBreath
     {
         seconds += deltaTime;
         float before = front, left = 1 - seconds / (DeathWave.Seconds(heart.Height) + Trickle);
-        front = DeathWave.Front(seconds, heart.Height);
+        front = DeathWave.BlocksReached(seconds, heart.Height);
         for (owed += PerBlock * MathF.PI * (front * front - before * before); owed >= 1; owed--) OnWave(before + (front - before) * random.NextSingle());
         if (left <= 0) capi.Event.UnregisterGameTickListener(ticking);
         else if (random.NextSingle() < left) FromHeart(1 + (int)(heart.Width * 2 * left), 0.5f, 3);

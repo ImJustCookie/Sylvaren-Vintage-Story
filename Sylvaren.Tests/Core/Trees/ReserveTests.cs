@@ -11,7 +11,7 @@ public class ReserveTests
     {
         double now = 0;
         int days = 0;
-        for (; now < Reserve.Most(height); days++) now = Reserve.After(now, 1, share, height);
+        for (; now < Reserve.Most(height); days++) now = Reserve.MagicAfter(now, 1, share, height);
         return days;
     }
 
@@ -25,21 +25,21 @@ public class ReserveTests
     [InlineData(70)]
     public void AnySizeFillsInTenDaysAtBestAndAYearWithoutRunes(int height)
     {
-        double best = Reserve.Share(all, _ => Grove.Most, height);
+        double best = Reserve.LitShare(all, _ => Grove.MostPoints, height);
         Assert.Equal(1, best);
         Assert.InRange(DaysToFill(height, best), 10, 11);
         Assert.InRange(DaysToFill(height, 0), 108, 109);
     }
 
     [Fact]
-    public void EachRuneFillsAQuarter() => Assert.All(Growth.Heights, height => Assert.Equal(0.25, Reserve.Share([Family.Water], _ => Grove.Most, height)));
+    public void EachRuneFillsAQuarter() => Assert.All(Growth.Heights, height => Assert.Equal(0.25, Reserve.LitShare([Family.Water], _ => Grove.MostPoints, height)));
 
     [Fact]
     public void TheSameRuneTwiceIsWorthOne() =>
-        Assert.Equal(Reserve.Share([Family.Water], _ => 100, 40), Reserve.Share([Family.Water, Family.Water], _ => 100, 40));
+        Assert.Equal(Reserve.LitShare([Family.Water], _ => 100, 40), Reserve.LitShare([Family.Water, Family.Water], _ => 100, 40));
 
     [Fact]
-    public void ARuneWithoutItsFamilyBringsNothing() => Assert.Equal(0, Reserve.Share(all, _ => 0, 40));
+    public void ARuneWithoutItsFamilyBringsNothing() => Assert.Equal(0, Reserve.LitShare(all, _ => 0, 40));
 
     [Fact]
     public void ABigTreeAsksMoreOfEachFamily()
@@ -50,7 +50,7 @@ public class ReserveTests
     }
 
     [Fact]
-    public void AFullReserveGrowsBackAQuarter() => Assert.Equal(1000, Reserve.Most(40) / Reserve.CostOf(40, 4000), 6);
+    public void AFullReserveGrowsBackAQuarter() => Assert.Equal(1000, Reserve.Most(40) / Reserve.CostPerBlock(40, 4000), 6);
 
     [Fact]
     public void EveryFamilyHasARuneOfTheWorld()

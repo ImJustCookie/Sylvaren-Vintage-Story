@@ -2,8 +2,7 @@ namespace Sylvaren.Core.Trees;
 
 public static class Pain
 {
-    const float Kept = 1;
+    const float HealthAlwaysLeft = 1;
 
-    // it hurts, it never kills
-    public static float Of(float health, float much) => Math.Clamp(health - Kept, 0, much);
+    public static float Bearable(float health, float much) => Math.Clamp(health - HealthAlwaysLeft, 0, much);
 }

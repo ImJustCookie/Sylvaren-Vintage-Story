@@ -14,19 +14,19 @@ public class BarkFaceTests
     public void WhatIsStillBarkStays()
     {
         BarkFace kept = new((0, 3, 0), 0), covered = new((0, 4, 0), 0);
-        Assert.Equal([new((1, 3, 0), 0), kept], BarkFace.Carry([covered, kept], [kept, new((1, 3, 0), 0)]));
+        Assert.Equal([new((1, 3, 0), 0), kept], BarkFace.OnNewBark([covered, kept], [kept, new((1, 3, 0), 0)]));
     }
 
     [Fact]
     public void AThickerTrunkBringsThemOut() =>
-        Assert.Equal([new BarkFace((0, 4, -2), 0)], BarkFace.Carry([new((0, 4, 0), 0)], [new((0, 4, -2), 0), new((2, 4, 0), 0), new((0, 4, 2), 2)]));
+        Assert.Equal([new BarkFace((0, 4, -2), 0)], BarkFace.OnNewBark([new((0, 4, 0), 0)], [new((0, 4, -2), 0), new((2, 4, 0), 0), new((0, 4, 2), 2)]));
 
     [Fact]
     public void AnotherSideRatherThanLost() =>
-        Assert.Equal([new BarkFace((3, 9, 0), 1)], BarkFace.Carry([new((0, 4, 0), 0)], [new((3, 9, 0), 1)]));
+        Assert.Equal([new BarkFace((3, 9, 0), 1)], BarkFace.OnNewBark([new((0, 4, 0), 0)], [new((3, 9, 0), 1)]));
 
     [Fact]
-    public void NoneIsForgottenWithoutBark() => Assert.Equal([new BarkFace((0, 4, 0), 0)], BarkFace.Carry([new((0, 4, 0), 0)], []));
+    public void NoneIsForgottenWithoutBark() => Assert.Equal([new BarkFace((0, 4, 0), 0)], BarkFace.OnNewBark([new((0, 4, 0), 0)], []));
 
     [Fact]
     public void RunesKeepTheirSideAllTheLifeOfATree() => Parallel.For(1, 9, seed =>
@@ -35,7 +35,7 @@ public class BarkFaceTests
         foreach (int height in Growth.Heights.Skip(1))
         {
             var bark = BarkOf(seed, height);
-            var carried = BarkFace.Carry(runes, bark);
+            var carried = BarkFace.OnNewBark(runes, bark);
             Assert.Equal(runes.Count, carried.Distinct().Count());
             Assert.All(carried, face => Assert.Contains(face, bark));
             Assert.Equal(runes.Select(face => face.Side), carried.Select(face => face.Side));

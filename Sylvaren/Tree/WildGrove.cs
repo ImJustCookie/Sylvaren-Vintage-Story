@@ -49,7 +49,7 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
                 var there = land.GetBlock(at);
                 bool isGrass = there.FirstCodePart() == "tallgrass";
                 if (there.Id != 0 && !isGrass || land.GetBlock(at, BlockLayersAccess.Fluid).Id != 0) continue;
-                var sown = Undergrowth.IsOnCircle(seed, x, z, reach) ? OnCircle(x, z)
+                var sown = Undergrowth.IsOnUnevenCircle(seed, x, z, reach) ? OnCircle(x, z)
                     : Undergrowth.HasFlower(seed, x, z, far / reach) ? Pick(far < circle ? mine : plants, x, z) : null;
                 var under = at.DownCopy();
                 if (Land.IsDeepSnow(land.GetBlock(under)))
@@ -70,7 +70,7 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
             return IsCactus(plant) && luck > CactusChance ? null : plant;
         }
 
-        Block Pick(List<Block> kinds, int x, int z) => kinds[Undergrowth.KindOf(seed, x, z, kinds.Count)];
+        Block Pick(List<Block> kinds, int x, int z) => kinds[Undergrowth.DriftingKindAt(seed, x, z, kinds.Count)];
     }
 
     static bool IsMushroom(Block plant) => plant.FirstCodePart() == "mushroom";

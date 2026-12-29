@@ -32,7 +32,7 @@ static class WildClearing
         foreach (var tree in Pieces(wood))
             if (tree.Any(log => IsNear(log, radius))) gone.UnionWith(tree);
         // its leaves go with it, those of the trees left stay
-        var bearers = Room.Bearers(wood, leaves.Contains);
+        var bearers = Room.NearestBearers(wood, leaves.Contains);
         gone.UnionWith(leaves.Where(leaf => bearers.TryGetValue(leaf, out var log) ? gone.Contains(log) : IsNear(leaf, radius)).ToList());
         foreach (var (x, y, z) in gone) land.SetBlock(0, at.Set(foot.X + x, foot.Y + y, foot.Z + z));
     }

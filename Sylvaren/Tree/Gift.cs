@@ -42,9 +42,9 @@ public class Gift : ModSystem, IRenderer
         seconds += deltaTime;
         for (int beat = 0; beat < Pact.Beats; beat++)
             if (Passes(before, Pact.BeatAt(beat))) Beat();
-        if (Passes(before, Pact.Last)) Strike();
-        if (Passes(before, Pact.Leaves)) Rise();
-        float near = Pact.Near(seconds);
+        if (Passes(before, Pact.LastBlow)) Strike();
+        if (Passes(before, Pact.MagicFades)) Rise();
+        float near = Pact.MagicNearness(seconds);
         if (near <= 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         render.GLDisableDepthTest();
@@ -55,8 +55,8 @@ public class Gift : ModSystem, IRenderer
         program.Uniform("screen", (float)render.FrameWidth, (float)render.FrameHeight);
         program.Uniform("time", seconds);
         program.Uniform("near", near);
-        program.Uniform("pulse", Pact.Pulse(seconds));
-        program.Uniform("blow", Pact.Blow(seconds));
+        program.Uniform("pulse", Pact.PulseUnderHand(seconds));
+        program.Uniform("blow", Pact.PulseOfLastBlow(seconds));
         render.RenderMesh(effect.Mesh);
         program.Stop();
         render.GLDepthMask(true);

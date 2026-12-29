@@ -1,4 +1,4 @@
-namespace Sylvaren.Core.Trees;
+namespace Sylvaren.Core;
 
 static class Curve
 {

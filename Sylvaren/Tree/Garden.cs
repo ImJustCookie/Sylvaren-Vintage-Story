@@ -77,11 +77,12 @@ static class Garden
         if (block is BlockCrop) return (Life.Crop, second);
         return first switch
         {
-            "flower" => (Life.Flower, second),
             "fruitingbush" => (Life.Berry, block.Variant["type"]),
             "mushroom" or "fern" or "tallfern" or "herb" => (Life.WildPlant, second),
             "tallplant" or "aquatic" or "aquaticplant" or "waterlily" => (Life.WaterPlant, second),
             "seaweed" => (Life.WaterPlant, first),
+            // what bees feed on, flowers of other mods too
+            _ when block.BlockMaterial == EnumBlockMaterial.Plant && block.Attributes?.IsTrue("beeFeed") == true => (Life.Flower, first == "flower" ? second : first),
             _ => null,
         };
     }

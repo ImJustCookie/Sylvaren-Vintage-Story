@@ -4,7 +4,7 @@ using System.Numerics;
 namespace Sylvaren.Core.Trees;
 
 // turns in the air on its way down, then lies flat a while
-public sealed class FallingLeaf(double x, double y, double z, float phase, float spin)
+public sealed class FallingLeaf(double x, double y, double z, float phase, float spin, float haste = 1)
 {
     const float LongestFall = 70, Lying = 7;
 
@@ -35,7 +35,7 @@ public sealed class FallingLeaf(double x, double y, double z, float phase, float
         }
         X += seconds * (0.45 * Math.Sin(Age * 1.5 + phase) + windX * 1.6);
         Z += seconds * (0.45 * Math.Cos(Age * 1.1 + phase * 2) + windZ * 1.6);
-        Y -= seconds * (1.1 + 0.35 * Math.Sin(Age * 3 + phase));
+        Y -= seconds * haste * (1.1 + 0.35 * Math.Sin(Age * 3 + phase));
     }
 
     public void LandOn(double top) => (Y, lying) = (top + 0.015, 0);

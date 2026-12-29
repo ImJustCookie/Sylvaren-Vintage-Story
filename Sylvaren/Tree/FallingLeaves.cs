@@ -10,7 +10,7 @@ namespace Sylvaren.Tree;
 // a few leaves and flowers come off the crowns around the player
 public class FallingLeaves : ModSystem, IRenderer
 {
-    const int Most = 1200, Usual = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
+    const int Most = 900, Usual = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
     const float PerSecond = 20, DyingShare = 0.2f;
 
     // nine pixels, as big as those of the crown; five drawings, leaves more often than flowers
@@ -94,13 +94,9 @@ public class FallingLeaves : ModSystem, IRenderer
         for (int n = dying.Count - 1; n >= 0; n--)
         {
             var (foot, height, passed) = dying[n];
-            float whole = DeathWave.Seconds(height), far = DeathWave.Front(passed, height) / DeathWave.Reach(height) * height / 2;
-            // just before the wave takes them
-            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds / whole * height * height * DyingShare); many > 0 && leaves.Count < Most; many--)
-            {
-                float turn = random.NextSingle() * MathF.Tau;
-                Shed(eye, foot.X + MathF.Cos(turn) * far, foot.Z + MathF.Sin(turn) * far, 2);
-            }
+            float whole = Shedding.Seconds(height);
+            // fewer and fewer: a thin crown is often missed
+            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds / whole * (height * height + 200) * DyingShare); many > 0 && leaves.Count < Most; many--) ShedFrom(foot, height);
             dying[n] = (foot, height, passed + seconds);
             if (passed + seconds >= whole) dying.RemoveAt(n);
         }
@@ -135,11 +131,30 @@ public class FallingLeaves : ModSystem, IRenderer
             var block = blocks.GetBlock(at.Set(x, y, z));
             if (block.Id == 0 || tints.TintOf(block) is not { } tint) continue;
             if (blocks.GetBlock(at.Set(x, y - 1, z)).Id != 0) return;
-            float shade = 0.88f + 0.2f * random.NextSingle();
-            var leaf = new FallingLeaf(x + random.NextDouble(), y - 0.05, z + random.NextDouble(), random.NextSingle() * 6, 1 + 1.4f * random.NextSingle());
-            leaves.Add(new(leaf, drawings[random.Next(drawings.Length)], new(tint.X * shade, tint.Y * shade, tint.Z * shade)));
+            LetGo(x, y - 0.05, z, tint, 1);
             return;
         }
+    }
+
+    // from anywhere in a crown that dies
+    void ShedFrom(BlockPos foot, int height)
+    {
+        float turn = random.NextSingle() * MathF.Tau, far = MathF.Sqrt(random.NextSingle()) * DeathWave.Reach(height);
+        for (int tries = 0; tries < 4; tries++)
+        {
+            at.Set(foot.X + (int)(MathF.Cos(turn) * far), foot.Y + random.Next(height / 5, height + 4), foot.Z + (int)(MathF.Sin(turn) * far));
+            var block = capi.World.BlockAccessor.GetBlock(at);
+            if (block.Id == 0 || tints.TintOf(block) is not { } tint) continue;
+            LetGo(at.X, at.Y, at.Z, tint, 1.4f + 1.2f * random.NextSingle());
+            return;
+        }
+    }
+
+    void LetGo(int x, double y, int z, Vec3f tint, float haste)
+    {
+        float shade = 0.88f + 0.2f * random.NextSingle();
+        var leaf = new FallingLeaf(x + random.NextDouble(), y, z + random.NextDouble(), random.NextSingle() * 6, 1 + 1.4f * random.NextSingle(), haste);
+        leaves.Add(new(leaf, drawings[random.Next(drawings.Length)], new(tint.X * shade, tint.Y * shade, tint.Z * shade)));
     }
 
     // of the water or the block it has come into, null in the air

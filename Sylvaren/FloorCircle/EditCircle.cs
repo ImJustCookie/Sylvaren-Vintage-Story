@@ -26,7 +26,7 @@ public static class EditCircle
             _ => null,
         };
         if (chalk is not int used) return;
-        circle.DropLoose();
+        circle.Offerings.DropWithoutRune();
         if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
         circle.MarkDirty(true);
         if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
@@ -52,7 +52,7 @@ public static class EditCircle
     static int? Move(BlockEntityCircle entity, RuneMove move)
     {
         if (!entity.Circle.Move(move.From, move.To)) return null;
-        entity.MoveOffering(move.From, move.To);
+        entity.Offerings.Move(move.From, move.To);
         Bridges.Prune(entity.Circle);
         return 0;
     }

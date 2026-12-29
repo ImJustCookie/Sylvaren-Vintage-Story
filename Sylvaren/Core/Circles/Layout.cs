@@ -2,10 +2,10 @@ using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;
 
-// in voxels on the ground, 16 per block, z grows towards the south
+// in voxels, z grows towards the south
 public static class Layout
 {
-    public const int Size = 48;
+    public const int VoxelsPerBlock = 16, Size = 3 * VoxelsPerBlock;
     public const int Heart = 0;
     public const int Places = 9;
     public const int MaxSize = 3;

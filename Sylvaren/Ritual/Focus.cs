@@ -42,7 +42,7 @@ public sealed class Focus
         if (Tree.Bonds.Of(player.Entity) == null) return;
         var pos = new BlockPos(toggle.X, toggle.Y, toggle.Z);
         if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
-        if (!target.Under(player.Entity)) return;
+        if (!target.IsUnder(player.Entity)) return;
         if (focusing.ContainsKey(player.PlayerUID)) return;
         focusing[player.PlayerUID] = (pos, player.Entity.Pos.XYZ, Health(player));
         player.Entity.WatchedAttributes.SetBool(Attribute, true);

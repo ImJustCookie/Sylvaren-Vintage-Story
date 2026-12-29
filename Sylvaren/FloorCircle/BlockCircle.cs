@@ -13,7 +13,7 @@ public class BlockCircle : Block
         if (ChalkStick.IsIn(hand) || BlockEntityCircle.At(world, selection.Position) is not { } circle || circle.PlaceAt(selection) is not int place
             || circle.Circle.FigureAt(place).IsEmpty)
             return base.OnBlockInteractStart(world, byPlayer, blockSel);
-        if (world.Side == EnumAppSide.Server) circle.Offer(byPlayer, hand, place);
+        if (world.Side == EnumAppSide.Server) circle.Offerings.LayOrTakeBack(byPlayer, hand, place);
         return true;
     }
 

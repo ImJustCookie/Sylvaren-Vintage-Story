@@ -52,13 +52,13 @@ public static class Kindle
         var api = entity.Api;
         if (api.ModLoader.GetModSystem<SylvarenModSystem>().Script is not { } script) return;
         var circle = entity.Circle;
-        var casting = Casting.Read(circle, script, entity.Offered);
+        var casting = Casting.Read(circle, script, entity.Offerings.Codes);
         if (casting.Failure is { } hint)
         {
             player.SendMessage(GlobalConstants.CurrentChatGroup, Lang.GetL(player.LanguageCode, "sylvaren:hint-" + hint.ToString().ToLowerInvariant()), EnumChatType.Notification);
             return;
         }
-        entity.Burn(casting.Burnt);
+        entity.Offerings.Burn(casting.Burnt);
         Book.SpellBook.Solve(player, casting.Spell!, casting.Variant!, script);
         if (circle.Trigger == Trigger.Now)
         {

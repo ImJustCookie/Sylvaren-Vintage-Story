@@ -45,7 +45,16 @@ public class SylvarenModSystem : ModSystem
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>().RegisterMessageType<Tree.TreeDied>().RegisterMessageType<Tree.HeartBroken>();
+        api.Network.RegisterChannel(Channel)
+            .RegisterMessageType<ChalkStroke>()
+            .RegisterMessageType<FocusToggle>()
+            .RegisterMessageType<RuneAtlas>()
+            .RegisterMessageType<Familiar.PerchToggle>()
+            .RegisterMessageType<Book.BookNote>()
+            .RegisterMessageType<Meditation.Sight>()
+            .RegisterMessageType<Meditation.RevealRune>()
+            .RegisterMessageType<Tree.TreeDied>()
+            .RegisterMessageType<Tree.HeartBroken>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
@@ -57,11 +66,15 @@ public class SylvarenModSystem : ModSystem
         _ = new Meditation.VisionGears(api, new Meditation.VisionScreen(api));
         var mourning = new Tree.Mourning(api);
         var vision = new Meditation.VisionRenderer(api);
-        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.HeartBroken>(heart => Tree.LastBreath.Begin(api, heart)).SetMessageHandler<Tree.TreeDied>(_ =>
-        {
-            book.CloseAsTreeDied();
-            mourning.Begin();
-        });
+        api.Network.GetChannel(Channel)
+            .SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen())
+            .SetMessageHandler<Meditation.Sight>(vision.Show)
+            .SetMessageHandler<Tree.HeartBroken>(heart => Tree.LastBreath.Begin(api, heart))
+            .SetMessageHandler<Tree.TreeDied>(_ =>
+            {
+                book.CloseAsTreeDied();
+                mourning.Begin();
+            });
     }
 
     public override void StartServerSide(ICoreServerAPI api)
@@ -77,7 +90,11 @@ public class SylvarenModSystem : ModSystem
             if (Script is { } script) Book.SpellBook.ForgetWhatUpdatesDropped(player, script);
         };
         var focus = new Focus(api);
-        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
+        var channel = api.Network.GetChannel(Channel)
+            .SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply)
+            .SetMessageHandler<FocusToggle>(focus.Toggle)
+            .SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle)
+            .SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         var visions = new Meditation.Visions(api, focus, channel);
         channel.SetMessageHandler<Meditation.RevealRune>(visions.Reveal);
         SylvarenCommands.Register(api, this, channel);

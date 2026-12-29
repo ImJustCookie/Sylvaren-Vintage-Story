@@ -17,8 +17,8 @@ static class PalmCut
         // the button is still held after the cut
         if (player.Entity.Api.Side == EnumAppSide.Client && player.Entity.AnimManager.IsAnimationActive(Gesture)) return false;
         if (!May(player, at)) return false;
-        player.Entity.BodyYaw = player.Entity.Pos.Yaw;
         player.Entity.AnimManager.StartAnimation(Gesture);
+        if (player.Entity.Api.Side == EnumAppSide.Client) player.Entity.Api.ModLoader.GetModSystem<Grip>().Take(BlockEntityHeart.At(player.Entity.World, at.Position)!.Middle, Seconds + Pact.Leaves);
         return true;
     }
 
@@ -35,7 +35,11 @@ static class PalmCut
     public static bool Step(float seconds, IPlayer player, BlockSelection at) =>
         seconds < Seconds && player.InventoryManager.ActiveTool == EnumTool.Knife && BlockEntityHeart.At(player.Entity.World, at.Position)?.IsFacedBy(player.Entity) == true;
 
-    public static void LetGo(IPlayer player) => player.Entity.AnimManager.StopAnimation(Gesture);
+    public static void LetGo(IPlayer player)
+    {
+        player.Entity.AnimManager.StopAnimation(Gesture);
+        if (player.Entity.Api.Side == EnumAppSide.Client) player.Entity.Api.ModLoader.GetModSystem<Grip>().LetGo();
+    }
 
     public static void Stop(float seconds, IPlayer player, BlockSelection at)
     {
@@ -48,7 +52,7 @@ static class PalmCut
         if (player is not IServerPlayer server || !May(player, at)) return;
         var bonds = player.Entity.Api.ModLoader.GetModSystem<Bonds>();
         if (BlockEntityHeart.At(player.Entity.World, at.Position) is not { } heart || !bonds.Bind(server, heart)) return;
-        Bonds.HoldStill(server, Pact.Out);
+        Bonds.HoldStill(server, Pact.Leaves);
         Wound.Hurt(server, Blood);
     }
 

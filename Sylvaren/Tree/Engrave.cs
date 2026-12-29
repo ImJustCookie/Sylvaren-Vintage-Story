@@ -13,6 +13,8 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     static (BlockEntityHeart Heart, BarkFace Face, Drag Drag)? carving;
     static (BlockEntityHeart Heart, BarkFace Face, Figure Left)? rubbing;
 
+    public override void OnUnloaded(ICoreAPI api) => (carving, rubbing) = (null, null);
+
     public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent, ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
         if (blockSel == null || byEntity.World.BlockAccessor.GetBlock(blockSel.Position) is not BlockAethornWood) return;

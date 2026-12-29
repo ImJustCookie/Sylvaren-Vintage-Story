@@ -49,7 +49,7 @@ static class PalmCut
         if (player is not IServerPlayer server || !May(player, at)) return;
         var bonds = player.Entity.Api.ModLoader.GetModSystem<Bonds>();
         if (BlockEntityHeart.OwnerOf(player.Entity.World, at.Position) is not { } heart || !bonds.Bind(server, heart)) return;
-        Bonds.HoldStill(server, Pact.MagicFades);
+        bonds.HoldStill(server, Pact.MagicFades);
         Wound.Hurt(server, Blood);
     }
 

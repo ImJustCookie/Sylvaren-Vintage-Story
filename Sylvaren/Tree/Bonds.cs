@@ -35,6 +35,8 @@ public class Bonds : ModSystem
     readonly List<Bond> bonds = [];
 
     readonly HashSet<string> toMourn = [];
+    readonly Dictionary<string, long> heldUntil = [];
+
     ICoreServerAPI api = null!;
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
@@ -107,10 +109,16 @@ public class Bonds : ModSystem
         HoldStill(player, Grief.Seconds);
     }
 
-    public static void HoldStill(IServerPlayer player, float seconds)
+    public void HoldStill(IServerPlayer player, float seconds)
     {
+        long until = player.Entity.World.ElapsedMilliseconds + (long)(seconds * 1000);
+        if (until <= heldUntil.GetValueOrDefault(player.PlayerUID)) return;
+        heldUntil[player.PlayerUID] = until;
         player.Entity.Stats.Set("walkspeed", Attribute, -1);
-        player.Entity.Api.Event.RegisterCallback(_ => player.Entity?.Stats.Remove("walkspeed", Attribute), (int)(seconds * 1000));
+        api.Event.RegisterCallback(_ =>
+        {
+            if (heldUntil[player.PlayerUID] == until) player.Entity?.Stats.Remove("walkspeed", Attribute);
+        }, (int)(seconds * 1000));
     }
 
     void Tell(IServerPlayer player)

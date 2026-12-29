@@ -212,6 +212,8 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         if (api is ICoreClientAPI capi) modes = [LoadMode(capi, "fine"), LoadMode(capi, "broad"), LoadMode(capi, "huge")];
     }
 
+    public override void OnUnloaded(ICoreAPI api) => (stroke, closing) = (null, null);
+
     static SkillItem LoadMode(ICoreClientAPI capi, string code)
     {
         var icon = new LoadedTexture(capi);

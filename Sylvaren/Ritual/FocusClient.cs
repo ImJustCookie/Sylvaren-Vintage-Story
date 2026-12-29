@@ -1,5 +1,3 @@
-using Sylvaren.Core.Spells;
-using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -46,26 +44,10 @@ public sealed class FocusClient
     {
         var me = capi.World.Player;
         var toggle = new FocusToggle { On = !me.Entity.WatchedAttributes.GetBool(Focus.Attribute) };
-        if (toggle.On)
-        {
-            if (Tree.Bonds.BondOf(me.Entity) == null)
-            {
-                capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nobond"));
-                return true;
-            }
-            if (Underfoot() is not { } circle)
-            {
-                capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nocircle"));
-                return true;
-            }
-            (toggle.X, toggle.Y, toggle.Z) = (circle.Pos.X, circle.Pos.Y, circle.Pos.Z);
-        }
-        capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(toggle);
+        if (toggle.On && Tree.Bonds.BondOf(me.Entity) == null) capi.TriggerIngameError(this, "focus", Lang.Get("sylvaren:focus-nobond"));
+        else capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(toggle);
         return true;
     }
-
-    BlockEntityCircle? Underfoot() =>
-        BlockEntityCircle.At(capi.World, capi.World.Player.Entity.Pos.AsBlockPos) is { Circle.Spell: not null } circle && !Spell.WornOut(circle.Circle) ? circle : null;
 
     void Show()
     {

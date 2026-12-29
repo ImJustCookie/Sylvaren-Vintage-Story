@@ -1,4 +1,3 @@
-using Sylvaren.FloorCircle;
 using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.MathTools;
@@ -12,7 +11,6 @@ public sealed class VisionScreen : IRenderer
     readonly ICoreClientAPI capi;
     readonly Effect effect;
     float strength;
-    bool focused, meditating;
 
     public float Strength => strength;
 
@@ -28,12 +26,7 @@ public sealed class VisionScreen : IRenderer
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         if (capi.World.Player?.Entity is not { } entity) return;
-        bool focus = entity.WatchedAttributes.GetBool(Focus.Attribute);
-        if (focus != focused)
-        {
-            focused = focus;
-            meditating = focus && BlockEntityCircle.At(capi.World, entity.Pos.AsBlockPos) is { Circle.IsMeditation: true };
-        }
+        bool meditating = entity.WatchedAttributes.GetBool(Focus.Attribute);
         strength = GameMath.Clamp(strength + (meditating ? deltaTime : -deltaTime) / Seconds, 0, 1);
         if (strength <= 0 || effect.Program is not { } program || capi.Shader.GetProgram((int)EnumShaderProgram.Blit) is not { } blit) return;
 

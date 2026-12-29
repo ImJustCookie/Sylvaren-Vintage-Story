@@ -24,8 +24,7 @@ public sealed class LastBreath
     LastBreath(ICoreClientAPI capi, HeartBroken heart)
     {
         (this.capi, this.heart, side) = (capi, heart, BlockFacing.ALLFACES[heart.Side].Normali);
-        var tint = BlockHeart.TintOf(capi.World, heart.Color);
-        color = ColorUtil.ToRgba(220, Shine(tint[0]), Shine(tint[1]), Shine(tint[2]));
+        color = ColorOf(BlockHeart.TintOf(capi.World, heart.Color));
         ripple = capi.ModLoader.GetModSystem<Ripple>();
         ripple.Burst(heart.Foot, heart.Height);
         capi.ModLoader.GetModSystem<LeafTint>().Wilt(heart.Foot);
@@ -78,5 +77,7 @@ public sealed class LastBreath
         });
 
     // paler than the leaves
+    public static int ColorOf(float[] tint) => ColorUtil.ToRgba(220, Shine(tint[0]), Shine(tint[1]), Shine(tint[2]));
+
     static int Shine(float tint) => (int)(255 * Math.Min(1, Pale + (1 - Pale) * tint));
 }

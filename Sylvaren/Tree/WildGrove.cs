@@ -73,7 +73,8 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
 
     static bool IsCactus(Block plant) => plant.FirstCodePart() is "barrelcactus" or "silvertorchcactus";
 
-    bool CanGrow(Block plant, Block ground) => (IsCactus(plant) ? ground.BlockMaterial == EnumBlockMaterial.Sand : ground.Fertility > 0) || grounds.TryGetValue(plant.Id, out string? known) && known == ground.FirstCodePart();
+    bool CanGrow(Block plant, Block ground) =>
+        (IsCactus(plant) ? ground.BlockMaterial == EnumBlockMaterial.Sand : ground.Fertility > 0) || grounds.GetValueOrDefault(plant.Id) == ground.FirstCodePart();
 
     readonly Dictionary<int, string> grounds = [];
 
@@ -85,7 +86,8 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
             {
                 if (Surface(x, z) is not { } at) continue;
                 var block = land.GetBlock(at);
-                if (block.EntityClass == null && (IsCactus(block) || Garden.LifeOf(block) is (Life.Flower or Life.WildPlant, _)) && grounds.TryAdd(block.Id, land.GetBlock(at.DownCopy()).FirstCodePart())) kinds.Add(block);
+                bool isPlant = block.EntityClass == null && (IsCactus(block) || Garden.LifeOf(block) is (Life.Flower or Life.WildPlant, _));
+                if (isPlant && grounds.TryAdd(block.Id, land.GetBlock(at.DownCopy()).FirstCodePart())) kinds.Add(block);
             }
         return kinds;
     }

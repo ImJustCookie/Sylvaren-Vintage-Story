@@ -23,7 +23,8 @@ public class BlockHeart : Block
 
     public override float OnGettingBroken(IPlayer player, BlockSelection blockSel, ItemSlot itemslot, float remainingResistance, float dt, int counter)
     {
-        if (counter % ChopEvery == 0) api.World.PlaySoundAt(new AssetLocation($"game:sounds/block/chop{1 + counter / ChopEvery % 3}"), blockSel.Position.X + 0.5, blockSel.Position.Y + 0.5, blockSel.Position.Z + 0.5, null, true, 48);
+        var (x, y, z) = (blockSel.Position.X + 0.5, blockSel.Position.Y + 0.5, blockSel.Position.Z + 0.5);
+        if (counter % ChopEvery == 0) api.World.PlaySoundAt(new AssetLocation($"game:sounds/block/chop{1 + counter / ChopEvery % 3}"), x, y, z, null, true, 48);
         return base.OnGettingBroken(player, blockSel, itemslot, remainingResistance, dt, counter);
     }
 

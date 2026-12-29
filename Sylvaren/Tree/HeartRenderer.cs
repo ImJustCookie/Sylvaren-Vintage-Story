@@ -72,8 +72,10 @@ public class HeartRenderer : ModSystem, IRenderer
             var face = heart.Side.Normalf;
             right.Set(face.Z, 0, -face.X);
             float aside = heart.Width % 2 == 0 ? 0.5f : 0;
-            centre.Set((float)(heart.Pos.X + 0.5 - eye.X) + face.X * InFrontOfHole + right.X * aside, (float)(heart.Pos.InternalY + 0.5 - eye.Y) + aside, (float)(heart.Pos.Z + 0.5 - eye.Z) + face.Z * InFrontOfHole + right.Z * aside);
-            if (isMine && before < Pact.ArmIsIn && lamp.Held >= Pact.ArmIsIn && lamp.Held < Pact.ArmIsOut) capi.ModLoader.GetModSystem<Gift>().Begin(new(eye.X + centre.X, eye.Y + centre.Y, eye.Z + centre.Z), heart.Tint, lamp.Held);
+            centre.Set((float)(heart.Pos.X + 0.5 - eye.X), (float)(heart.Pos.InternalY + 0.5 - eye.Y), (float)(heart.Pos.Z + 0.5 - eye.Z));
+            centre.Add(face.X * InFrontOfHole + right.X * aside, aside, face.Z * InFrontOfHole + right.Z * aside);
+            if (isMine && before < Pact.ArmIsIn && lamp.Held is >= Pact.ArmIsIn and < Pact.ArmIsOut)
+                capi.ModLoader.GetModSystem<Gift>().Begin(new(eye.X + centre.X, eye.Y + centre.Y, eye.Z + centre.Z), heart.Tint, lamp.Held);
             float far = centre.Length();
             if (far > Far || centre.Dot(face) > 0) continue;
             if (!drawing)

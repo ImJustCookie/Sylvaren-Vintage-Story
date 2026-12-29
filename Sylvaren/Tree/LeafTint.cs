@@ -72,7 +72,8 @@ public class LeafTint : ModSystem, IRenderer
     {
         if (heart.Foot is not { } foot) return;
         var fork = new Skeleton(heart.Seed).Fork * heart.Height;
-        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y, LeafShade.VigourOf(heart.Fullness));
+        var (x, y, z) = (foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z));
+        var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", x, y, z, heart.Height - fork.Y, LeafShade.VigourOf(heart.Fullness));
         if (followed.TryGetValue(heart, out var was) && was == tree) return;
         foreach (var before in followed.Keys.Where(other => other != heart && foot.Equals(other.Foot)).ToList()) followed.Remove(before);
         followed[heart] = tree;

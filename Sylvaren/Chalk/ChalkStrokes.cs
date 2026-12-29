@@ -16,9 +16,20 @@ public static class ChalkStrokes
         if (received.Face is < 0 or > 5 || received.Points is not { Count: >= 2 and <= ChalkStroke.MaxPoints } || received.Points.Count % 2 != 0) return;
         if (ChalkStick.Ink(slot) is not { } ink) return;
         var face = ChalkPlane.Facing(received);
-        var world = player.Entity.World;
 
-        int changed = 0, reach = received.RubOut ? ChalkStick.Eraser(slot) : 0;
+        int marked = Mark(player, received, face, ink, received.RubOut ? ChalkStick.Eraser(slot) : 0);
+        if (!received.RubOut && marked > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
+            stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, marked);
+
+        if (!received.Done || received.RubOut || face != BlockFacing.DOWN || slot.Itemstack == null) return;
+        var end = ChalkPlane.Cell(face, received.Depth, received.Points[^2] >> 4, received.Points[^1] >> 4);
+        if (InReach(player, end)) ChalkCircle.TryAt(player, slot, received.Depth, (received.Points[^2], received.Points[^1]));
+    }
+
+    static int Mark(IServerPlayer player, ChalkStroke received, BlockFacing face, ChalkInk ink, int reach)
+    {
+        var world = player.Entity.World;
+        int changed = 0;
         var touched = new HashSet<BlockEntityChalk>();
         var mayMark = new Dictionary<BlockPos, bool>();
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(received, 0, reach))
@@ -37,12 +48,7 @@ public static class ChalkStrokes
                 chalk.MarkDirty(true);
                 chalk.Relight();
             }
-        if (!received.RubOut && changed > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
-            stick.Collectible.DamageItem(world, player.Entity, slot, changed);
-
-        if (!received.Done || received.RubOut || face != BlockFacing.DOWN || slot.Itemstack == null) return;
-        var end = ChalkPlane.Cell(face, received.Depth, received.Points[^2] >> 4, received.Points[^1] >> 4);
-        if (InReach(player, end)) ChalkCircle.TryAt(player, slot, received.Depth, (received.Points[^2], received.Points[^1]));
+        return changed;
     }
 
     static bool InReach(IServerPlayer player, BlockPos pos) => player.Entity.Pos.DistanceTo(pos.ToVec3d().Add(0.5, 0.5, 0.5)) <= Reach;

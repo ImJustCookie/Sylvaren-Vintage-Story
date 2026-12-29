@@ -125,6 +125,7 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     {
         if (figure == heart.Runes[face]) return;
         heart.Runes.Set(face, figure);
-        capi.Network.SendBlockEntityPacket(heart.Pos, CarveRune.Packet, SerializerUtil.Serialize(new CarveRune { X = face.At.X, Y = face.At.Y, Z = face.At.Z, Side = face.Side, Strokes = figure.Strokes, Marks = figure.Marks }));
+        var carved = new CarveRune { X = face.At.X, Y = face.At.Y, Z = face.At.Z, Side = face.Side, Strokes = figure.Strokes, Marks = figure.Marks };
+        capi.Network.SendBlockEntityPacket(heart.Pos, CarveRune.Packet, SerializerUtil.Serialize(carved));
     }
 }

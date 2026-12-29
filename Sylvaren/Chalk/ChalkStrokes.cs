@@ -21,11 +21,13 @@ public static class ChalkStrokes
 
         int changed = 0, reach = received.RubOut ? ChalkStick.Eraser(slot) : 0;
         var touched = new HashSet<BlockEntityChalk>();
+        var mayMark = new Dictionary<BlockPos, bool>();
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(received, 0, reach))
         {
             if (!InReach(player, pos)) continue;
             if (!received.RubOut && !Scribble.Touches(fromU, fromV, toU, toV)) continue;
-            if (ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
+            if (!mayMark.TryGetValue(pos, out bool may)) mayMark[pos] = may = world.Claims.TryAccess(player, pos, EnumBlockAccessFlags.BuildOrBreak);
+            if (!may || ChalkAt(world, pos, face, received.RubOut) is not { } chalk) continue;
             int marked = chalk.Mark(face, fromU, fromV, toU, toV, received.RubOut, reach, ink);
             if (marked > 0) touched.Add(chalk);
             changed += marked;

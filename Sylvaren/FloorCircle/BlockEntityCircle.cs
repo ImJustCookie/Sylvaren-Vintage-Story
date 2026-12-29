@@ -258,7 +258,7 @@ public class BlockEntityCircle : BlockEntity, ITexPositionSource
     public override void OnReceivedClientPacket(IPlayer fromPlayer, int packetid, byte[] data)
     {
         base.OnReceivedClientPacket(fromPlayer, packetid, data);
-        if (fromPlayer is not IServerPlayer player) return;
+        if (fromPlayer is not IServerPlayer player || !Api.World.Claims.TryAccess(player, Pos, EnumBlockAccessFlags.BuildOrBreak)) return;
         if (packetid is Ritual.Kindle.Close or Ritual.Kindle.Open) Ritual.Kindle.Receive(player, this, packetid);
         else EditCircle.Receive(player, this, packetid, data);
     }

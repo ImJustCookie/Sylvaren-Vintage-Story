@@ -100,6 +100,9 @@ public class SigilFitTests
         Assert.Equal(RingVerdict.NotARing, Verdict(Square(X, Z, R, 10).Union(Square(X, Z, R * 0.75, 55))));
 
     [Fact]
+    public void SquaresOfNearlyTheSameSizeStillCount() => Near(10, Tilt([.. Square(X, Z, 25, 10).Union(Square(X, Z, 23, 55))]));
+
+    [Fact]
     public void SquaresApartAreNotASigil() =>
         Assert.Equal(RingVerdict.NotARing, Verdict(Square(X - 4, Z, R, 10).Union(Square(X + 4, Z, R, 55))));
 

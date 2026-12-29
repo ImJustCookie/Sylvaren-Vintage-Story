@@ -17,6 +17,7 @@ public static class SigilFit
         var dx = points.Select(m => m.X + 0.5 - cx).ToArray();
         var dz = points.Select(m => m.Z + 0.5 - cz).ToArray();
 
+        if (!IsSpreadLikeOne(dx, dz)) return none;
         // the whole rosette first, then each square again on its own marks to catch a skewed pair
         if (Fit(dx, dz, null, false, 0, 45) is not { } both) return none;
         var onSecond = new bool[dx.Length];
@@ -55,6 +56,18 @@ public static class SigilFit
         if (spills) return (RingVerdict.OffTheGrid, 0, 0, 0);
         int tilt = (int)Math.Round(first.Turn + skew / 2.0);
         return (RingVerdict.Fits, blockX, blockZ, (tilt % 45 + 45) % 45);
+    }
+
+    static bool IsSpreadLikeOne(double[] dx, double[] dz)
+    {
+        var distances = dx.Zip(dz, (x, z) => Math.Sqrt(x * x + z * z)).Order().ToArray();
+        for (int nearest = 0, count = 0; nearest < distances.Length; nearest++)
+        {
+            double inner = Math.Min((distances[nearest] + Straightness) / (1 - SameSize), LargestInner), corner = (inner + Straightness) * Math.Sqrt(2);
+            while (count < distances.Length && distances[count] <= corner) count++;
+            if (count - nearest >= CircleFit.OnTheLine * distances.Length) return true;
+        }
+        return false;
     }
 
     // the turn and half-width that best fit the rosette (pick null) or one square (the marks pick says)

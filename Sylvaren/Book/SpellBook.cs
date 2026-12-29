@@ -54,12 +54,6 @@ public static class SpellBook
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 
-    public static void Forget(IServerPlayer player)
-    {
-        Book(player.Entity).RemoveAttribute("runes");
-        player.Entity.WatchedAttributes.MarkPathDirty(Key);
-    }
-
     // an update may have dropped a rune or changed a spell since this player last came
     public static void Refresh(IServerPlayer player, WorldScript script)
     {

@@ -82,7 +82,6 @@ public class SylvarenModSystem : ModSystem
         channel.SetMessageHandler<Meditation.RevealRune>(visions.Reveal);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
-        ChalkCommands.Register(api);
     }
 
     // drawn once for a player and kept with the world

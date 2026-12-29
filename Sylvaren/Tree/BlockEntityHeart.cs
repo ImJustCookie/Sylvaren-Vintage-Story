@@ -198,12 +198,6 @@ public class BlockEntityHeart : BlockEntity
         MarkDirty();
     }
 
-    public void SetMagic(double magic)
-    {
-        Magic = Math.Clamp(magic, 0, Reserve.Most(Height));
-        MarkDirty();
-    }
-
     // the middle of a rune
     public Vec3d MiddleOf(BarkFace face) =>
         Foot!.ToVec3d().Add(face.At.X + 0.5 + face.Facing.X * 0.5, face.At.Y + 0.5, face.At.Z + 0.5 + face.Facing.Z * 0.5);

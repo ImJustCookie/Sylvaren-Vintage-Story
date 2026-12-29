@@ -22,6 +22,14 @@ public sealed record HeartPlace((int X, int Y, int Z) At, (int X, int Y, int Z) 
         return ahead is > 0 and <= 3 && Blocks.Any(at => Math.Abs((x - at.X) * Side.Z - (z - at.Z) * Side.X) <= 1);
     }
 
+    // close and square to it, or an arm would miss it
+    public bool IsFacedFrom(double x, double z)
+    {
+        double fromX = x - At.X - 0.5, fromZ = z - At.Z - 0.5, ahead = fromX * Side.X + fromZ * Side.Z - 0.5;
+        double aside = fromX * Side.Z - fromZ * Side.X - (Width % 2 == 0 ? 0.5 : 0);
+        return ahead is > 0 and <= 2.5 && Math.Abs(aside) <= 0.25 + 0.3 * Width;
+    }
+
     public int Lowest => Blocks.Min(block => block.Y);
 
     public IEnumerable<(int X, int Y, int Z)> Blocks

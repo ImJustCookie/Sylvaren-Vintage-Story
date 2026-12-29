@@ -127,6 +127,7 @@
     "blockhelp-bond": "Cut your palm",
     "bond-taken": "This aethorn already carries a name.",
     "bond-already": "Another aethorn already carries your name.",
+    "bond-aside": "Stand right in front of the heart.",
     "bond-none": "No aethorn carries your name.",
     "command-bond": "Bond with the aethorn you look at, without the knife",
     "command-unbond": "Free your aethorn, which lives on",

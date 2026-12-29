@@ -6,7 +6,7 @@
     "value": {
       "name": "sylvaren-palm-fp",
       "code": "sylvaren-palm-fp",
-      "quantityframes": 180,
+      "quantityframes": 310,
       "onActivityStopped": "EaseOut",
       "onAnimationEnd": "EaseOut",
       "keyframes": [
@@ -44,7 +44,7 @@
           }
         },
         {
-          "frame": 66,
+          "frame": 78,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
             "UpperArmL": { "offsetX": 0.2, "offsetY": -0.09, "offsetZ": -2.47, "rotationX": 6.97, "rotationY": 11.48, "rotationZ": -66.6 },
@@ -55,29 +55,51 @@
           }
         },
         {
-          "frame": 82,
+          "frame": 100,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
-            "UpperArmL": { "offsetX": 1.31, "offsetY": -3.06, "offsetZ": -5.07, "rotationX": -10.11, "rotationY": 23.72, "rotationZ": -80.43 },
-            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -9.98, "rotationY": -8.76, "rotationZ": -74.59 },
-            "UpperArmR": { "offsetX": 3.22, "offsetY": -2.09, "offsetZ": -2.95, "rotationX": 16.43, "rotationY": -4.16, "rotationZ": -31.38 },
-            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -6.08, "rotationY": 11.94, "rotationZ": -57.68 },
-            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 21.97, "rotationY": 14.38, "rotationZ": 42.73 }
+            "UpperArmL": { "offsetX": 5.86, "offsetY": 2.82, "offsetZ": -2.18, "rotationX": -18.42, "rotationY": 23.67, "rotationZ": -136.76 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 5.87, "rotationY": 15.25, "rotationZ": 5.09 },
+            "UpperArmR": { "offsetX": 2.91, "offsetY": -0.74, "offsetZ": -3.47, "rotationX": 18.22, "rotationY": -4.14, "rotationZ": -32.15 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -6.85, "rotationY": 11.44, "rotationZ": -57.26 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 22.53, "rotationY": 14.05, "rotationZ": 43.05 }
           }
         },
         {
-          "frame": 150,
+          "frame": 118,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
-            "UpperArmL": { "offsetX": 1.38, "offsetY": -3.57, "offsetZ": -4.16, "rotationX": -7.69, "rotationY": 18.0, "rotationZ": -79.88 },
-            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.38, "rotationY": -9.15, "rotationZ": -76.13 },
-            "UpperArmR": { "offsetX": 2.71, "offsetY": -2.49, "offsetZ": -2.54, "rotationX": 19.49, "rotationY": -5.33, "rotationZ": -27.76 },
-            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.16, "rotationY": 13.62, "rotationZ": -60.9 },
-            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 22.7, "rotationY": 13.59, "rotationZ": 42.82 }
+            "UpperArmL": { "offsetX": 5.44, "offsetY": -2.99, "offsetZ": -6.0, "rotationX": -29.13, "rotationY": 26.85, "rotationZ": -132.31 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 3.3, "rotationY": 24.84, "rotationZ": 6.33 },
+            "UpperArmR": { "offsetX": 2.84, "offsetY": -2.52, "offsetZ": -2.32, "rotationX": 20.85, "rotationY": -5.22, "rotationZ": -28.3 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.8, "rotationY": 13.16, "rotationZ": -60.58 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.14, "rotationY": 13.36, "rotationZ": 42.99 }
           }
         },
         {
-          "frame": 179,
+          "frame": 258,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 5.44, "offsetY": -2.99, "offsetZ": -6.0, "rotationX": -29.13, "rotationY": 26.85, "rotationZ": -132.31 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 3.3, "rotationY": 24.84, "rotationZ": 6.33 },
+            "UpperArmR": { "offsetX": 2.84, "offsetY": -2.52, "offsetZ": -2.32, "rotationX": 20.85, "rotationY": -5.22, "rotationZ": -28.3 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.8, "rotationY": 13.16, "rotationZ": -60.58 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.14, "rotationY": 13.36, "rotationZ": 42.99 }
+          }
+        },
+        {
+          "frame": 276,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 6.0, "offsetY": 3.93, "offsetZ": -4.97, "rotationX": -33.53, "rotationY": 33.56, "rotationZ": -129.98 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 7.4, "rotationY": 31.41, "rotationZ": 1.9 },
+            "UpperArmR": { "offsetX": 2.39, "offsetY": -2.8, "offsetZ": -1.96, "rotationX": 23.1, "rotationY": -6.28, "rotationZ": -25.23 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -10.13, "rotationY": 14.45, "rotationZ": -63.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.38, "rotationY": 13.13, "rotationZ": 43.14 }
+          }
+        },
+        {
+          "frame": 309,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
             "UpperArmL": { "offsetX": 3.87, "offsetY": -1.75, "offsetZ": 6.0, "rotationX": 10.55, "rotationY": 6.74, "rotationZ": -39.32 },
@@ -97,7 +119,7 @@
     "value": {
       "name": "sylvaren-palm",
       "code": "sylvaren-palm",
-      "quantityframes": 180,
+      "quantityframes": 310,
       "onActivityStopped": "EaseOut",
       "onAnimationEnd": "EaseOut",
       "keyframes": [
@@ -135,7 +157,7 @@
           }
         },
         {
-          "frame": 66,
+          "frame": 78,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
             "UpperArmL": { "offsetX": 0.9, "offsetY": -0.92, "offsetZ": 0.91, "rotationX": 30.36, "rotationY": 24.08, "rotationZ": -40.18 },
@@ -146,29 +168,51 @@
           }
         },
         {
-          "frame": 82,
+          "frame": 100,
           "elements": {
-            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
-            "UpperArmL": { "offsetX": 0.91, "offsetY": -0.95, "offsetZ": 0.91, "rotationX": 26.5, "rotationY": 5.35, "rotationZ": -46.23 },
-            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -57.75, "rotationY": -17.39, "rotationZ": -89.85 },
-            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 20.88, "rotationY": -15.17, "rotationZ": -17.25 },
-            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -11.87, "rotationY": 15.9, "rotationZ": -42.58 },
-            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 33.51, "rotationY": 19.28, "rotationZ": 15.88 }
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 6.0 },
+            "UpperArmL": { "offsetX": 0.91, "offsetY": 0.94, "offsetZ": 0.91, "rotationX": 17.49, "rotationY": 8.39, "rotationZ": -60.73 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -26.85, "rotationY": -22.88, "rotationZ": -63.74 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.01, "rotationY": -13.66, "rotationZ": -17.36 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.67, "rotationY": 9.76, "rotationZ": -43.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 29.89, "rotationY": 23.47, "rotationZ": 13.59 }
           }
         },
         {
-          "frame": 150,
+          "frame": 118,
           "elements": {
-            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
-            "UpperArmL": { "offsetX": 0.91, "offsetY": -0.95, "offsetZ": 0.91, "rotationX": 26.9, "rotationY": 5.56, "rotationZ": -45.7 },
-            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -58.24, "rotationY": -17.44, "rotationZ": -89.62 },
-            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.91, "rotationX": 21.35, "rotationY": -14.64, "rotationZ": -17.33 },
-            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -11.93, "rotationY": 16.21, "rotationZ": -42.36 },
-            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 34.53, "rotationY": 18.47, "rotationZ": 15.95 }
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 14.0 },
+            "UpperArmL": { "offsetX": -0.91, "offsetY": -0.49, "offsetZ": 0.91, "rotationX": -20.78, "rotationY": -13.4, "rotationZ": -83.84 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -28.63, "rotationY": 12.89, "rotationZ": -21.86 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.29, "rotationY": -15.15, "rotationZ": -19.59 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -12.7, "rotationY": 13.09, "rotationZ": -48.95 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 32.17, "rotationY": 18.44, "rotationZ": 15.57 }
           }
         },
         {
-          "frame": 179,
+          "frame": 258,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 14.0 },
+            "UpperArmL": { "offsetX": -0.91, "offsetY": -0.49, "offsetZ": 0.91, "rotationX": -20.78, "rotationY": -13.4, "rotationZ": -83.84 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -28.63, "rotationY": 12.89, "rotationZ": -21.86 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.29, "rotationY": -15.15, "rotationZ": -19.59 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -12.7, "rotationY": 13.09, "rotationZ": -48.95 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 32.17, "rotationY": 18.44, "rotationZ": 15.57 }
+          }
+        },
+        {
+          "frame": 276,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 6.0 },
+            "UpperArmL": { "offsetX": 0.91, "offsetY": 0.94, "offsetZ": 0.91, "rotationX": 17.49, "rotationY": 8.39, "rotationZ": -60.73 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -26.85, "rotationY": -22.88, "rotationZ": -63.74 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.01, "rotationY": -13.66, "rotationZ": -17.36 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.67, "rotationY": 9.76, "rotationZ": -43.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 29.89, "rotationY": 23.47, "rotationZ": 13.59 }
+          }
+        },
+        {
+          "frame": 309,
           "elements": {
             "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
             "UpperArmL": { "offsetX": 0.92, "offsetY": -0.99, "offsetZ": 0.93, "rotationX": -16.03, "rotationY": 29.03, "rotationZ": -16.05 },

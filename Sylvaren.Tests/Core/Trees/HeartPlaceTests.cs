@@ -32,6 +32,20 @@ public class HeartPlaceTests
         });
     }));
 
+    [Theory]
+    [InlineData(1, 10.5, 8.5, true)]
+    [InlineData(1, 11.4, 8.5, false)]
+    [InlineData(1, 10.5, 6.5, false)]
+    [InlineData(1, 10.5, 11.5, false)]
+    [InlineData(2, 11, 8.5, true)]
+    [InlineData(2, 10, 8.5, false)]
+    [InlineData(4, 12, 8.5, true)]
+    public void ItIsFacedFromStraightAhead(int width, double x, double z, bool isFaced)
+    {
+        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, -1), width).IsFacedFrom(21 - x, z));
+        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, 1), width).IsFacedFrom(x, 21 - z));
+    }
+
     [Fact]
     public void TheSameTreeHasTheSamePlaces() => Assert.Equal(trees[5].Places, Grow(1, 70).Item4);
 

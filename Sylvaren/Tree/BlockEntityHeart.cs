@@ -4,6 +4,7 @@ using System.Linq;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -56,6 +57,8 @@ public class BlockEntityHeart : BlockEntity
     public float[] Tint { get; private set; } = [1, 1, 1];
 
     public IEnumerable<BlockPos> Blocks => ((BlockHeart)Block).PlaceAt((0, 0, 0)).Blocks.Select(part => Pos.AddCopy(part.X, part.Y, part.Z));
+
+    public bool IsFacedBy(Entity player) => ((BlockHeart)Block).PlaceAt((Pos.X, Pos.InternalY, Pos.Z)).IsFacedFrom(player.Pos.X, player.Pos.Z);
 
     // the heart any of its blocks belongs to
     public static BlockEntityHeart? At(IWorldAccessor world, BlockPos pos)

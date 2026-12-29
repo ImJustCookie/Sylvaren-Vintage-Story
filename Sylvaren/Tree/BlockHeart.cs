@@ -73,7 +73,7 @@ public class BlockHeart : Block
     public override bool OnBlockInteractStart(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) =>
         PalmCut.Start(byPlayer, blockSel) || base.OnBlockInteractStart(world, byPlayer, blockSel);
 
-    public override bool OnBlockInteractStep(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) => PalmCut.Step(secondsUsed, byPlayer);
+    public override bool OnBlockInteractStep(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) => PalmCut.Step(secondsUsed, byPlayer, blockSel);
 
     public override void OnBlockInteractStop(float secondsUsed, IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel) => PalmCut.Stop(secondsUsed, byPlayer, blockSel);
 

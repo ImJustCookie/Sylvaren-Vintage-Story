@@ -112,8 +112,13 @@ public class Bonds : ModSystem
         player.Entity.AnimManager.StartAnimation(Mourning.Gesture);
         Wound.Hurt(player, Pain);
         // on their knees
+        HoldStill(player, Grief.Seconds);
+    }
+
+    public static void HoldStill(IServerPlayer player, float seconds)
+    {
         player.Entity.Stats.Set("walkspeed", Attribute, -1);
-        api.Event.RegisterCallback(_ => player.Entity?.Stats.Remove("walkspeed", Attribute), (int)(Grief.Seconds * 1000));
+        player.Entity.Api.Event.RegisterCallback(_ => player.Entity?.Stats.Remove("walkspeed", Attribute), (int)(seconds * 1000));
     }
 
     void Tell(IServerPlayer player)

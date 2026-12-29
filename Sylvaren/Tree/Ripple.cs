@@ -165,7 +165,7 @@ public class Ripple : ModSystem, IRenderer
         program.UniformMatrix("toWorld", Mat4f.Invert(toWorld, render.CameraMatrixOriginf));
         program.Uniform("eye", eye);
         program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds);
-        program.Uniform("reach", burst < 0 ? Grove.Reach(heart!.Height) : DeathWave.Reach(tall));
+        program.Uniform("reach", (float)(burst < 0 ? Grove.Reach(heart!.Height) : DeathWave.Reach(tall)));
         program.Uniform("front", burst < 0 ? -1 : DeathWave.Front(burst, tall));
         program.Uniform("strength", burst < 0 ? 0 : DeathWave.Strength(burst, tall));
         program.Uniform("day", capi.World.Calendar.GetDayLightStrength(foot));

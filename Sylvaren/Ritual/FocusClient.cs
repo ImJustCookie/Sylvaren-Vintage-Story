@@ -27,7 +27,7 @@ public sealed class FocusClient
     }.Init();
 
     readonly ICoreClientAPI capi;
-    readonly Dictionary<long, double> eyeHeightBeforePose = [];
+    readonly Dictionary<EntityPlayer, double> eyeHeightBeforePose = [];
     readonly SimpleParticleProperties motes = new(1, 2, ColorUtil.ToRgba(255, 0, 255, 255), new Vec3d(), new Vec3d(), new Vec3f(-0.05f, 0.05f, -0.05f), new Vec3f(0.05f, 0.2f, 0.05f), 1.2f, -0.02f, 0.2f, 0.4f);
 
     public FocusClient(ICoreClientAPI capi)
@@ -36,6 +36,10 @@ public sealed class FocusClient
         capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-focus"), GlKeys.R, HotkeyType.CharacterControls);
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
         capi.Event.RegisterGameTickListener(_ => Show(), 100);
+        capi.Event.OnEntityDespawn += (entity, _) =>
+        {
+            if (entity is EntityPlayer gone) eyeHeightBeforePose.Remove(gone);
+        };
     }
 
     bool Toggle()
@@ -69,12 +73,12 @@ public sealed class FocusClient
         {
             if (player.Entity is not { } entity) continue;
             bool on = entity.WatchedAttributes.GetBool(Focus.Attribute);
-            if (on && eyeHeightBeforePose.TryAdd(entity.EntityId, entity.Properties.EyeHeight))
+            if (on && eyeHeightBeforePose.TryAdd(entity, entity.Properties.EyeHeight))
             {
                 entity.Properties.EyeHeight -= LoweredByPose;
                 entity.AnimManager.StartAnimation(pose);
             }
-            else if (!on && eyeHeightBeforePose.Remove(entity.EntityId, out double eyes))
+            else if (!on && eyeHeightBeforePose.Remove(entity, out double eyes))
             {
                 entity.Properties.EyeHeight = eyes;
                 entity.AnimManager.StopAnimation(pose.Code);

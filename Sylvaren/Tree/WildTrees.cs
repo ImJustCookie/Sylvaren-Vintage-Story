@@ -106,7 +106,7 @@ public class WildTrees : ModSystem
     {
         if (LuckOf(chunkX, chunkZ) is not { } random || ColumnAt(chunkX, chunkZ) is not { } chunks || FootIn(chunks, chunkX, chunkZ) is not ({ } foot, { } color)) return;
         var (height, seed) = TreeOf(random);
-        WildClearing.Cut(land, foot, height);
+        WildClearing.Cut(land, foot, height, seed);
         new WildGrove(api.World, land, foot, height).Sow(color, seed);
     }
 
@@ -122,7 +122,7 @@ public class WildTrees : ModSystem
 
         var shape = Shape.InTheWild(new AethornBlocks(api.World, color), land, foot, seed, height);
         if (shape.IsTight) return;
-        WildClearing.Cut(land, foot, height);
+        WildClearing.Cut(land, foot, height, seed);
         foreach (var step in shape.Trunk.Concat(shape.Rest).Concat(shape.Heart)) Set(foot.AddCopy(step.At.X, step.At.Y, step.At.Z), step.Block);
         LightAgain(request.ChunkX, request.ChunkZ, foot.Y + height);
         var (at, _, heart) = shape.Heart[^1];

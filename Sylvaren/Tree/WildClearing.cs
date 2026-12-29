@@ -8,11 +8,10 @@ namespace Sylvaren.Tree;
 static class WildClearing
 {
     const int ColumnsAround = 46;
-    const int Margin = 6, Below = 14, Above = 50;
+    const int Below = 14, Above = 50;
 
-    public static void Cut(IWorldGenBlockAccessor land, BlockPos foot, int height)
+    public static void Cut(IWorldGenBlockAccessor land, BlockPos foot, int height, int seed)
     {
-        int radius = Math.Min(ColumnsAround, height * 3 / 5 + Margin);
         var wood = new HashSet<Spot>();
         var leaves = new HashSet<Spot>();
         var at = foot.Copy();
@@ -28,13 +27,11 @@ static class WildClearing
 
         var gone = new HashSet<Spot>();
         foreach (var tree in Pieces(wood))
-            if (tree.Any(log => IsNear(log, radius))) gone.UnionWith(tree);
+            if (!Glade.HasRoomFor(seed, height, tree)) gone.UnionWith(tree);
         var bearers = Room.NearestBearers(wood, leaves.Contains);
-        gone.UnionWith(leaves.Where(leaf => bearers.TryGetValue(leaf, out var log) ? gone.Contains(log) : IsNear(leaf, radius)).ToList());
+        gone.UnionWith(leaves.Where(leaf => bearers.TryGetValue(leaf, out var log) ? gone.Contains(log) : Glade.IsOpen(seed, height, leaf.X, leaf.Z) || Glade.IsUnderCrown(height, leaf.X, leaf.Z)).ToList());
         foreach (var (x, y, z) in gone) land.SetBlock(0, at.Set(foot.X + x, foot.Y + y, foot.Z + z));
     }
-
-    static bool IsNear(Spot at, int radius) => at.X * at.X + at.Z * at.Z <= radius * radius;
 
     static IEnumerable<HashSet<Spot>> Pieces(HashSet<Spot> wood)
     {

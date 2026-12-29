@@ -49,14 +49,14 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             return;
         }
         var (x, z) = circle.GridAt(blockSel);
-        if (circle.Circle is { Spell: not null, IsMeditation: false, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
+        if (circle.Circle is { Spell: not null, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
         {
             closing = (circle, new ClosingStroke(open.Gap));
             TraceClosingStroke(blockSel);
             return;
         }
         if (circle.Circle.Casts > 0) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
-        else if (!circle.Circle.IsMeditation) new GuiDialogCircle(capi, circle.Pos).TryOpen();
+        else new GuiDialogCircle(capi, circle.Pos).TryOpen();
     }
 
     public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)

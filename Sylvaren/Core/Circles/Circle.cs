@@ -8,7 +8,7 @@ public readonly record struct Anchor(int Place, int Slot, int Turn);
 
 public sealed class Circle
 {
-    public const string MeditationSigil = "meditation";
+    const string MeditationSigil = "meditation";
 
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
@@ -24,8 +24,6 @@ public sealed class Circle
 
     public string? Spell { get; private set; }
 
-    public bool IsMeditation => Spell == MeditationSigil;
-
     public IReadOnlyList<Anchor> Anchors => anchors;
 
     public int Casts { get; private set; }
@@ -39,8 +37,6 @@ public sealed class Circle
     public ChalkInk BorderInk { get; set; } = ChalkInk.MagicWhite;
 
     public ChalkInk SeamInk { get; set; } = ChalkInk.MagicWhite;
-
-    public int SigilTilt { get; set; }
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -213,7 +209,6 @@ public sealed class Circle
         foreach (var line in lines) writer.Write(LineInk(line.A, line.B).ToByte());
         writer.Write(BorderInk.ToByte());
         writer.Write(SeamInk.ToByte());
-        writer.Write((byte)SigilTilt);
         return stream.ToArray();
     }
 
@@ -233,9 +228,7 @@ public sealed class Circle
     static Circle? Read(BinaryReader reader)
     {
         var circle = new Circle { Trigger = (Trigger)reader.ReadByte() };
-        if (!Enum.IsDefined(circle.Trigger) || !circle.ReadRunes(reader) || !circle.ReadSpell(reader) || !circle.ReadInks(reader)) return null;
-        circle.SigilTilt = reader.ReadByte();
-        return circle.SigilTilt < 45 ? circle : null;
+        return Enum.IsDefined(circle.Trigger) && circle.ReadRunes(reader) && circle.ReadSpell(reader) && circle.ReadInks(reader) ? circle : null;
     }
 
     bool ReadRunes(BinaryReader reader)
@@ -262,7 +255,8 @@ public sealed class Circle
             if (!IsPlace(anchor.Place) || anchor.Turn >= Figure.RingDots || given.Any(a => a.Place == anchor.Place)) return false;
             given.Add(anchor);
         }
-        Choose(spell.Length > 0 ? spell : null, given);
+        // meditation once took a circle
+        Choose(spell is "" or MeditationSigil ? null : spell, given);
         (Casts, Armed) = (reader.ReadByte(), reader.ReadBoolean());
         for (int place = 0; place < Layout.Places; place++) turns[place] = reader.ReadByte();
         (Gap, Author) = (reader.ReadByte(), reader.ReadString());

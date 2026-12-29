@@ -13,7 +13,6 @@ public sealed class CirclePainter
     public const double CanvasSize = 448;
 
     const double Rim = 0.88, WearOnRim = 0.6, WearBeforeLastCast = 0.8;
-    const double SigilReach = 0.44;
 
     readonly Context ctx;
     readonly Circle circle;
@@ -45,8 +44,7 @@ public sealed class CirclePainter
     void Draw()
     {
         ctx.PushGroup();
-        if (circle.IsMeditation) Sigil();
-        else Border();
+        Border();
         Lines();
         if (view.LinkingFrom is int from) LineBeingDrawn(from);
         ClearUnderRunes();
@@ -83,23 +81,6 @@ public sealed class CirclePainter
         var words = WordCircle.Of(circle).Select(word => (word.X * scale, word.Y * scale, word.R * scale, word.Runes)).ToList();
         bool isOpen = circle.Spell != null && !circle.Armed && !view.IsKindling;
         new BorderPainter(ctx, size, pixel, circle, words).Draw(isOpen, view.TracedSeam);
-    }
-
-    void Sigil()
-    {
-        (double, double) centre = (size / 2, size / 2);
-        var rng = new Random(Hand.Seed(circle.SigilTilt, 5));
-        ctx.LineWidth = Width(4);
-        for (int side = 0; side < 8; side++)
-        {
-            double from = circle.SigilTilt + side % 2 * 45 + side / 2 * 90;
-            var (ax, ay) = Geometry.OnCircle(centre, size * SigilReach, from * Math.PI / 180);
-            var (bx, by) = Geometry.OnCircle(centre, size * SigilReach, (from + 90) * Math.PI / 180);
-            Ink.Use(ctx, Ink.Stroke(side + 1, circle.BorderInk), 0.9);
-            ctx.NewPath();
-            Ink.TraceHandLine(ctx, ax, ay, bx, by, rng);
-            ctx.Stroke();
-        }
     }
 
     void Lines()

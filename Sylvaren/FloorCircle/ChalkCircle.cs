@@ -23,21 +23,16 @@ public static class ChalkCircle
         var ring = joined.Where(mark => floor[mark].Magic).ToList();
         int strays = joined.Count - ring.Count;
 
-        var (verdict, x, z, tilt) = Read(ring, others, strays);
+        var (verdict, x, z) = CircleFit.Read(ring, others, strays);
         if (verdict != RingVerdict.Fits)
         {
             if (verdict != RingVerdict.NotARing) Tell(player, "circle-" + verdict.ToString().ToLowerInvariant());
-            else if (strays > 0 && Read(joined, others, 0).Verdict != RingVerdict.NotARing) Tell(player, "circle-plainpart");
+            else if (strays > 0 && CircleFit.Read(joined, others, 0).Verdict != RingVerdict.NotARing) Tell(player, "circle-plainpart");
             return;
         }
         var centre = new BlockPos(x, y, z);
         if (CirclePlacedAt(player, slot, centre, () => RubOut(world, y, joined)) is not { } placed) return;
         placed.Circle.BorderInk = ChalkInk.MostUsedOr(ring.Select(mark => floor[mark]), ink);
-        if (tilt is int turned)
-        {
-            placed.Circle.Choose(Circle.MeditationSigil, [], 0, player.PlayerUID);
-            placed.Circle.SigilTilt = turned;
-        }
         placed.MarkDirty(true);
         placed.Relight();
     }
@@ -52,12 +47,6 @@ public static class ChalkCircle
                 foreach (var (u, v) in scribble.Marks()) floor[(chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v)] = scribble.InkAt(u, v);
             }
         return floor;
-    }
-
-    static (RingVerdict Verdict, int X, int Z, int? Tilt) Read(List<(int X, int Z)> marks, List<(int X, int Z)> others, int strays)
-    {
-        var (verdict, x, z) = CircleFit.Read(marks, others, strays);
-        return verdict == RingVerdict.NotARing ? SigilFit.Read(marks, others, strays) : (verdict, x, z, null);
     }
 
     static BlockEntityCircle? CirclePlacedAt(IServerPlayer player, ItemSlot slot, BlockPos centre, Action makeRoom)

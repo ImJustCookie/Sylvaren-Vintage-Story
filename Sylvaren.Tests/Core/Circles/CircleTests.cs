@@ -385,23 +385,14 @@ public class CircleTests
     }
 
     [Fact]
-    public void AMeditationCircleStaysOneWhenSaved()
+    public void AnOldMeditationCircleComesBackBlank()
     {
-        var circle = new Circle();
-        circle.Choose(Circle.MeditationSigil, []);
-        circle.SigilTilt = 37;
-        var loaded = Circle.FromBytes(circle.ToBytes());
-        Assert.True(loaded.IsMeditation);
-        Assert.Equal(37, loaded.SigilTilt);
-        Assert.False(new Circle().IsMeditation);
-    }
-
-    [Fact]
-    public void ATiltPastAnEighthOfATurnIsRefused()
-    {
-        var bytes = new Circle().ToBytes();
-        bytes[^1] = 45;
-        Assert.Equal(0, Circle.FromBytes(bytes).SigilTilt);
+        var circle = new Circle { BorderInk = blue };
+        circle.Choose("meditation", []);
+        byte tilt = 37;
+        var loaded = Circle.FromBytes([.. circle.ToBytes(), tilt]);
+        Assert.Null(loaded.Spell);
+        Assert.Equal(blue, loaded.BorderInk);
     }
 
     [Fact]

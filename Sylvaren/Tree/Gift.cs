@@ -13,8 +13,7 @@ public class Gift : ModSystem, IRenderer
 
     readonly Vec3f tint = new();
     ICoreClientAPI capi = null!;
-    MeshRef? quad;
-    IShaderProgram? program;
+    Effect? effect;
     Vec3d heart = new();
     int color;
     float seconds = Pact.Seconds;
@@ -27,21 +26,7 @@ public class Gift : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
-        api.Event.ReloadShader += Load;
-        api.Event.BlockTexturesLoaded += () =>
-        {
-            quad = api.Render.UploadMesh(QuadMeshUtil.GetCustomQuadModelData(-1, -1, 0, 2, 2));
-            Load();
-            api.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition, "sylvaren-gift");
-        };
-    }
-
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-gift", program);
-        return program.Compile();
+        api.Event.BlockTexturesLoaded += () => effect = new(api, this, EnumRenderStage.AfterFinalComposition, "sylvaren-gift");
     }
 
     public void Begin(Vec3d from, float[] of, float since)
@@ -60,7 +45,7 @@ public class Gift : ModSystem, IRenderer
         if (Passes(before, Pact.Last)) Strike();
         if (Passes(before, Pact.Leaves)) Rise();
         float near = Pact.Near(seconds);
-        if (near <= 0 || program is not { Disposed: false }) return;
+        if (near <= 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         render.GLDisableDepthTest();
         render.GLDepthMask(false);
@@ -72,7 +57,7 @@ public class Gift : ModSystem, IRenderer
         program.Uniform("near", near);
         program.Uniform("pulse", Pact.Pulse(seconds));
         program.Uniform("blow", Pact.Blow(seconds));
-        render.RenderMesh(quad);
+        render.RenderMesh(effect.Mesh);
         program.Stop();
         render.GLDepthMask(true);
     }
@@ -111,12 +96,5 @@ public class Gift : ModSystem, IRenderer
             OpacityEvolve = EvolvingNatFloat.create(EnumTransformFunction.LINEAR, -200 / life),
         });
 
-    public override void Dispose()
-    {
-        if (capi == null) return;
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
-        quad?.Dispose();
-        program?.Dispose();
-    }
+    public override void Dispose() => effect?.Dispose();
 }

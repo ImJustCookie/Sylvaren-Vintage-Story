@@ -33,11 +33,10 @@ public class RuneRenderer : ModSystem, IRenderer
     readonly Vec4f none = new();
     Vec4f guide = new();
     ICoreClientAPI capi = null!;
-    MeshRef? quad;
 
     // under the chisel, -1 for none
     int dot = -1;
-    IShaderProgram? program;
+    Effect? effect;
 
     // being carved, not yet known to the server
     public (BlockEntityHeart Heart, BarkFace Face, Figure Figure)? Carving { get; set; }
@@ -50,12 +49,9 @@ public class RuneRenderer : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
-        api.Event.ReloadShader += Load;
         api.Event.BlockTexturesLoaded += () =>
         {
-            quad = api.Render.UploadMesh(QuadMeshUtil.GetCustomQuadModelData(-1, -1, 0, 2, 2));
-            Load();
-            api.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-rune");
+            effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-rune");
             api.Event.RegisterGameTickListener(_ => Look(), LookEvery);
             api.Event.RegisterGameTickListener(_ => Motes(), MoteEvery);
         };
@@ -73,14 +69,6 @@ public class RuneRenderer : ModSystem, IRenderer
         const double dot = RuneCut.Radius / RuneCut.Pixels;
         var (side, hit) = (looked.Face.Normali, looked.HitPosition);
         return (((hit.X - 0.5) * side.Z - (hit.Z - 0.5) * side.X) / dot, (hit.Y - 0.5) / dot);
-    }
-
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-rune", program);
-        return program.Compile();
     }
 
     void Look()
@@ -130,7 +118,7 @@ public class RuneRenderer : ModSystem, IRenderer
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (hearts.Count == 0 || program is not { Disposed: false }) return;
+        if (hearts.Count == 0 || effect?.Program is not { } program) return;
         // where a chisel would go
         var looked = capi.HideGuis || !CarveRune.HasTools(capi.World.Player) ? null : capi.World.Player.CurrentBlockSelection;
         var aimed = Carving is { } carving ? (carving.Heart, carving.Face) : BarkAt(looked);
@@ -156,7 +144,7 @@ public class RuneRenderer : ModSystem, IRenderer
     {
         var shown = ShownOf(heart, face);
         shown.Level += Math.Clamp(level - shown.Level, -deltaTime / Wake, deltaTime / Wake);
-        if (!shown.IsBark) return;
+        if (!shown.IsBark || effect?.Program is not { } program) return;
         var (render, eye) = (capi.Render, capi.World.Player.Entity.CameraPos);
         facing.Set(face.Facing.X, 0, face.Facing.Z);
         centre.Set((float)(shown.At.X - eye.X) + facing.X * Out, (float)(shown.At.Y - eye.Y), (float)(shown.At.Z - eye.Z) + facing.Z * Out);
@@ -165,14 +153,10 @@ public class RuneRenderer : ModSystem, IRenderer
         if (!drawing)
         {
             drawing = true;
-            program!.Use();
-            render.GlToggleBlend(true);
-            render.GlDisableCullFace();
-            program.UniformMatrix("projection", render.CurrentProjectionMatrix);
-            program.UniformMatrix("view", render.CameraMatrixOriginf);
+            effect.BeginInWorld(program, true);
             program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f);
         }
-        program!.BindTexture2D("ink", PictureOf(figure).TextureId, 0);
+        program.BindTexture2D("ink", PictureOf(figure).TextureId, 0);
         right.Set(facing.Z, 0, -facing.X);
         tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
         program.Uniform("centre", centre);
@@ -183,7 +167,7 @@ public class RuneRenderer : ModSystem, IRenderer
         program.Uniform("guide", isGuided ? guide : none);
         program.Uniform("aimed", dot);
         program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
-        render.RenderMesh(quad);
+        render.RenderMesh(effect.Mesh);
     }
 
     LoadedTexture PictureOf(Figure figure)
@@ -204,11 +188,7 @@ public class RuneRenderer : ModSystem, IRenderer
 
     public override void Dispose()
     {
-        if (capi == null) return;
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
-        quad?.Dispose();
-        program?.Dispose();
+        effect?.Dispose();
         Forget();
     }
 }

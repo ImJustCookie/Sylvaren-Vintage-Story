@@ -10,8 +10,7 @@ public sealed class VisionScreen : IRenderer
     const float Seconds = 2;
 
     readonly ICoreClientAPI capi;
-    readonly MeshRef quad;
-    IShaderProgram? program;
+    readonly Effect effect;
     float strength;
     bool focused, meditating;
 
@@ -23,18 +22,7 @@ public sealed class VisionScreen : IRenderer
     public VisionScreen(ICoreClientAPI capi)
     {
         this.capi = capi;
-        quad = capi.Render.UploadMesh(QuadMeshUtil.GetCustomQuadModelData(-1, -1, 0, 2, 2));
-        Load();
-        capi.Event.ReloadShader += Load;
-        capi.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition, "sylvaren-vision-screen");
-    }
-
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-vision", program);
-        return program.Compile();
+        effect = new(capi, this, EnumRenderStage.AfterFinalComposition, "sylvaren-vision");
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
@@ -47,7 +35,7 @@ public sealed class VisionScreen : IRenderer
             meditating = focus && BlockEntityCircle.At(capi.World, entity.Pos.AsBlockPos) is { Circle.IsMeditation: true };
         }
         strength = GameMath.Clamp(strength + (meditating ? deltaTime : -deltaTime) / Seconds, 0, 1);
-        if (strength <= 0 || program == null || capi.Shader.GetProgram((int)EnumShaderProgram.Blit) is not { } blit) return;
+        if (strength <= 0 || effect.Program is not { } program || capi.Shader.GetProgram((int)EnumShaderProgram.Blit) is not { } blit) return;
 
         var render = capi.Render;
         var primary = render.FrameBuffers[(int)EnumFrameBuffer.Primary];
@@ -65,22 +53,16 @@ public sealed class VisionScreen : IRenderer
         program.Uniform("lens", 1 / projection[0], 1 / projection[5]);
         program.Uniform("zNear", render.ShaderUniforms.ZNear);
         program.Uniform("zFar", render.ShaderUniforms.ZFar);
-        render.RenderMesh(quad);
+        render.RenderMesh(effect.Mesh);
         program.Stop();
 
         render.CurrentFrameBuffer = primary;
         blit.Use();
         blit.BindTexture2D("scene", luma.ColorTextureIds[0], 0);
-        render.RenderMesh(quad);
+        render.RenderMesh(effect.Mesh);
         blit.Stop();
         render.GlToggleBlend(true);
     }
 
-    public void Dispose()
-    {
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
-        quad.Dispose();
-        program?.Dispose();
-    }
+    public void Dispose() => effect.Dispose();
 }

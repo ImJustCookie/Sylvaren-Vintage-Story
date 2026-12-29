@@ -42,8 +42,7 @@ public class HeartRenderer : ModSystem, IRenderer
     readonly Vec3f centre = new(), right = new(), tint = new();
     readonly Vec2f arm = new();
     ICoreClientAPI capi = null!;
-    MeshRef? quad;
-    IShaderProgram? program;
+    Effect? effect;
 
     public double RenderOrder => 0.45;
     public int RenderRange => (int)Far;
@@ -53,13 +52,7 @@ public class HeartRenderer : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
-        api.Event.ReloadShader += Load;
-        api.Event.BlockTexturesLoaded += () =>
-        {
-            quad = api.Render.UploadMesh(QuadMeshUtil.GetCustomQuadModelData(-1, -1, 0, 2, 2));
-            Load();
-            api.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-heart");
-        };
+        api.Event.BlockTexturesLoaded += () => effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-heart");
     }
 
     public IEnumerable<BlockEntityHeart> Hearts => hearts.Keys;
@@ -68,17 +61,9 @@ public class HeartRenderer : ModSystem, IRenderer
 
     public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
 
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-heart", program);
-        return program.Compile();
-    }
-
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (hearts.Count == 0 || program is not { Disposed: false }) return;
+        if (hearts.Count == 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         var eye = capi.World.Player.Entity.CameraPos;
         var mine = Bonds.Of(capi.World.Player.Entity)?.Name;
@@ -102,11 +87,7 @@ public class HeartRenderer : ModSystem, IRenderer
             if (!drawing)
             {
                 drawing = true;
-                program.Use();
-                render.GlToggleBlend(true);
-                render.GlDisableCullFace();
-                program.UniformMatrix("projection", render.CurrentProjectionMatrix);
-                program.UniformMatrix("view", render.CameraMatrixOriginf);
+                effect.BeginInWorld(program, true);
                 program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f);
             }
             tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
@@ -127,7 +108,7 @@ public class HeartRenderer : ModSystem, IRenderer
             program.Uniform("pulse", heart.Name.IsEmpty ? 0f : Pact.Pulse(lamp.Held));
             program.Uniforms4("turns", 12, lamp.Turns);
             program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
-            render.RenderMesh(quad);
+            render.RenderMesh(effect.Mesh);
         }
         if (!drawing) return;
         program.Stop();
@@ -162,12 +143,5 @@ public class HeartRenderer : ModSystem, IRenderer
         }
     }
 
-    public override void Dispose()
-    {
-        if (capi == null) return;
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
-        quad?.Dispose();
-        program?.Dispose();
-    }
+    public override void Dispose() => effect?.Dispose();
 }

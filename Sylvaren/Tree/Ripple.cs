@@ -21,9 +21,8 @@ public class Ripple : ModSystem, IRenderer
     readonly Vec3f eye = new();
     ICoreClientAPI capi = null!;
     HeartRenderer hearts = null!;
-    LoadedTexture map = null!;
-    MeshRef? quad;
-    IShaderProgram? program;
+    LoadedTexture? map;
+    Effect? effect;
     BlockEntityHeart? heart;
     BlockPos? foot;
     int row;
@@ -44,22 +43,11 @@ public class Ripple : ModSystem, IRenderer
         capi = api;
         hearts = api.ModLoader.GetModSystem<HeartRenderer>();
         map = new(api);
-        api.Event.ReloadShader += Load;
         api.Event.BlockTexturesLoaded += () =>
         {
-            quad = api.Render.UploadMesh(QuadMeshUtil.GetCustomQuadModelData(-1, -1, 0, 2, 2));
-            Load();
-            api.Event.RegisterRenderer(this, EnumRenderStage.AfterFinalComposition, "sylvaren-ripple");
+            effect = new(api, this, EnumRenderStage.AfterFinalComposition, "sylvaren-ripple");
             api.Event.RegisterGameTickListener(_ => Choose(), 1000);
         };
-    }
-
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-ripple", program);
-        return program.Compile();
     }
 
     public void Burst(BlockPos dead, int height)
@@ -118,7 +106,7 @@ public class Ripple : ModSystem, IRenderer
         row = 0;
         rest = RestSeconds;
         isKnown = true;
-        (map.Width, map.Height) = (Wide, Wide);
+        (map!.Width, map.Height) = (Wide, Wide);
         capi.Render.LoadOrUpdateTextureFromRgba(ground, false, 0, ref map);
     }
 
@@ -142,7 +130,7 @@ public class Ripple : ModSystem, IRenderer
     {
         if (foot == null || heart == null && burst < 0) return;
         Look(deltaTime);
-        if (!isKnown || program is not { Disposed: false }) return;
+        if (!isKnown || effect?.Program is not { } program) return;
         if (burst >= 0 && (burst += deltaTime) > DeathWave.Seconds(tall) + DeathWave.Fading)
         {
             burst = -1;
@@ -158,7 +146,7 @@ public class Ripple : ModSystem, IRenderer
         render.GlToggleBlend(true, burst < 0 ? EnumBlendMode.Glow : EnumBlendMode.PremultipliedAlpha);
         program.Use();
         program.BindTexture2D("depthTex", render.FrameBuffers[(int)EnumFrameBuffer.Primary].DepthTextureId, 0);
-        program.BindTexture2D("ground", map.TextureId, 1);
+        program.BindTexture2D("ground", map!.TextureId, 1);
         program.Uniform("lens", 1 / projection[0], 1 / projection[5]);
         program.Uniform("depth", projection[10], projection[14]);
         program.UniformMatrix("toWorld", Mat4f.Invert(toWorld, render.CameraMatrixOriginf));
@@ -168,7 +156,7 @@ public class Ripple : ModSystem, IRenderer
         program.Uniform("front", burst < 0 ? -1 : DeathWave.Front(burst, tall));
         program.Uniform("strength", burst < 0 ? 0 : DeathWave.Strength(burst, tall));
         program.Uniform("day", capi.World.Calendar.GetDayLightStrength(foot));
-        render.RenderMesh(quad);
+        render.RenderMesh(effect.Mesh);
         program.Stop();
         render.GlToggleBlend(true);
         render.GLDepthMask(true);
@@ -176,11 +164,7 @@ public class Ripple : ModSystem, IRenderer
 
     public override void Dispose()
     {
-        if (capi == null) return;
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.AfterFinalComposition);
-        map.Dispose();
-        quad?.Dispose();
-        program?.Dispose();
+        effect?.Dispose();
+        map?.Dispose();
     }
 }

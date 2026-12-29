@@ -26,8 +26,7 @@ public class FallingLeaves : ModSystem, IRenderer
     readonly BlockPos at = new(0);
     ICoreClientAPI capi = null!;
     LeafTint tints = null!;
-    MeshRef? shown;
-    IShaderProgram? program;
+    Effect? effect;
     readonly List<(BlockPos Foot, int Height, float Seconds)> dying = [];
     float owed;
 
@@ -45,40 +44,22 @@ public class FallingLeaves : ModSystem, IRenderer
             for (int corner = 0; corner < 4; corner++) mesh.AddVertex(0, 0, 0, 0, 0, -1);
             mesh.AddIndices(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3);
         }
-        api.Event.ReloadShader += Load;
-        api.Event.BlockTexturesLoaded += () =>
-        {
-            shown = api.Render.UploadMesh(mesh);
-            Load();
-            api.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-falling-leaves");
-        };
-    }
-
-    bool Load()
-    {
-        program = capi.Shader.NewShaderProgram();
-        program.AssetDomain = "sylvaren";
-        capi.Shader.RegisterFileShaderProgram("sylvaren-leaf", program);
-        return program.Compile();
+        api.Event.BlockTexturesLoaded += () => effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-leaf", mesh);
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         var eye = capi.World.Player.Entity.CameraPos;
         if (!capi.IsGamePaused) Pass(Math.Min(deltaTime, 0.1f), eye);
-        if (leaves.Count == 0 || program is not { Disposed: false } || shown == null) return;
+        if (leaves.Count == 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         for (int n = 0; n < leaves.Count; n++) Lay(n, leaves[n], eye, render.AmbientColor);
         mesh.VerticesCount = leaves.Count * 4;
         mesh.IndicesCount = leaves.Count * 6;
-        render.UpdateMesh(shown, mesh);
-        program.Use();
-        render.GlDisableCullFace();
-        render.GlToggleBlend(false);
+        render.UpdateMesh(effect.Mesh, mesh);
+        effect.BeginInWorld(program, false);
         program.BindTexture2D("leaf", render.GetOrLoadTexture(new AssetLocation("sylvaren:textures/block/aethorn/leaves/fall.png")), 0);
-        program.UniformMatrix("projection", render.CurrentProjectionMatrix);
-        program.UniformMatrix("view", render.CameraMatrixOriginf);
-        render.RenderMesh(shown);
+        render.RenderMesh(effect.Mesh);
         program.Stop();
         render.GlEnableCullFace();
         render.GlToggleBlend(true);
@@ -192,12 +173,5 @@ public class FallingLeaves : ModSystem, IRenderer
 
     static byte Lit(float tint, float block, float sky) => (byte)(255 * Math.Clamp(tint * Math.Max(0.16f, Math.Max(block, sky)), 0, 1));
 
-    public override void Dispose()
-    {
-        if (capi == null) return;
-        capi.Event.ReloadShader -= Load;
-        capi.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
-        shown?.Dispose();
-        program?.Dispose();
-    }
+    public override void Dispose() => effect?.Dispose();
 }

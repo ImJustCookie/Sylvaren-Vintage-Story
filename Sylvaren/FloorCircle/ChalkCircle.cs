@@ -24,6 +24,7 @@ public static class ChalkCircle
             if (chalk.On(BlockFacing.DOWN) is { } scribble)
                 foreach (var (u, v) in scribble.Marks()) floor[(chalk.Pos.X * 16 + u, chalk.Pos.Z * 16 + v)] = scribble.InkAt(u, v);
         var joined = CircleFit.JoinedTo(end, floor.Keys.ToHashSet());
+        if (joined.Count is < CircleFit.Sectors or > CircleFit.MostMarks) return;
         // only temporal chalk makes the ring, plain chalk on it is a stray
         var ring = joined.Where(m => floor[m].Magic).ToList();
         int strays = joined.Count - ring.Count;

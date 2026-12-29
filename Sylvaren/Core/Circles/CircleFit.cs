@@ -15,6 +15,8 @@ public static class CircleFit
     public const int Slip = 4;
     public const int Gap = 2;
     public const int Sectors = 36;
+    // the widest lines of the largest sigil, a floor full of chalk is no ring
+    public const int MostMarks = 1800;
 
     // others spoil the ring only inside it, strays wherever they are
     public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null, int strays = 0)
@@ -69,7 +71,7 @@ public static class CircleFit
         var found = new HashSet<(int X, int Z)>();
         var todo = new Stack<(int X, int Z)>();
         todo.Push(start);
-        while (todo.Count > 0)
+        while (todo.Count > 0 && found.Count <= MostMarks)
         {
             var (x, z) = todo.Pop();
             for (int dx = -Gap; dx <= Gap; dx++)

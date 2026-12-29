@@ -153,4 +153,11 @@ public class SigilFitTests
     [Fact]
     public void ASigilAcrossTheBlockLinesIsOffTheGrid() => Assert.Equal(RingVerdict.OffTheGrid,
         Verdict(Square(X + 7, Z, 26, 30).Union(Square(X + 7, Z, 26, 75))));
+
+    [Fact]
+    public void TheWidestLinesAreStillRead()
+    {
+        var wide = Sigil(0, CircleFit.MaxRadius).SelectMany(m => Enumerable.Range(0, 25).Select(n => (m.X + n % 5 - 2, m.Z + n / 5 - 2))).ToHashSet();
+        Assert.InRange(wide.Count, 0, CircleFit.MostMarks);
+    }
 }

@@ -70,11 +70,12 @@ public static class SigilFit
         for (int t = from; t < from + turns; t++)
         {
             int turn = (t % 90 + 90) % 90;
+            double cos = Math.Cos(turn * Math.PI / 180), sin = Math.Sin(turn * Math.PI / 180);
             Array.Clear(votes);
             for (int i = 0; i < dx.Length; i++)
             {
                 if (pick != null && pick[i] != picked) continue;
-                var (u, v) = Turned(dx[i], dz[i], turn);
+                double u = dx[i] * cos + dz[i] * sin, v = dz[i] * cos - dx[i] * sin;
                 double square = Math.Max(Math.Abs(u), Math.Abs(v)), other = pick == null ? (Math.Abs(u) + Math.Abs(v)) / Math.Sqrt(2) : -LargestInner;
                 Add(votes, square, other, true);
                 Add(votes, other, square, false);

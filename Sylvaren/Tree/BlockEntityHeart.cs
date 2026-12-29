@@ -58,7 +58,9 @@ public class BlockEntityHeart : BlockEntity
 
     public IEnumerable<BlockPos> Blocks => ((BlockHeart)Block).PlaceAt((0, 0, 0)).Blocks.Select(part => Pos.AddCopy(part.X, part.Y, part.Z));
 
-    public bool IsFacedBy(Entity player) => ((BlockHeart)Block).PlaceAt((Pos.X, Pos.InternalY, Pos.Z)).IsFacedFrom(player.Pos.X, player.Pos.Z);
+    public bool IsFacedBy(Entity player) => ((BlockHeart)Block).PlaceAt((Pos.X, Pos.InternalY, Pos.Z)).IsFacedFrom(player.Pos.X, player.Pos.InternalY, player.Pos.Z);
+
+    public Vec3d Middle => Blocks.Aggregate(new Vec3d(), (sum, part) => sum.Add((part.X + 0.5) / (Width * Width), (part.InternalY + 0.5) / (Width * Width), (part.Z + 0.5) / (Width * Width)));
 
     // the heart any of its blocks belongs to
     public static BlockEntityHeart? At(IWorldAccessor world, BlockPos pos)
@@ -116,9 +118,9 @@ public class BlockEntityHeart : BlockEntity
         Renderer?.Remove(this);
         BarkRunes?.Remove(this);
         // once its leaves are gone
-        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 15000);
+        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), 20000);
         if (isMoving || Api is not ICoreServerAPI server || Foot is not { } foot) return;
-        var middle = Blocks.Aggregate(new Vec3d(), (sum, part) => sum.Add((part.X + 0.5) / (Width * Width), (part.InternalY + 0.5) / (Width * Width), (part.Z + 0.5) / (Width * Width)));
+        var middle = Middle;
         server.Network.GetChannel(SylvarenModSystem.Channel).BroadcastPacket(new HeartBroken
         {
             X = foot.X,

@@ -42,9 +42,21 @@ public class HeartPlaceTests
     [InlineData(4, 12, 8.5, true)]
     public void ItIsFacedFromStraightAhead(int width, double x, double z, bool isFaced)
     {
-        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, -1), width).IsFacedFrom(21 - x, z));
-        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, 1), width).IsFacedFrom(x, 21 - z));
+        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, -1), width).IsFacedFrom(21 - x, 4, z));
+        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, 1), width).IsFacedFrom(x, 4, 21 - z));
     }
+
+    [Theory]
+    [InlineData(1, 4, true)]
+    [InlineData(1, 3, false)]
+    [InlineData(1, 5, true)]
+    [InlineData(1, 6, false)]
+    [InlineData(4, 3, true)]
+    [InlineData(4, 2, false)]
+    [InlineData(4, 7, true)]
+    [InlineData(4, 8, false)]
+    public void ItIsFacedFromItsOwnHeight(int width, double feet, bool isFaced) =>
+        Assert.Equal(isFaced, new HeartPlace((10, 5, 10), (0, 0, 1), width).IsFacedFrom(width == 4 ? 11 : 10.5, feet, 12.5));
 
     [Fact]
     public void TheSameTreeHasTheSamePlaces() => Assert.Equal(trees[5].Places, Grow(1, 70).Item4);

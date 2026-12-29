@@ -19,7 +19,7 @@ public sealed class BookArt : IDisposable
     {
         var colour = ((double)tint[0], (double)tint[1], (double)tint[2]);
         ImageSurface Load(string name) => Image(capi, name);
-        ImageSurface Dyed(string name) => Each(Load(name), pixel => Dye.Of(pixel, colour));
+        ImageSurface Dyed(string name) => RecolourEachPixel(Load(name), pixel => Dye.Of(pixel, colour));
         (Book, Ribbon, RunesRibbon, SmallRibbon, Move, Close) = (Load("book"), Dyed("ribbon"), Dyed("ribbon-runes"), Dyed("ribbon-small"), Load("icon-move"), Load("icon-close"));
         (Vine, Seal, Imprint, Back, Next) = (Dyed("vine"), Dyed("seal"), Load("seal-imprint"), Load("arrow-back"), Load("arrow-next"));
         var (r, g, b) = Dye.Of(plum, colour);
@@ -34,7 +34,7 @@ public sealed class BookArt : IDisposable
     public static PixelFont Font(ICoreClientAPI capi, string name) => new(Image(capi, name), capi.Assets.Get(At(name + ".json")).ToText());
 
     // premultiplied, so a pixel goes through as it is
-    static ImageSurface Each(ImageSurface surface, System.Func<(double R, double G, double B), (double R, double G, double B)> change)
+    static ImageSurface RecolourEachPixel(ImageSurface surface, System.Func<(double R, double G, double B), (double R, double G, double B)> change)
     {
         surface.Flush();
         var data = new byte[surface.Stride * surface.Height];

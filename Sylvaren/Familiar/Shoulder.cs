@@ -10,8 +10,7 @@ public sealed class Shoulder : IDisposable
 {
     const float Side = 0.3f;
     const float BelowEyes = 0.3f;
-    // a bit behind the arm so the tail hangs down the back
-    const float Back = 2.5f;
+    const float BehindTheArm = 2.5f;
 
     readonly ICoreClientAPI capi;
     readonly EntityPlayer carrier;
@@ -86,7 +85,7 @@ public sealed class Shoulder : IDisposable
         anchorOf = model;
         anchor = null;
         if (model?.GetElementByName("UpperTorso") is { From: { } from, To: { } to } && model.GetElementByName("UpperArmL") is { From: { } armFrom, To: { } armTo })
-            anchor = new Vec3f((float)((armFrom[0] + armTo[0]) / 2 + Back) / 16, (float)(to[1] - from[1]) / 16, (float)((armFrom[2] + armTo[2]) / 2) / 16);
+            anchor = new Vec3f((float)((armFrom[0] + armTo[0]) / 2 + BehindTheArm) / 16, (float)(to[1] - from[1]) / 16, (float)((armFrom[2] + armTo[2]) / 2) / 16);
         return anchor;
     }
 

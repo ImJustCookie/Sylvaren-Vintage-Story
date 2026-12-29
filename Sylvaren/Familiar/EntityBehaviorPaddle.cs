@@ -29,7 +29,7 @@ public class EntityBehaviorPaddle(Entity entity) : EntityBehavior(entity)
     {
         if (!entity.Alive || entity is not EntityAgent agent) return;
         var c = agent.Controls;
-        if (entity.Swimming && follow > 0 && Summon.OwnerOf(entity) is { } owner) Follow(c, owner, deltaTime);
+        if (entity.Swimming && follow > 0 && Summon.OwnerOf(entity) is { } owner) FollowUnderWater(c, owner, deltaTime);
         else if (entity.Swimming)
         {
             c.WalkVector.X *= speed;
@@ -50,7 +50,7 @@ public class EntityBehaviorPaddle(Entity entity) : EntityBehavior(entity)
     }
 
     // vanilla only paths on the surface and circles its caster
-    void Follow(EntityControls c, Entity owner, float dt)
+    void FollowUnderWater(EntityControls c, Entity owner, float dt)
     {
         var to = owner.Pos.XYZ.Add(owner.LocalEyePos).Sub(entity.Pos.XYZ);
         var (x, y, z) = Swim.StepToward(to.X, to.Y, to.Z, near, follow);

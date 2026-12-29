@@ -36,7 +36,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     {
         if (blockSel == null || BlockEntityCircle.At(byEntity.World, blockSel.Position) is not { } circle)
         {
-            Begin(byEntity, blockSel, false, ref handHandling, ref handling);
+            BeginStroke(byEntity, blockSel, false, ref handHandling, ref handling);
             return;
         }
         byEntity.Attributes.SetBool(DrawingKey, false);
@@ -52,7 +52,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         if (circle.Circle is { Spell: not null, IsMeditation: false, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
         {
             closing = (circle, new ClosingStroke(open.Gap));
-            Trace(blockSel);
+            TraceClosingStroke(blockSel);
             return;
         }
         if (circle.Circle.Casts > 0) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
@@ -61,28 +61,27 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
 
     public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
     {
-        if (closing == null || byEntity.World.Side != EnumAppSide.Client) return Step(byEntity, blockSel, false, ref handling);
+        if (closing == null || byEntity.World.Side != EnumAppSide.Client) return ContinueIfDrawing(byEntity, blockSel, false, ref handling);
         handling = EnumHandling.PreventSubsequent;
-        Trace(blockSel);
+        TraceClosingStroke(blockSel);
         return true;
     }
 
     public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling)
     {
-        Close(byEntity);
-        End(byEntity, ref handling);
+        FinishClosingStroke(byEntity);
+        EndStroke(byEntity, ref handling);
     }
 
     public override bool OnHeldInteractCancel(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
         EnumItemUseCancelReason cancelReason, ref EnumHandling handling)
     {
-        Close(byEntity);
-        End(byEntity, ref handling);
+        FinishClosingStroke(byEntity);
+        EndStroke(byEntity, ref handling);
         return true;
     }
 
-    // the closing stroke, client side only; the server checks the rest
-    static void Trace(BlockSelection? blockSel)
+    static void TraceClosingStroke(BlockSelection? blockSel)
     {
         if (closing is not var (circle, trace)) return;
         var (x, z) = blockSel != null && BlockEntityCircle.At(circle.Api.World, blockSel.Position) == circle ? circle.GridAt(blockSel) : (-Layout.Size, -Layout.Size);
@@ -90,7 +89,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         circle.Preview(trace.Broken ? null : (trace.From, trace.To));
     }
 
-    static void Close(EntityAgent byEntity)
+    static void FinishClosingStroke(EntityAgent byEntity)
     {
         if (closing is not var (circle, trace) || byEntity.World.Api is not ICoreClientAPI capi) return;
         closing = null;
@@ -104,7 +103,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         if (blockSel == null || BlockEntityCircle.At(byEntity.World, blockSel.Position) is not { Circle.Armed: true } armed
             || !CirclePainter.IsOnBorder(armed.GridAt(blockSel).X, armed.GridAt(blockSel).Z, Layout.Size))
         {
-            Begin(byEntity, blockSel, true, ref handHandling, ref handling);
+            BeginStroke(byEntity, blockSel, true, ref handHandling, ref handling);
             return;
         }
         handHandling = EnumHandHandling.PreventDefaultAction;
@@ -116,21 +115,21 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     }
 
     public override bool OnHeldAttackStep(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel, ref EnumHandling handling) =>
-        Step(byEntity, blockSelection, true, ref handling);
+        ContinueIfDrawing(byEntity, blockSelection, true, ref handling);
 
     public override void OnHeldAttackStop(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandling handling) =>
-        End(byEntity, ref handling);
+        EndStroke(byEntity, ref handling);
 
     public override bool OnHeldAttackCancel(float secondsPassed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSelection, EntitySelection entitySel,
         EnumItemUseCancelReason cancelReason, ref EnumHandling handling)
     {
-        End(byEntity, ref handling);
+        EndStroke(byEntity, ref handling);
         return true;
     }
 
     static bool Drawing(EntityAgent byEntity) => byEntity.Attributes.GetBool(DrawingKey);
 
-    void Begin(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut, ref EnumHandHandling handHandling, ref EnumHandling handling)
+    void BeginStroke(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut, ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
         bool onSurface = ChalkPlane.At(byEntity.World, blockSel) is not null;
         byEntity.Attributes.SetBool(DrawingKey, onSurface);
@@ -138,17 +137,17 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         handHandling = EnumHandHandling.PreventDefaultAction;
         handling = EnumHandling.PreventSubsequent;
         if (byEntity.World.Api is ICoreClientAPI) stroke = null;
-        Continue(byEntity, blockSel, rubOut);
+        ContinueStroke(byEntity, blockSel, rubOut);
     }
 
-    static bool Step(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut, ref EnumHandling handling)
+    static bool ContinueIfDrawing(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut, ref EnumHandling handling)
     {
         if (!Drawing(byEntity)) return false;
         handling = EnumHandling.PreventSubsequent;
-        return Continue(byEntity, blockSel, rubOut);
+        return ContinueStroke(byEntity, blockSel, rubOut);
     }
 
-    static void End(EntityAgent byEntity, ref EnumHandling handling)
+    static void EndStroke(EntityAgent byEntity, ref EnumHandling handling)
     {
         if (!Drawing(byEntity)) return;
         handling = EnumHandling.PreventSubsequent;
@@ -156,17 +155,17 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         if (byEntity.World.Api is not ICoreClientAPI capi || stroke == null) return;
         stroke.Done = true;
         moved = true;
-        Send(capi);
+        SendStroke(capi);
         stroke = null;
     }
 
-    static bool Continue(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut)
+    static bool ContinueStroke(EntityAgent byEntity, BlockSelection? blockSel, bool rubOut)
     {
         if (byEntity.World.Api is not ICoreClientAPI capi) return true;
         var point = ChalkPlane.At(byEntity.World, blockSel);
         if (stroke != null && (point is not { } p || p.Face != stroke.Face || p.Depth != stroke.Depth))
         {
-            Send(capi);
+            SendStroke(capi);
             stroke = null;
         }
         if (point is not { } at) return true;
@@ -185,11 +184,11 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         foreach (var (pos, fromU, fromV, toU, toV) in ChalkPlane.Segments(stroke, stroke.Points.Count - 2, reach))
             if (capi.World.BlockAccessor.GetBlockEntity<BlockEntityChalk>(pos) is { } chalk && chalk.Mark(ChalkPlane.Facing(stroke), fromU, fromV, toU, toV, rubOut, reach, ink) > 0)
                 capi.World.BlockAccessor.MarkBlockDirty(pos);
-        if (capi.ElapsedMilliseconds - sentAt >= SendEveryMs || stroke.Points.Count >= ChalkStroke.MaxPoints) Send(capi);
+        if (capi.ElapsedMilliseconds - sentAt >= SendEveryMs || stroke.Points.Count >= ChalkStroke.MaxPoints) SendStroke(capi);
         return true;
     }
 
-    static void Send(ICoreClientAPI capi)
+    static void SendStroke(ICoreClientAPI capi)
     {
         if (stroke == null || !moved) return;
         capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(stroke);
@@ -198,7 +197,7 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
         stroke = new ChalkStroke { Face = stroke.Face, Depth = stroke.Depth, RubOut = stroke.RubOut, Points = [stroke.Points[^2], stroke.Points[^1]] };
     }
 
-    public static void Replay(BlockEntityChalk chalk)
+    public static void DrawPendingStrokeOn(BlockEntityChalk chalk)
     {
         if (stroke == null || chalk.Api is not ICoreClientAPI capi) return;
         var slot = capi.World.Player.InventoryManager.ActiveHotbarSlot;
@@ -210,10 +209,10 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     public override void OnLoaded(ICoreAPI api)
     {
         base.OnLoaded(api);
-        if (api is ICoreClientAPI capi) modes = [Mode(capi, "fine"), Mode(capi, "broad"), Mode(capi, "huge")];
+        if (api is ICoreClientAPI capi) modes = [LoadMode(capi, "fine"), LoadMode(capi, "broad"), LoadMode(capi, "huge")];
     }
 
-    static SkillItem Mode(ICoreClientAPI capi, string code)
+    static SkillItem LoadMode(ICoreClientAPI capi, string code)
     {
         var icon = new LoadedTexture(capi);
         capi.Render.GetOrLoadTexture(new AssetLocation("sylvaren", "textures/icons/chalk-" + code + ".png"), ref icon);

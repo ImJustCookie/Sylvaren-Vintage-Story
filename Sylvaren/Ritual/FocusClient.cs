@@ -10,11 +10,10 @@ namespace Sylvaren.Ritual;
 public sealed class FocusClient
 {
     const string HotKey = "sylvaren-focus";
-    // the pose sits the body 5 px lower
-    const double Lowered = 5 / 16.0;
+    const double LoweredByPose = 5 / 16.0;
 
     // from our patch on the player's shape; arms weighted too or the idle pose drags the hands under the knees
-    static readonly string[] heavy = ["LowerTorso", "UpperTorso", "UpperFootR", "UpperFootL", "LowerFootR", "LowerFootL",
+    static readonly string[] weightedParts = ["LowerTorso", "UpperTorso", "UpperFootR", "UpperFootL", "LowerFootR", "LowerFootL",
         "UpperArmL", "LowerArmL", "UpperArmR", "LowerArmR", "Head"];
     static readonly AnimationMetaData pose = new AnimationMetaData
     {
@@ -23,13 +22,12 @@ public sealed class FocusClient
         BlendMode = EnumAnimationBlendMode.Average,
         EaseInSpeed = 0.6f,
         EaseOutSpeed = 6,
-        ElementWeight = heavy.ToDictionary(bone => bone, _ => 80f),
-        ElementBlendMode = heavy.ToDictionary(bone => bone, _ => EnumAnimationBlendMode.Average),
+        ElementWeight = weightedParts.ToDictionary(bone => bone, _ => 80f),
+        ElementBlendMode = weightedParts.ToDictionary(bone => bone, _ => EnumAnimationBlendMode.Average),
     }.Init();
 
     readonly ICoreClientAPI capi;
-    // eye height from before the pose
-    readonly Dictionary<long, double> seated = [];
+    readonly Dictionary<long, double> eyeHeightBeforePose = [];
     readonly SimpleParticleProperties motes = new(1, 2, ColorUtil.ToRgba(255, 0, 255, 255), new Vec3d(), new Vec3d(), new Vec3f(-0.05f, 0.05f, -0.05f), new Vec3f(0.05f, 0.2f, 0.05f), 1.2f, -0.02f, 0.2f, 0.4f);
 
     public FocusClient(ICoreClientAPI capi)
@@ -71,12 +69,12 @@ public sealed class FocusClient
         {
             if (player.Entity is not { } entity) continue;
             bool on = entity.WatchedAttributes.GetBool(Focus.Attribute);
-            if (on && seated.TryAdd(entity.EntityId, entity.Properties.EyeHeight))
+            if (on && eyeHeightBeforePose.TryAdd(entity.EntityId, entity.Properties.EyeHeight))
             {
-                entity.Properties.EyeHeight -= Lowered;
+                entity.Properties.EyeHeight -= LoweredByPose;
                 entity.AnimManager.StartAnimation(pose);
             }
-            else if (!on && seated.Remove(entity.EntityId, out double eyes))
+            else if (!on && eyeHeightBeforePose.Remove(entity.EntityId, out double eyes))
             {
                 entity.Properties.EyeHeight = eyes;
                 entity.AnimManager.StopAnimation(pose.Code);

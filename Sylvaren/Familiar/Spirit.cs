@@ -7,8 +7,7 @@ namespace Sylvaren.Familiar;
 public sealed class Spirit
 {
     public byte[]? Light { get; private init; }
-    // put out by water: steam, embers, no motes
-    public bool Doused { get; private init; }
+    public bool PutOutByWater { get; private init; }
     public float OnLand { get; private init; } = 1;
     public float InRain { get; private init; } = 1;
     public float InWater { get; private init; } = 1;
@@ -27,7 +26,7 @@ public sealed class Spirit
     public static Spirit From(JsonObject json) => new()
     {
         Light = json["lightHsv"].AsArray<byte>() is { Length: 3 } light ? light : null,
-        Doused = json["doused"].AsBool(),
+        PutOutByWater = json["doused"].AsBool(),
         OnLand = json["motes"]["onLand"].AsFloat(1),
         InRain = json["motes"]["inRain"].AsFloat(1),
         InWater = json["motes"]["inWater"].AsFloat(1),

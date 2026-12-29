@@ -11,7 +11,6 @@ public enum LetterCircle
     Bold,
 }
 
-// the ink of a stroke (by its two dots) and of a mark (by its dot); plain white chalk when not given
 public readonly record struct RuneInks(Func<int, int, ChalkInk> Stroke, Func<int, ChalkInk> Mark, ChalkInk Ring);
 
 public static class RunePainter

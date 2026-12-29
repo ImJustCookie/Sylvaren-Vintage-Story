@@ -8,7 +8,6 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Ritual;
 
-// closing the gap kindles the circle: it casts, arms, or fizzles out
 public static class Kindle
 {
     public const int Close = 5, Open = 6;

@@ -35,7 +35,6 @@ public static class SylvarenCommands
                 .HandleWith(args => ChalkCommands.Clear(api, args))
             .EndSubCommand();
 
-    // the world's script is a secret, it only goes to the admin who asked
     static TextCommandResult Runes(TextCommandCallingArgs args, SylvarenModSystem mod, IServerNetworkChannel channel)
     {
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");

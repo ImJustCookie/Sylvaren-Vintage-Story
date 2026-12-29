@@ -16,7 +16,6 @@ public class BookNote
     public string Text = "";
 }
 
-// kept on the player: solved spells and their runes, the runes' figures, notes per spell and per rune
 public static class SpellBook
 {
     public const string Key = "sylvaren:book";
@@ -51,8 +50,7 @@ public static class SpellBook
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 
-    // an update may have dropped a rune or changed a spell since this player last came
-    public static void Refresh(IServerPlayer player, WorldScript script)
+    public static void ForgetWhatUpdatesDropped(IServerPlayer player, WorldScript script)
     {
         if (Of(player.Entity) is not { } book) return;
         bool changed = false;

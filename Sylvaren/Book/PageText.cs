@@ -3,7 +3,6 @@ using Vintagestory.API.Client;
 
 namespace Sylvaren.Book;
 
-// written straight on the page: the game's text fields come with their own dark box
 public sealed class PageText
 {
     public string Text { get; private set; } = "";

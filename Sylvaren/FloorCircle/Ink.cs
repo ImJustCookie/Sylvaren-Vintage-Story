@@ -75,7 +75,6 @@ public static class Ink
         ctx.Stroke();
     }
 
-    // same seed, same wobble: arcs line up on one uneven circle
     public static void TraceWobblyArc(Context ctx, double cx, double cy, double radius, double start, double sweep, int seed, bool centred = false)
     {
         var rng = new Random(seed);

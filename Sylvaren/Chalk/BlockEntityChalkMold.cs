@@ -8,12 +8,10 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren.Chalk;
 
-// kept from empty to dry, so the mold remembers its paste and gives the matching sticks
 public class BlockEntityChalkMold : BlockEntity
 {
-    // as bright as temporal paste in a bucket
-    const int Glow = 120;
-    const double Wet = 0.5;
+    const int GlowOfPaste = 120;
+    const double BrightnessWhenWet = 0.5;
     const int ShadeSteps = 8;
     int shaded = -1;
 
@@ -94,11 +92,10 @@ public class BlockEntityChalkMold : BlockEntity
         var fill = shape.Elements.First(e => e.Name == "Fill");
         fill.Children = fill.Children!.Take(Filled).ToArray();
         shape.Elements = [fill];
-        fillTexture ??= Atlas(capi, FillTexture());
-        tesselator.TesselateShape("chalkmold", shape, out var mesh, new FillSource(tesselator.GetTextureSource(Block), fillTexture), null, Ink.Magic ? Glow : 0);
-        // wet chalk is dark and lightens as it sets
+        fillTexture ??= Atlas(capi, PasteOrSticksTexture());
+        tesselator.TesselateShape("chalkmold", shape, out var mesh, new FillSource(tesselator.GetTextureSource(Block), fillTexture), null, Ink.Magic ? GlowOfPaste : 0);
         shaded = Shade;
-        if (State == "wet") Darken(mesh, (float)(Wet + (1 - Wet) * shaded / ShadeSteps));
+        if (State == "wet") Darken(mesh, (float)(BrightnessWhenWet + (1 - BrightnessWhenWet) * shaded / ShadeSteps));
         mesher.AddMeshData(mesh);
         return false;
     }
@@ -113,8 +110,7 @@ public class BlockEntityChalkMold : BlockEntity
         }
     }
 
-    // paste while pouring, then the sticks' own look as it sets
-    CompositeTexture FillTexture() => State != "empty"
+    CompositeTexture PasteOrSticksTexture() => State != "empty"
         ? Api.World.GetItem(ChalkStick.Code(ChalkStick.Stick, Ink))!.Textures["chalkstick"]
         : BlockLiquidContainerBase.GetContainableProps(new ItemStack(Api.World.GetItem(ChalkStick.Code(ChalkStick.Paste, Ink))))!.Texture;
 

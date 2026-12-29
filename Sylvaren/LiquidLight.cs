@@ -7,7 +7,6 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren;
 
-// buckets, jugs and barrels shine with the liquid they hold, the way vanilla ground storage shines with its items
 [HarmonyPatch]
 public static class LiquidLight
 {

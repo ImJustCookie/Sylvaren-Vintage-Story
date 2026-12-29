@@ -59,7 +59,7 @@ public class SylvarenModSystem : ModSystem
         var vision = new Meditation.VisionRenderer(api);
         api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show).SetMessageHandler<Tree.HeartBroken>(heart => Tree.LastBreath.Begin(api, heart)).SetMessageHandler<Tree.TreeDied>(_ =>
         {
-            book.Close();
+            book.CloseAsTreeDied();
             mourning.Begin();
         });
     }
@@ -74,7 +74,7 @@ public class SylvarenModSystem : ModSystem
         };
         api.Event.PlayerNowPlaying += player =>
         {
-            if (Script is { } script) Book.SpellBook.Refresh(player, script);
+            if (Script is { } script) Book.SpellBook.ForgetWhatUpdatesDropped(player, script);
         };
         var focus = new Focus(api);
         var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
@@ -84,7 +84,6 @@ public class SylvarenModSystem : ModSystem
         Familiar.Summon.Register(api);
     }
 
-    // drawn once for a player and kept with the world
     public Figure? NameOf(string uid)
     {
         if (World is not { Names: { } names } || Script is not { } script || sapi is null) return null;

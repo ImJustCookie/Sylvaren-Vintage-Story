@@ -68,7 +68,6 @@ public class BlockChalkMold : Block
 
     static int ItemsPerSlot(ItemStack paste) => (int)(SlotLitres * BlockLiquidContainerBase.GetContainableProps(paste)!.ItemsPerLitre);
 
-    // molds dried before they remembered their paste give plain white
     static ItemStack[] Sticks(IWorldAccessor world, BlockPos pos)
     {
         var stick = world.GetItem(ChalkStick.Code(ChalkStick.Stick, world.BlockAccessor.GetBlockEntity<BlockEntityChalkMold>(pos)?.Ink ?? default));

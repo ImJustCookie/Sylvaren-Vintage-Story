@@ -19,8 +19,7 @@ public sealed class BookClient
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
     }
 
-    // it goes with the tree
-    public void Close() => book?.TryClose();
+    public void CloseAsTreeDied() => book?.TryClose();
 
     bool Toggle()
     {

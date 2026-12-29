@@ -17,7 +17,7 @@ public static class Surroundings
     static readonly string[] flames = ["lantern", "candle", "bunchocandles"];
 
     // blocks change rarely, so the caller keeps this and walks them again only now and then
-    public static List<(Trace Trace, (double, double, double) At, BlockPos From)> Blocks(IWorldAccessor world, Vec3d centre)
+    public static List<(Trace Trace, (double, double, double) At, BlockPos From)> TracesAmongBlocks(IWorldAccessor world, Vec3d centre)
     {
         int range = (int)SylvarenConfig.VisionRangeOf(world);
         var traces = new List<(Trace, (double, double, double), BlockPos)>();
@@ -45,7 +45,7 @@ public static class Surroundings
         foreach (var entity in world.GetEntitiesAround(centre, range, range, e => e.IsCreature && e is not EntityPlayer))
         {
             // rounded, or a grazing beast would resend the vision every time
-            var top = (Snap(entity.Pos.X), Snap(entity.Pos.Y + entity.SelectionBox.Y2 + 0.5), Snap(entity.Pos.Z));
+            var top = (SnapToHalfBlock(entity.Pos.X), SnapToHalfBlock(entity.Pos.Y + entity.SelectionBox.Y2 + 0.5), SnapToHalfBlock(entity.Pos.Z));
             if (entity.Alive) creatures.Add((entity.Code.FirstCodePart(), top));
             else if (entity.GetBehavior<EntityBehaviorHarvestable>() is { IsHarvested: false }) traces.Add((Trace.Remains, top));
         }
@@ -54,7 +54,7 @@ public static class Surroundings
             traces, creatures, Moon(api, centre));
     }
 
-    public static bool Holds(IWorldAccessor world, (Trace Trace, (double, double, double) At, BlockPos From) seen)
+    public static bool IsStillThere(IWorldAccessor world, (Trace Trace, (double, double, double) At, BlockPos From) seen)
     {
         var at = seen.From;
         var block = world.BlockAccessor.GetBlock(at);
@@ -110,7 +110,6 @@ public static class Surroundings
         return flowers;
     }
 
-    // not a bucket spilled on the floor
     static bool IsOpenWater(IWorldAccessor world, int x, int y, int z)
     {
         var blocks = world.BlockAccessor;
@@ -118,21 +117,19 @@ public static class Surroundings
             && blocks.GetBlock(new BlockPos(x + 1, y, z)).LiquidCode == "water" && blocks.GetBlock(new BlockPos(x, y, z + 1)).LiquidCode == "water";
     }
 
-    // an aethorn, or a tree at least two logs wide both ways
     static bool IsTrunk(IWorldAccessor world, Block block, int x, int y, int z)
     {
         if (block is BlockAethornWood) return true;
-        if (!IsLog(block)) return false;
+        if (!IsGrownLog(block)) return false;
         for (int dx = -1; dx <= 1; dx += 2)
             for (int dz = -1; dz <= 1; dz += 2)
                 if (Log(x + dx, z) && Log(x, z + dz) && Log(x + dx, z + dz)) return true;
         return false;
 
-        bool Log(int atX, int atZ) => IsLog(world.BlockAccessor.GetBlock(new BlockPos(atX, y, atZ)));
+        bool Log(int atX, int atZ) => IsGrownLog(world.BlockAccessor.GetBlock(new BlockPos(atX, y, atZ)));
     }
 
-    // grown, not a wall of logs
-    static bool IsLog(Block block) => block.Code?.Path.StartsWith("log-grown-", StringComparison.Ordinal) == true;
+    static bool IsGrownLog(Block block) => block.Code?.Path.StartsWith("log-grown-", StringComparison.Ordinal) == true;
 
     static bool Starts(string path, string[] prefixes)
     {
@@ -141,7 +138,7 @@ public static class Surroundings
         return false;
     }
 
-    static double Snap(double value) => Math.Round(value * 2) / 2;
+    static double SnapToHalfBlock(double value) => Math.Round(value * 2) / 2;
 
     static (double, double, double)? Moon(ICoreServerAPI api, Vec3d centre)
     {

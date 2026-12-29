@@ -12,7 +12,6 @@ public static class ChalkStick
 
     public static ChalkInk? Ink(ItemSlot? slot) => InkOf(slot?.Itemstack?.Collectible, Stick);
 
-    // sticks and pastes are named <item>-<kind>-<colour>
     public static ChalkInk? InkOf(CollectibleObject? item, string code) =>
         item != null && item.Code.Domain == "sylvaren" && item.Code.Path.StartsWith(code + "-")
             ? ChalkInk.FromCodes(item.Variant["kind"] ?? "", item.Variant["color"] ?? "") : null;

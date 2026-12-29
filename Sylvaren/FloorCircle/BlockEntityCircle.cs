@@ -30,7 +30,7 @@ public class BlockEntityCircle : BlockEntity
 
     public byte[]? Light => shown;
 
-    public void Relight() => ChalkLight.Relight(this, ref shown, ChalkLight.Hsv(Api.World, Circle.BorderInk, ChalkGlow.LevelOfCircle));
+    public void Relight() => ChalkLight.Relight(this, ref shown, ChalkLight.HsvOfMagicStick(Api.World, Circle.BorderInk, ChalkGlow.LevelOfCircle));
 
     public void Darken() => ChalkLight.Darken(this, ref shown);
 

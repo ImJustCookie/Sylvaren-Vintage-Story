@@ -29,7 +29,7 @@ public class BlockEntityChalk : BlockEntity
     public void Relight()
     {
         var glow = ChalkGlow.Of(faces.Where(f => f != null).SelectMany(f => f!.Marks().Select(m => f.InkAt(m.U, m.V))));
-        ChalkLight.Relight(this, ref shown, glow is var (ink, level) ? ChalkLight.Hsv(Api.World, ink, level) : null);
+        ChalkLight.Relight(this, ref shown, glow is var (ink, level) ? ChalkLight.HsvOfMagicStick(Api.World, ink, level) : null);
     }
 
     public void Darken() => ChalkLight.Darken(this, ref shown);
@@ -77,7 +77,7 @@ public class BlockEntityChalk : BlockEntity
         foreach (var face in BlockFacing.ALLFACES)
             faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
         if (Api is not ICoreClientAPI capi) return;
-        DrawChalk.Replay(this);
+        DrawChalk.DrawPendingStrokeOn(this);
         changes++;
         // the one drawing already sees it
         bool same = faces.Zip(was).All(f => f.First == null ? f.Second == null : f.Second != null && f.First.SameAs(f.Second));
@@ -98,7 +98,7 @@ public class BlockEntityChalk : BlockEntity
     MeshData Draw(ITesselatorAPI tesselator)
     {
         tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
-        ChalkShape.Grain(mesh, Pos);
+        ChalkShape.AddGrain(mesh, Pos);
         return mesh;
     }
 

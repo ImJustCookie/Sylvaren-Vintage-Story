@@ -40,11 +40,10 @@ public sealed class GuiDialogSpellBook : GuiDialog
 
     ITreeAttribute? Book => SpellBook.Of(capi.World.Player.Entity);
 
-    // whose notes are open: a rune's or a spell's, none on the name or the list of runes
-    (string Rune, string Spell)? Target => nameOpen ? null : runesOpen ? (rune == null ? null : (rune, "")) : ("", Code);
+    (string Rune, string Spell)? NotesOpenOn => nameOpen ? null : runesOpen ? (rune == null ? null : (rune, "")) : ("", Code);
 
     // the server's copy may not be back yet
-    string Stored((string Rune, string Spell) at) => sent.TryGetValue(at, out var text) ? text
+    string LatestNote((string Rune, string Spell) at) => sent.TryGetValue(at, out var text) ? text
         : at.Rune.Length > 0 ? SpellBook.RuneNoteOf(Book, at.Rune) : SpellBook.NoteOf(Book, at.Spell);
 
     List<(string Code, Figure Figure)> Figures(IEnumerable<string> codes) =>
@@ -93,18 +92,17 @@ public sealed class GuiDialogSpellBook : GuiDialog
 
     void Redraw() => SingleComposer.GetCustomDraw("book").Redraw();
 
-    // every move between pages keeps the note being written
-    void Go(Action move)
+    void GoAfterSaving(Action move)
     {
         Save();
         move();
         writing = false;
-        note.Set(Target is { } at ? Stored(at) : "");
+        note.Set(NotesOpenOn is { } at ? LatestNote(at) : "");
     }
 
     void Save()
     {
-        if (Target is not { } at || note.Text == Stored(at)) return;
+        if (NotesOpenOn is not { } at || note.Text == LatestNote(at)) return;
         sent[at] = note.Text;
         capi.Network.GetChannel(SylvarenModSystem.Channel).SendPacket(new BookNote { Rune = at.Rune, Spell = at.Spell, Text = note.Text });
     }
@@ -118,18 +116,18 @@ public sealed class GuiDialogSpellBook : GuiDialog
         }
         args.Handled = true;
         double scale = bookBounds.InnerWidth / BookPainter.Width, x = (args.X - bookBounds.absX) / scale, y = (args.Y - bookBounds.absY) / scale;
-        writing = Target != null && BookPainter.Notes.Contains(x, y);
+        writing = NotesOpenOn != null && BookPainter.Notes.Contains(x, y);
         if (BookPainter.Close.Contains(x, y))
         {
             TryClose();
             return;
         }
         if (BookPainter.Move.Contains(x, y)) dragFrom = (args.X, args.Y);
-        else if (BookPainter.SpellsRibbon.Contains(x, y)) Go(() => runesOpen = nameOpen = false);
-        else if (BookPainter.RunesRibbon.Contains(x, y)) Go(() => (runesOpen, nameOpen) = (true, false));
+        else if (BookPainter.SpellsRibbon.Contains(x, y)) GoAfterSaving(() => runesOpen = nameOpen = false);
+        else if (BookPainter.RunesRibbon.Contains(x, y)) GoAfterSaving(() => (runesOpen, nameOpen) = (true, false));
         else if (nameOpen)
         {
-            if (BookPainter.Next.Contains(x, y)) Go(() => nameOpen = false);
+            if (BookPainter.Next.Contains(x, y)) GoAfterSaving(() => nameOpen = false);
         }
         else if (!runesOpen) OnSpell(x, y);
         else if (rune != null) OnRune(x, y);
@@ -143,25 +141,25 @@ public sealed class GuiDialogSpellBook : GuiDialog
         int row = Enumerable.Range(0, BookPainter.Rows).FirstOrDefault(r => BookPainter.RowArea(r).Contains(x, y), -1);
         var runes = SpellRunes();
         int hit = Enumerable.Range(0, runes.Count).FirstOrDefault(i => BookPainter.RuneArea(art, SpellRiddle(), i, runes.Count).Contains(x, y), -1);
-        if (row >= 0 && first + row < pages.Length) Go(() => selected = first + row);
-        else if (hit >= 0) Go(() => (runesOpen, rune, fromSpell) = (true, runes[hit].Code, true));
-        else if (BookPainter.Back.Contains(x, y)) Go(() => (selected, nameOpen) = (Math.Max(0, selected - 1), selected == 0));
-        else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) Go(() => selected++);
+        if (row >= 0 && first + row < pages.Length) GoAfterSaving(() => selected = first + row);
+        else if (hit >= 0) GoAfterSaving(() => (runesOpen, rune, fromSpell) = (true, runes[hit].Code, true));
+        else if (BookPainter.Back.Contains(x, y)) GoAfterSaving(() => (selected, nameOpen) = (Math.Max(0, selected - 1), selected == 0));
+        else if (BookPainter.Next.Contains(x, y) && selected < pages.Length - 1) GoAfterSaving(() => selected++);
     }
 
     void OnRune(double x, double y)
     {
         var spells = SpellsWith(rune!);
         int hit = Enumerable.Range(0, spells.Count).FirstOrDefault(i => BookPainter.SpellArea(i).Contains(x, y), -1);
-        if (hit >= 0) Go(() => (runesOpen, selected) = (false, Array.IndexOf(pages, spells[hit])));
-        else if (BookPainter.Back.Contains(x, y)) Go(() => (runesOpen, rune) = (!fromSpell, null));
+        if (hit >= 0) GoAfterSaving(() => (runesOpen, selected) = (false, Array.IndexOf(pages, spells[hit])));
+        else if (BookPainter.Back.Contains(x, y)) GoAfterSaving(() => (runesOpen, rune) = (!fromSpell, null));
     }
 
     void OnList(double x, double y)
     {
         var known = SpellBook.Known(Book).Skip(spread * BookPainter.PerSpread).Take(BookPainter.PerSpread).ToList();
-        int hit = Enumerable.Range(0, known.Count).FirstOrDefault(i => BookPainter.CellArea(i).Contains(x, y), -1);
-        if (hit >= 0) Go(() => (rune, fromSpell) = (known[hit], false));
+        int hit = Enumerable.Range(0, known.Count).FirstOrDefault(i => BookPainter.RuneCellArea(i).Contains(x, y), -1);
+        if (hit >= 0) GoAfterSaving(() => (rune, fromSpell) = (known[hit], false));
         else if (BookPainter.Back.Contains(x, y) && spread > 0) spread--;
         else if (BookPainter.Next.Contains(x, y) && (spread + 1) * BookPainter.PerSpread < SpellBook.Known(Book).Count()) spread++;
     }
@@ -200,7 +198,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
             return;
         }
         args.Handled = true;
-        Edit(() => note.Key(args.KeyCode));
+        EditIfItFits(() => note.Key(args.KeyCode));
     }
 
     public override void OnKeyPress(KeyEvent args)
@@ -211,11 +209,10 @@ public sealed class GuiDialogSpellBook : GuiDialog
             return;
         }
         args.Handled = true;
-        Edit(() => note.Type(args.KeyChar));
+        EditIfItFits(() => note.Type(args.KeyChar));
     }
 
-    // a line too many on the page is taken back
-    void Edit(Action edit)
+    void EditIfItFits(Action edit)
     {
         var (text, caret) = (note.Text, note.Caret);
         edit();

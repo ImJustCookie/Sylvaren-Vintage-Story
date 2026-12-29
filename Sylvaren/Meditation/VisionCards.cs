@@ -38,7 +38,7 @@ sealed class VisionCards(ICoreClientAPI capi) : IDisposable
             });
             ctx.Restore();
             ctx.SetSourceRGBA(1, 1, 1, 0.95);
-            font.Draw(ctx, rune, Math.Round((centre - font.Width(rune) / 2) / 2) * 2, RuneSize + 10);
+            font.DrawFromTop(ctx, rune, Math.Round((centre - font.WidthInBookPixels(rune) / 2) / 2) * 2, RuneSize + 10);
         }
         var texture = new LoadedTexture(capi);
         capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);

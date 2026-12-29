@@ -52,7 +52,8 @@ public class WildTrees : ModSystem
         {
             if (!drawn.TryDequeue(out var at))
             {
-                then(nearest);
+                if (nearest is { } sure) Load(sure, () => then(sure));
+                else then(null);
                 return;
             }
             var column = new Vec2i(at.X / Size, at.Z / Size);
@@ -63,19 +64,16 @@ public class WildTrees : ModSystem
                 OnGenerated = seen => api.Event.EnqueueMainThreadTask(() =>
                 {
                     if (FootIn(seen[column], column.X, column.Y) == null) Next();
-                    else MakeColumnToKnow(at);
+                    else Load(at, () =>
+                    {
+                        if (Known.Contains(at)) then(at);
+                        else Next();
+                    });
                 }, "sylvaren-wild"),
             });
         }
 
-        void MakeColumnToKnow((int X, int Z) at) => api.WorldManager.LoadChunkColumnPriority(at.X / Size, at.Z / Size, new ChunkLoadOptions
-        {
-            OnLoaded = () =>
-            {
-                if (Known.Contains(at)) then(at);
-                else Next();
-            },
-        });
+        void Load((int X, int Z) at, Action loaded) => api.WorldManager.LoadChunkColumnPriority(at.X / Size, at.Z / Size, new ChunkLoadOptions { OnLoaded = loaded });
     }
 
     (int X, int Z) Spawn => (api.WorldManager.MapSizeX / 2, api.WorldManager.MapSizeZ / 2);

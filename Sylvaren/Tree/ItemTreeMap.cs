@@ -62,7 +62,7 @@ public class ItemTreeMap : Item, ITradeableCollectible
             Say(player, "treemap-away", (int)GameMath.Sqrt(dx * dx + dz * dz), Lang.GetL(player.LanguageCode, way.Code));
             return;
         }
-        if (layer.Waypoints.Any(point => point.OwningPlayerUid == player.PlayerUID && point.Position.Equals(at)))
+        if (layer.Waypoints.Any(point => point.OwningPlayerUid == player.PlayerUID && point.Position.X == at.X && point.Position.Z == at.Z))
         {
             Say(player, "treemap-known");
             return;

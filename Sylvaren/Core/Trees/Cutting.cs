@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // a cutting takes for sure where a little nature grows, seldom on bare land

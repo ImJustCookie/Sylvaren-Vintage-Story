@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Circles;
 
 // the meditation sigil: two squares of one size and centre, one turned 45° on the other

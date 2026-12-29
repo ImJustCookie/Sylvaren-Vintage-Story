@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Sylvaren.Core.Chalk;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;

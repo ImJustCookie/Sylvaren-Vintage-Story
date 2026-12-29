@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // Width 1 to 4: an even one is centred up and right of its block

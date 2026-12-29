@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // the few leaves that light the others: a leaf left in the dark turns blue at night

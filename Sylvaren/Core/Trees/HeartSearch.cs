@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // every flat place on the bark, with a score: big, centred, easy to see

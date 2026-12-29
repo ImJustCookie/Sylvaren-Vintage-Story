@@ -1,4 +1,3 @@
-using System.Linq;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cairo;
 using Sylvaren.Core.Book;
 using Sylvaren.Core.Runes;

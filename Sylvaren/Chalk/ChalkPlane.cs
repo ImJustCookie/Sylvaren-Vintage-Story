@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Sylvaren.Core.Chalk;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;

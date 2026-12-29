@@ -1,4 +1,3 @@
-using System;
 using Sylvaren.Core.Book;
 using Vintagestory.API.Client;
 

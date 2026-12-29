@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // where a wild tree may stand, and how big it is

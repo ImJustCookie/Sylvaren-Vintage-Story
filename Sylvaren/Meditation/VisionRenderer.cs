@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Cairo;
 using Sylvaren.Book;
 using Sylvaren.Core.Meditation;

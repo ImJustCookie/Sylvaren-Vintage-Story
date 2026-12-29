@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // how an animal moves about: a penned one never gets far enough to count

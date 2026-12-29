@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Circles;
 
 // the opening left in the border until the circle is closed, one of eight sides

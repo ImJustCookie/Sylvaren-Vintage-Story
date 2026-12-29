@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-using System.Linq;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;

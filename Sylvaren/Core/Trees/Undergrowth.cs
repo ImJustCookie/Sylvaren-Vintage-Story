@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // what grows on the ground around a wild tree: a rough circle of the plants of the land, a few flowers inside

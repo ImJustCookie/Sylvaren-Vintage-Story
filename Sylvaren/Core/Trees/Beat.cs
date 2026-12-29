@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // light that leaves the top of the trunk like a heartbeat

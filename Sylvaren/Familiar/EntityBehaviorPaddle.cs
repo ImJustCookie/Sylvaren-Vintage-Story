@@ -1,4 +1,3 @@
-using System;
 using Sylvaren.Core.Spells;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;

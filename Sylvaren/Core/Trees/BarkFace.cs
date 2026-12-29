@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // one side of a log, where a rune can be carved

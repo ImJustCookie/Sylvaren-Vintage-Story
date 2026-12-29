@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // what a player feels when their tree dies: three slow beats in the dark, each weaker

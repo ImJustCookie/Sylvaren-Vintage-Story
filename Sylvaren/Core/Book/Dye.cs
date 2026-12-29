@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Book;
 
 // the plum of the book turned to the colour of a tree, never lighter nor brighter than it was

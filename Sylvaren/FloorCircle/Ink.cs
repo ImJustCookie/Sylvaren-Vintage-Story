@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.InteropServices;
 using Cairo;
 using Sylvaren.Core.Chalk;

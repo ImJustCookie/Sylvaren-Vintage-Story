@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-
 namespace Sylvaren.Core.Runes;
 
 // a rune as a chisel leaves it, in pixels

@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // the ground a dead tree leaves: dead leaves at the trunk, grass again little by little

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // a dead crown thins out everywhere at once, by tufts: the outer leaves first, the twigs that bore them last

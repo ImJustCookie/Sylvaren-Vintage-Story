@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using SkiaSharp;
 using Vintagestory.API.Common;
 using Vintagestory.Common;

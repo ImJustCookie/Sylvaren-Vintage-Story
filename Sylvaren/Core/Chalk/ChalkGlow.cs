@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Chalk;
 
 // the light temporal chalk gives off: a little per handful of marks, never much

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Sylvaren.Core.Meditation;
 using Sylvaren.Tree;
 using Vintagestory.API.Common;

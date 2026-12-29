@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Cairo;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;

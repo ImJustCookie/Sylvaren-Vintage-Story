@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Circles;
 
 public enum RingVerdict { NotARing, TooSmall, TooBig, OffTheGrid, Fits }

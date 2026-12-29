@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // what follows the cut, in seconds: the arm goes in, the tree beats and writes the name, its magic comes over

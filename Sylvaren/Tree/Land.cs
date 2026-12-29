@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;

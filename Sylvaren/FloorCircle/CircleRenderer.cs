@@ -1,4 +1,3 @@
-using System;
 using Cairo;
 using Sylvaren.Core.Circles;
 using Vintagestory.API.Client;

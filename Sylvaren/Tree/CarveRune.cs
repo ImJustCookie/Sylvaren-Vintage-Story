@@ -1,5 +1,3 @@
-using System;
-using System.IO;
 using ProtoBuf;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Trees;

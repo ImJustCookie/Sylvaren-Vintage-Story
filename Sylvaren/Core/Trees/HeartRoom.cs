@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Trees;
 
 // the bark grows flat around the heart, in the middle of the trunk, on the side it keeps all its life

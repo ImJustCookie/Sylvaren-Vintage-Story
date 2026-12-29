@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;

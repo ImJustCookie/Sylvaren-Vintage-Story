@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // death leaves a broken heart as one wave: the light, the ground, the leaves and the motes all go by it

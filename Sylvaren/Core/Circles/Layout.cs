@@ -1,4 +1,3 @@
-using System;
 using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;

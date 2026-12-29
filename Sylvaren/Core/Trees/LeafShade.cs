@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Trees;
 
 // how light one leaf block is, 0 deep to 1 clear: dark low in the crown, light on top, patches a few blocks wide, a little grain

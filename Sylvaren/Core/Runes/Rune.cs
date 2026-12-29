@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Sylvaren.Core.Runes;
 
 public enum RuneKind

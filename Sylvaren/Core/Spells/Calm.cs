@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Spells;
 
 public static class Calm

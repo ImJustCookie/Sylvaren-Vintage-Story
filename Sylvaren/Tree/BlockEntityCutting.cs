@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using System.Text;
 using Sylvaren.Core.Trees;
 using Vintagestory.API.Common;

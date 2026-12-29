@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -8,7 +10,7 @@ namespace Sylvaren.Familiar;
 
 public class Aura
 {
-    const string Calmed = "sylvaren:calm";
+    static readonly ConditionalWeakTable<Entity, Aura> soothed = new();
 
     readonly ICoreAPI api;
     readonly SystemTemporalStability stability;
@@ -42,7 +44,8 @@ public class Aura
             calm |= kind == "calm";
             breath |= kind == "breath";
         }
-        Soothe(player, calm);
+        if (calm) soothed.AddOrUpdate(player, this);
+        else soothed.Remove(player);
         if (breath) Breathe(player, dt);
     }
 
@@ -53,20 +56,25 @@ public class Aura
         _ => null,
     };
 
-    void Soothe(EntityPlayer player, bool near)
-    {
-        if (player.GetBehavior<EntityBehaviorTemporalStabilityAffected>() is not { } affected) return;
-        double ours = player.Attributes.GetDouble(Calmed);
-        double here = stability.GetTemporalStability(player.Pos.X, player.Pos.Y, player.Pos.Z) + affected.stabilityOffset;
-        double storm = 1.5 * stability.StormStrength;
-        double share = near ? Calm.Share(here, ours, storm, SylvarenConfig.CalmOf(api.World)) : 0;
-        affected.stabilityOffset += share - ours;
-        player.Attributes.SetDouble(Calmed, share);
-    }
+    double CalmAt(EntityPos pos, double offset) =>
+        Calm.Share(stability.GetTemporalStability(pos.X, pos.Y, pos.Z) + offset, 1.5 * stability.StormStrength, SylvarenConfig.CalmOf(api.World));
 
     void Breathe(EntityPlayer player, float dt)
     {
         if (player.GetBehavior<EntityBehaviorBreathe>() is not { } lungs) return;
         lungs.Oxygen = (float)Breath.Back(lungs.Oxygen, lungs.MaxOxygen, lungs.HasAir, dt, SylvarenConfig.BreathOf(api.World));
+    }
+
+    // the game sets this offset again many times a second near rifts, so ours only lasts for the tick that reads it
+    [HarmonyPatch(typeof(EntityBehaviorTemporalStabilityAffected), nameof(EntityBehaviorTemporalStabilityAffected.OnGameTick))]
+    static class CalmWhileItCounts
+    {
+        static void Prefix(EntityBehaviorTemporalStabilityAffected __instance, out double __state)
+        {
+            __state = __instance.stabilityOffset;
+            if (soothed.TryGetValue(__instance.entity, out var aura)) __instance.stabilityOffset += aura.CalmAt(__instance.entity.Pos, __state);
+        }
+
+        static void Postfix(EntityBehaviorTemporalStabilityAffected __instance, double __state) => __instance.stabilityOffset = __state;
     }
 }

@@ -101,16 +101,6 @@ public class ScribbleTests
     }
 
     [Fact]
-    public void ScribblesFromBeforeInksArePlainWhite()
-    {
-        var scribble = new Scribble();
-        scribble.Draw(0, 0, 15, 15, blue);
-        var old = Scribble.FromBytes(scribble.ToBytes()[..(Scribble.Size * 2)]);
-        Assert.True(old.Has(7, 7));
-        Assert.Equal(new ChalkInk(false, ChalkColour.White), old.InkAt(7, 7));
-    }
-
-    [Fact]
     public void AOneInkFaceSavesSmall()
     {
         var scribble = new Scribble();

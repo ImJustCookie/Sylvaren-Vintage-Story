@@ -60,10 +60,8 @@ public sealed class Scribble
     public static Scribble FromBytes(byte[] bytes)
     {
         var scribble = new Scribble();
-        if (bytes.Length < Size * 2) return scribble;
+        if (bytes.Length <= Size * 2) return scribble;
         Buffer.BlockCopy(bytes, 0, scribble.rows, 0, Size * 2);
-        // scribbles from before inks are plain white
-        if (bytes.Length == Size * 2) return scribble;
         int count = bytes[Size * 2], marks = scribble.Marks().Count(), at = Size * 2 + 1 + count;
         if (count == 0 || bytes.Length != at + (count > 1 ? marks : 0)) return new Scribble();
         foreach (var (u, v) in scribble.Marks())

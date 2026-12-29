@@ -115,17 +115,6 @@ public class CircleTests
     }
 
     [Fact]
-    public void CirclesSavedBeforeSpellsStillLoad()
-    {
-        var circle = Written();
-        var older = circle.ToBytes()[..^(15 + InkBytes(circle))];
-        var loaded = Circle.FromBytes(older);
-        Assert.Null(loaded.Spell);
-        Assert.Equal(circle.Lines, loaded.Lines);
-        Assert.Equal(circle.FigureAt(Layout.Heart), loaded.FigureAt(Layout.Heart));
-    }
-
-    [Fact]
     public void ClearingTheSpellDropsItsAnchors()
     {
         var circle = new Circle();
@@ -178,17 +167,6 @@ public class CircleTests
     }
 
     [Fact]
-    public void CirclesSavedBeforeGapsStillLoad()
-    {
-        var circle = Written();
-        circle.Choose("kindledspirit", [], 5, "witch");
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^(7 + InkBytes(circle))]);
-        Assert.Equal("kindledspirit", loaded.Spell);
-        Assert.Equal(0, loaded.Gap);
-        Assert.Equal("", loaded.Author);
-    }
-
-    [Fact]
     public void ACircleWithoutASpellHasNoAuthor()
     {
         var circle = new Circle();
@@ -218,16 +196,6 @@ public class CircleTests
     }
 
     [Fact]
-    public void CirclesSavedBeforeTurnsStillLoad()
-    {
-        var circle = Written();
-        circle.Spend();
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^(11 + InkBytes(circle))]);
-        Assert.Equal(1, loaded.Casts);
-        Assert.Equal(circle.FigureAt(3), loaded.WrittenAt(3));
-    }
-
-    [Fact]
     public void ABrokenTurnGivesABlankCircle()
     {
         var circle = Written();
@@ -235,17 +203,6 @@ public class CircleTests
         // the last turn, before the gap, the author and the inks
         bytes[^(3 + InkBytes(circle))] = Figure.RingDots;
         Assert.True(Circle.FromBytes(bytes).IsBlank);
-    }
-
-    [Fact]
-    public void CirclesSavedBeforeCastsStillLoad()
-    {
-        var circle = Written();
-        circle.Choose("kindledspirit", [new Anchor(3, 0, 1)]);
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^(11 + InkBytes(circle))]);
-        Assert.Equal("kindledspirit", loaded.Spell);
-        Assert.Equal(0, loaded.Casts);
-        Assert.False(loaded.Armed);
     }
 
     [Fact]
@@ -318,19 +275,6 @@ public class CircleTests
         Assert.Equal(red, loaded.LineInk(a, b));
         Assert.Equal(blue, loaded.BorderInk);
         Assert.Equal(red, loaded.SeamInk);
-    }
-
-    [Fact]
-    public void CirclesSavedBeforeInksAreOldChalk()
-    {
-        var circle = Written();
-        circle.InkStrokes(Layout.Heart, 0b1, blue);
-        circle.BorderInk = blue;
-        var loaded = Circle.FromBytes(circle.ToBytes()[..^InkBytes(circle)]);
-        Assert.Equal(circle.Lines, loaded.Lines);
-        Assert.Equal(ChalkInk.Old, loaded.StrokeInk(Layout.Heart, 0));
-        Assert.Equal(ChalkInk.Old, loaded.BorderInk);
-        Assert.Equal(ChalkInk.Old, loaded.LineInk(circle.Lines.First().A, circle.Lines.First().B));
     }
 
     [Fact]

@@ -81,7 +81,7 @@ public static class EditCircle
         }
         var mod = entity.Api.ModLoader.GetModSystem<SylvarenModSystem>();
         if (!circle.IsBlank || circle.Spell != null || mod.World is not { } world || mod.Script is not { } script) return null;
-        if (Spell.All.FirstOrDefault(s => s.Code == choice.Code) is not { } spell) return null;
+        if (Spell.Of(choice.Code) is not { } spell) return null;
         if (!world.Spells.TryGetValue(choice.Code, out var saved)) return null;
         var at = player.Entity.Pos;
         circle.Choose(choice.Code, saved.Pattern.Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);

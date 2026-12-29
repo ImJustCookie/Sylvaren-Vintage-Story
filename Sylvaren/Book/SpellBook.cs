@@ -69,7 +69,7 @@ public static class SpellBook
         if (book.GetTreeAttribute("solved") is { } solved)
             foreach (var code in solved.Select(spell => spell.Key).ToList())
             {
-                if (Spell.All.FirstOrDefault(spell => spell.Code == code)?.IsSolvedBy(Solved(book, code)) == true) continue;
+                if (Spell.Of(code)?.IsSolvedBy(Solved(book, code)) == true) continue;
                 changed = true;
                 solved.RemoveAttribute(code);
             }

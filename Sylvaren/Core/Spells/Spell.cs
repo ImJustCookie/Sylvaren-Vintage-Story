@@ -13,7 +13,9 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 
     public int Uses { get; init; } = 1;
 
-    public static Spell? Of(Circle circle) => All.FirstOrDefault(s => s.Code == circle.Spell);
+    public static Spell? Of(Circle circle) => Of(circle.Spell);
+
+    public static Spell? Of(string? code) => All.FirstOrDefault(spell => spell.Code == code);
 
     public static bool WornOut(Circle circle) => Of(circle) is { } spell && circle.Casts >= spell.Uses;
 

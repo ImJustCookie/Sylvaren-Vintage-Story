@@ -18,7 +18,7 @@ public sealed record Casting(Spell? Spell, IReadOnlyList<string>? Variant, Hint?
 {
     public static Casting Read(Circle circle, WorldScript script, IReadOnlyDictionary<int, string> offered)
     {
-        if (Spell.All.FirstOrDefault(s => s.Code == circle.Spell) is not { } spell) return Fails(Hint.NoSpell);
+        if (Spell.Of(circle) is not { } spell) return Fails(Hint.NoSpell);
         var runes = Enumerable.Range(0, Layout.Places).Where(p => !circle.FigureAt(p).IsEmpty).ToDictionary(p => p, p => script.Read(circle.FigureAt(p)));
         if (runes.Values.Any(r => r == null)) return Fails(Hint.Scribble);
         if (spell.VariantOf(runes.Values.Select(r => r!.Code)) is not { } variant) return Fails(Hint.NotTheSpell);

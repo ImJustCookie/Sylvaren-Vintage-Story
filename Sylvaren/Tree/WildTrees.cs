@@ -6,15 +6,13 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// the rare aethorns that come with the land, already grown
 public class WildTrees : ModSystem
 {
     const string SaveKey = "sylvaren:wild";
     const int Size = GlobalConstants.ChunkSize, Middle = Size / 2;
     const int Salt = 0x5D1A;
 
-    // in chunks
-    const int Furthest = 200;
+    const int FurthestChunks = 200;
 
     // written by the thread that makes the land
     readonly List<(int X, int Z)> known = [];
@@ -38,7 +36,6 @@ public class WildTrees : ModSystem
         api.Event.ChunkColumnGeneration(OnColumn, EnumWorldGenPass.Vegetation, "standard");
     }
 
-    // looks at the land without keeping it, further and further away; null when there is none that far
     public void FindNearest(BlockPos to, Action<(int X, int Z)?> then)
     {
         var from = (to.X, to.Z);
@@ -46,7 +43,7 @@ public class WildTrees : ModSystem
         var nearest = known.OrderBy(at => Wilderness.Distance(at, from)).Select(at => ((int X, int Z)?)at).FirstOrDefault();
         double within = nearest is { } near ? Wilderness.Distance(near, from) : double.MaxValue;
         var drawn = new Queue<(int X, int Z)>(
-            (from x in Enumerable.Range(to.X / Size - Furthest, 2 * Furthest) from z in Enumerable.Range(to.Z / Size - Furthest, 2 * Furthest) where Draw(x, z) != null select MiddleOf(x, z))
+            (from x in Enumerable.Range(to.X / Size - FurthestChunks, 2 * FurthestChunks) from z in Enumerable.Range(to.Z / Size - FurthestChunks, 2 * FurthestChunks) where LuckOf(x, z) != null select MiddleOf(x, z))
             .Where(at => Wilderness.Distance(at, from) < within && Wilderness.IsFarEnough(at, Spawn, known))
             .OrderBy(at => Wilderness.Distance(at, from)));
         Next();
@@ -66,13 +63,12 @@ public class WildTrees : ModSystem
                 OnGenerated = seen => api.Event.EnqueueMainThreadTask(() =>
                 {
                     if (FootIn(seen[column], column.X, column.Y) == null) Next();
-                    else MakeSure(at);
+                    else MakeColumnToKnow(at);
                 }, "sylvaren-wild"),
             });
         }
 
-        // there may be no room for it, only that column is made to know
-        void MakeSure((int X, int Z) at) => api.WorldManager.LoadChunkColumnPriority(at.X / Size, at.Z / Size, new ChunkLoadOptions
+        void MakeColumnToKnow((int X, int Z) at) => api.WorldManager.LoadChunkColumnPriority(at.X / Size, at.Z / Size, new ChunkLoadOptions
         {
             OnLoaded = () =>
             {
@@ -86,8 +82,7 @@ public class WildTrees : ModSystem
 
     static (int X, int Z) MiddleOf(int chunkX, int chunkZ) => (chunkX * Size + Middle, chunkZ * Size + Middle);
 
-    // the few columns that may have one, always the same in a world, with their luck
-    LCGRandom? Draw(int chunkX, int chunkZ)
+    LCGRandom? LuckOf(int chunkX, int chunkZ)
     {
         var random = new LCGRandom(api.WorldManager.Seed ^ Salt);
         random.InitPositionSeed(chunkX, chunkZ);
@@ -105,14 +100,13 @@ public class WildTrees : ModSystem
     void OnColumn(IChunkColumnGenerateRequest request)
     {
         Plant(request);
-        // the game has just put its own trees and flowers in this column
         foreach (var (x, z) in Known)
             if (Math.Abs(x / Size - request.ChunkX) <= 1 && Math.Abs(z / Size - request.ChunkZ) <= 1) Clear(x / Size, z / Size);
     }
 
     void Clear(int chunkX, int chunkZ)
     {
-        if (Draw(chunkX, chunkZ) is not { } random || ColumnAt(chunkX, chunkZ) is not { } chunks || FootIn(chunks, chunkX, chunkZ) is not ({ } foot, { } color)) return;
+        if (LuckOf(chunkX, chunkZ) is not { } random || ColumnAt(chunkX, chunkZ) is not { } chunks || FootIn(chunks, chunkX, chunkZ) is not ({ } foot, { } color)) return;
         var (height, seed) = TreeOf(random);
         WildClearing.Cut(land, foot, height);
         new WildGrove(api.World, land, foot, height).Sow(color, seed);
@@ -122,7 +116,7 @@ public class WildTrees : ModSystem
 
     void Plant(IChunkColumnGenerateRequest request)
     {
-        if (Draw(request.ChunkX, request.ChunkZ) is not { } random) return;
+        if (LuckOf(request.ChunkX, request.ChunkZ) is not { } random) return;
 
         if (FootIn(request.Chunks, request.ChunkX, request.ChunkZ) is not ({ } foot, { } color)) return;
         var (height, seed) = TreeOf(random);
@@ -132,7 +126,7 @@ public class WildTrees : ModSystem
         if (shape.IsTight) return;
         WildClearing.Cut(land, foot, height);
         foreach (var step in shape.Trunk.Concat(shape.Rest).Concat(shape.Heart)) Set(foot.AddCopy(step.At.X, step.At.Y, step.At.Z), step.Block);
-        Light(request.ChunkX, request.ChunkZ, foot.Y + height);
+        LightAgain(request.ChunkX, request.ChunkZ, foot.Y + height);
         var (at, _, heart) = shape.Heart[^1];
         var place = foot.AddCopy(at.X, at.Y, at.Z);
         land.SpawnBlockEntity(api.World.GetBlock(heart).EntityClass, place);
@@ -142,7 +136,7 @@ public class WildTrees : ModSystem
     }
 
     // some of the land around has had its light already
-    void Light(int chunkX, int chunkZ, int top)
+    void LightAgain(int chunkX, int chunkZ, int top)
     {
         for (int x = chunkX - 1; x <= chunkX + 1; x++)
             for (int z = chunkZ - 1; z <= chunkZ + 1; z++)
@@ -161,7 +155,6 @@ public class WildTrees : ModSystem
         return chunks.Length == api.WorldManager.MapSizeY / Size ? chunks : null;
     }
 
-    // where something grows, bare rock and gravel would leave it alone
     static bool IsGround(Block block) => Land.IsDeepSnow(block) || Land.SiteOf(block) == Site.Natural && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Sand;
 
     void Set(BlockPos at, int block)
@@ -170,7 +163,6 @@ public class WildTrees : ModSystem
         if (api.World.GetBlock(block).LightHsv[2] > 0) land.ScheduleBlockLightUpdate(at, 0, block);
     }
 
-    // in the middle of the column, a giant just fits in those around; null where the land does not suit it
     (BlockPos Foot, string Color)? FootIn(IServerChunk[] chunks, int chunkX, int chunkZ)
     {
         var map = chunks[0].MapChunk;

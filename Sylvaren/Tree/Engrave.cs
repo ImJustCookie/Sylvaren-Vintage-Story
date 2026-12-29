@@ -8,7 +8,6 @@ using Vintagestory.API.Util;
 
 namespace Sylvaren.Tree;
 
-// a chisel in the bark of an aethorn: from dot to dot, a tap for a mark, the left button rubs out
 public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collectible)
 {
     static (BlockEntityHeart Heart, BarkFace Face, Drag Drag)? carving;
@@ -52,7 +51,6 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     public override void OnHeldAttackStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, ref EnumHandHandling handHandling, ref EnumHandling handling)
     {
         if (blockSel == null || byEntity.World.BlockAccessor.GetBlock(blockSel.Position) is not BlockAethornWood || (byEntity as EntityPlayer)?.Player is not { } player || !CarveRune.HasTools(player)) return;
-        // a chisel never breaks the bark it carves
         handHandling = EnumHandHandling.PreventDefault;
         handling = EnumHandling.PreventSubsequent;
         if (carving != null || byEntity.World.Api is not ICoreClientAPI capi || Runes(capi).BarkAt(blockSel) is not var (heart, face)) return;
@@ -88,7 +86,7 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     static void Rub(ICoreClientAPI capi, BlockSelection? blockSel)
     {
         if (rubbing is not var (heart, face, left) || blockSel == null || Runes(capi).BarkAt(blockSel) != (heart, face)) return;
-        var (x, y) = RuneRenderer.OnFace(blockSel);
+        var (x, y) = RuneRenderer.PlaceOnFace(blockSel);
         var now = RuneCut.RubbedAt(heart.Runes[face], left, x * RuneCut.PixelsToDot, y * RuneCut.PixelsToDot);
         rubbing = (heart, face, now);
         Runes(capi).Carving = (heart, face, now);
@@ -117,8 +115,7 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     {
         if (carving is not var (heart, face, drag) || blockSel == null || Runes(capi).BarkAt(blockSel) != (heart, face)) return;
         int before = drag.Dots.Count;
-        var (x, y) = RuneRenderer.OnFace(blockSel);
-        // a screen has up the other way
+        var (x, y) = RuneRenderer.PlaceOnFace(blockSel);
         if (Layout.DotOnRune(x, -y) is int dot) drag.Over(dot);
         Runes(capi).Carving = (heart, face, drag.Onto(heart.Runes[face]));
         if (drag.Dots.Count > before) Chip(capi, blockSel, "game:sounds/block/wood-tool");
@@ -127,7 +124,6 @@ public class Engrave(CollectibleObject collectible) : CollectibleBehavior(collec
     static void Send(ICoreClientAPI capi, BlockEntityHeart heart, BarkFace face, Figure figure)
     {
         if (figure == heart.Runes[face]) return;
-        // shown until the server answers
         heart.Runes.Set(face, figure);
         capi.Network.SendBlockEntityPacket(heart.Pos, CarveRune.Packet, SerializerUtil.Serialize(new CarveRune { X = face.At.X, Y = face.At.Y, Z = face.At.Z, Side = face.Side, Strokes = figure.Strokes, Marks = figure.Marks }));
     }

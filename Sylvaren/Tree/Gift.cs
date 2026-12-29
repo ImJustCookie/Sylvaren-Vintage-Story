@@ -5,7 +5,6 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// what a player sees as they bond: the magic of the lamp breathes on the edges of their sight, comes over once and goes
 public class Gift : ModSystem, IRenderer
 {
     const float Travel = 0.8f, Shake = 0.25f;
@@ -31,7 +30,7 @@ public class Gift : ModSystem, IRenderer
 
     public void Begin(Vec3d from, float[] of, float since)
     {
-        (heart, color, seconds) = (from, LastBreath.ColorOf(of), since);
+        (heart, color, seconds) = (from, LastBreath.PaleColorOf(of), since);
         tint.Set(of[0], of[1], of[2]);
     }
 
@@ -41,9 +40,9 @@ public class Gift : ModSystem, IRenderer
         float before = seconds;
         seconds += deltaTime;
         for (int beat = 0; beat < Pact.Beats; beat++)
-            if (Passes(before, Pact.BeatAt(beat))) Beat();
+            if (Passes(before, Pact.BeatAt(beat))) SendMotesToPlayer();
         if (Passes(before, Pact.LastBlow)) Strike();
-        if (Passes(before, Pact.MagicFades)) Rise();
+        if (Passes(before, Pact.MagicFades)) RaiseMotesAround();
         float near = Pact.MagicNearness(seconds);
         if (near <= 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
@@ -64,12 +63,11 @@ public class Gift : ModSystem, IRenderer
 
     bool Passes(float before, float moment) => before < moment && seconds >= moment;
 
-    // motes leave the heart for the player
-    void Beat()
+    void SendMotesToPlayer()
     {
         capi.World.PlaySoundAt(new AssetLocation("game:sounds/thud"), capi.World.Player.Entity, null, false, 8);
         var way = (Chest() - heart).ToVec3f() * (1 / Travel);
-        Let(PerBeat, heart.AddCopy(-0.2, -0.2, -0.2), heart.AddCopy(0.2, 0.2, 0.2), way.AddCopy(-0.25f, -0.15f, -0.25f), way.AddCopy(0.25f, 0.35f, 0.25f), Travel);
+        SpawnMotes(PerBeat, heart.AddCopy(-0.2, -0.2, -0.2), heart.AddCopy(0.2, 0.2, 0.2), way.AddCopy(-0.25f, -0.15f, -0.25f), way.AddCopy(0.25f, 0.35f, 0.25f), Travel);
     }
 
     void Strike()
@@ -78,17 +76,16 @@ public class Gift : ModSystem, IRenderer
         capi.World.PlaySoundAt(new AssetLocation("game:sounds/effect/deepbell"), capi.World.Player.Entity, null, false, 16, 0.5f);
     }
 
-    // and rise around them
-    void Rise()
+    void RaiseMotesAround()
     {
         capi.World.PlaySoundAt(new AssetLocation("game:sounds/voice/harp/5"), capi.World.Player.Entity, null, false, 16, 0.5f);
         var feet = capi.World.Player.Entity.Pos.XYZ;
-        Let(Last, feet.AddCopy(-0.9, 0, -0.9), feet.AddCopy(0.9, 0.4, 0.9), new(-0.1f, 0.5f, -0.1f), new(0.1f, 1.4f, 0.1f), 1.8f);
+        SpawnMotes(Last, feet.AddCopy(-0.9, 0, -0.9), feet.AddCopy(0.9, 0.4, 0.9), new(-0.1f, 0.5f, -0.1f), new(0.1f, 1.4f, 0.1f), 1.8f);
     }
 
     Vec3d Chest() => capi.World.Player.Entity.Pos.XYZ.Add(0, capi.World.Player.Entity.LocalEyePos.Y - 0.4, 0);
 
-    void Let(int many, Vec3d from, Vec3d to, Vec3f slowest, Vec3f fastest, float life) =>
+    void SpawnMotes(int many, Vec3d from, Vec3d to, Vec3f slowest, Vec3f fastest, float life) =>
         capi.World.SpawnParticles(new SimpleParticleProperties(many, many, color, from, to, slowest, fastest, life, 0, 0.1f, 0.25f)
         {
             VertexFlags = 160,

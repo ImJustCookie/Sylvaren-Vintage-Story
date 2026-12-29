@@ -16,13 +16,11 @@ public class LeafTint : ModSystem, IRenderer
     // a distance has to fit in a byte
     const int StepsPerBlock = 3;
 
-    // degrees where the frost is whole, it starts at 0
-    const float WhiteAt = -6;
+    const float DegreesAllWhite = -6;
 
     const int NearTree = 70;
 
-    // duller than any tree without magic
-    const float Dead = -1;
+    const float VigourOfDead = -1;
 
     const string Folder = "textures/block/aethorn/tint/";
 
@@ -54,7 +52,7 @@ public class LeafTint : ModSystem, IRenderer
     {
         this.api = api;
         harmony = new Harmony("sylvaren.leaves");
-        harmony.Patch(AccessTools.Method(typeof(JsonTesselator), nameof(JsonTesselator.Tesselate)), prefix: new HarmonyMethod(typeof(LeafTint), nameof(Shade)));
+        harmony.Patch(AccessTools.Method(typeof(JsonTesselator), nameof(JsonTesselator.Tesselate)), prefix: new HarmonyMethod(typeof(LeafTint), nameof(PackBeatAndShade)));
         api.Event.LevelFinalize += () =>
         {
             maps = [.. api.World.Blocks.Where(Ours).Select(block => block.ClimateColorMapResolved).Distinct()];
@@ -70,14 +68,12 @@ public class LeafTint : ModSystem, IRenderer
         trees = [];
     }
 
-    // its leaves are drawn again when the tree is new or has changed
     public void Follow(BlockEntityHeart heart)
     {
         if (heart.Foot is not { } foot) return;
         var fork = new Skeleton(heart.Seed).Fork * heart.Height;
         var tree = new Tree($"sylvaren-{heart.Block.Variant["color"]}", foot.X + (int)MathF.Floor(fork.X), foot.InternalY + (int)fork.Y, foot.Z + (int)MathF.Floor(fork.Z), heart.Height - fork.Y, LeafShade.VigourOf(heart.Fullness));
         if (followed.TryGetValue(heart, out var was) && was == tree) return;
-        // a tree that grew has moved its heart
         foreach (var before in followed.Keys.Where(other => other != heart && foot.Equals(other.Foot)).ToList()) followed.Remove(before);
         followed[heart] = tree;
         trees = [.. followed.Values];
@@ -91,7 +87,6 @@ public class LeafTint : ModSystem, IRenderer
         return false;
     }
 
-    // the plain colour of its leaves in this season, null for any other block
     public Vec3f? TintOf(Block block)
     {
         if (!Ours(block) || block.BlockMaterial != EnumBlockMaterial.Leaves) return null;
@@ -108,7 +103,7 @@ public class LeafTint : ModSystem, IRenderer
     {
         foreach (var (heart, tree) in followed.Where(one => foot.Equals(one.Key.Foot)).ToList())
         {
-            followed[heart] = tree with { Vigour = Dead };
+            followed[heart] = tree with { Vigour = VigourOfDead };
             trees = [.. followed.Values];
             Redraw(foot, heart.Height);
         }
@@ -136,7 +131,7 @@ public class LeafTint : ModSystem, IRenderer
     static bool Ours(Block block) => block.ClimateColorMap?.StartsWith("sylvaren-", StringComparison.Ordinal) == true;
 
     // the distance to the top of the trunk travels where the game puts the temperature, the shade where it puts the rain
-    static void Shade(TCTCache vars)
+    static void PackBeatAndShade(TCTCache vars)
     {
         if (!Ours(vars.block)) return;
         const float none = Beat.BlocksPerTurn * Beat.BlocksPerTurn;
@@ -160,7 +155,7 @@ public class LeafTint : ModSystem, IRenderer
     {
         var here = api.World.Player.Entity.Pos.AsBlockPos;
         moment = Math.Min((int)(api.World.Calendar.GetSeasonRel(here) * Moments), Moments - 1);
-        cold = Math.Clamp((api.World.BlockAccessor.GetClimateAt(here, EnumGetClimateMode.NowValues)?.Temperature ?? 0) / WhiteAt, 0, 1);
+        cold = Math.Clamp((api.World.BlockAccessor.GetClimateAt(here, EnumGetClimateMode.NowValues)?.Temperature ?? 0) / DegreesAllWhite, 0, 1);
     }
 
     // a tint has 32 moments of the year from top to bottom, 8 shades in each

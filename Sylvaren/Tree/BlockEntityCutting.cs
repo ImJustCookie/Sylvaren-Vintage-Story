@@ -8,7 +8,6 @@ using Vintagestory.API.Util;
 
 namespace Sylvaren.Tree;
 
-// takes root in a few days or withers, then becomes a small tree
 public class BlockEntityCutting : BlockEntity
 {
     const int LookEvery = 5000;
@@ -53,11 +52,9 @@ public class BlockEntityCutting : BlockEntity
     {
         isSprouting = true;
         int seed = Api.World.Rand.Next(int.MaxValue);
-        // it stays where there is no room, and tries again the next day
         Planting.Plant((ICoreServerAPI)Api, seed, Growth.Heights.First(), Block.Variant["color"], Pos.Copy(), () => (isSprouting, nextTry) = (false, today + 1));
     }
 
-    // as long as the world wants for its saplings
     double DaysToSprout => Growth.MonthsAt(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1);
 
     bool IsCold() => Api.World.BlockAccessor.GetClimateAt(Pos, EnumGetClimateMode.NowValues)?.Temperature < TooCold;

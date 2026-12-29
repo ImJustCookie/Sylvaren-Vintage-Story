@@ -4,7 +4,6 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// the blocks one colour of aethorn is made of
 sealed class AethornBlocks
 {
     readonly IWorldAccessor world;
@@ -27,15 +26,13 @@ sealed class AethornBlocks
 
     public int Lit { get; }
 
-    // what a big heart covers, all but the block that bears it
     public int HeartPart { get; }
 
     public static bool Knows(IWorldAccessor world, string color) => world.GetBlock(new AssetLocation("sylvaren", $"aethornleaves-plain-{color}")) != null;
 
     public bool Owns(Block block) => block.Id == HeartPart || trunk.Contains(block.Id) || block.Code?.Domain == "sylvaren" && block.FirstCodePart() is "aethornleaves" or "aethornheart" && block.Variant["color"] == color;
 
-    // bare wood on the faces that touch more wood
-    public int Trunk(IReadOnlySet<Spot> logs, Spot at) =>
+    public int TrunkWithBareJoints(IReadOnlySet<Spot> logs, Spot at) =>
         trunk[BlockFacing.ALLFACES.Where(face => logs.Contains(Cell.Beside(at, (face.Normali.X, face.Normali.Y, face.Normali.Z)))).Sum(face => face.Flag)];
 
     public int Heart(HeartPlace place) => Id($"aethornheart-{color}-{BlockHeart.Sizes[place.Width - 1]}-{BlockFacing.FromNormal(new Vec3i(place.Side.X, place.Side.Y, place.Side.Z)).Code}");

@@ -6,30 +6,23 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// what moves inside the hearts
 public class HeartRenderer : ModSystem, IRenderer
 {
     const float Far = 48, FadeOver = 8;
 
-    // just in front of the wood at the bottom of the hole
-    const float Out = 0.516f;
+    const float InFrontOfHole = 0.516f;
 
-    // half the width of the hole, by size of heart
-    static readonly float[] holes = [6 / 16f, 12 / 16f, 19 / 16f, 26 / 16f];
+    static readonly float[] halfHoles = [6 / 16f, 12 / 16f, 19 / 16f, 26 / 16f];
 
-    // the wax of an empty heart hardly moves
-    const float Slowest = 0.3f;
+    const float SlowestDrift = 0.3f;
 
-    // how much of a change of its magic is caught up in a second
-    const float CatchUp = 0.5f;
+    const float CatchUpPerSecond = 0.5f;
 
     // blocks from the eye: your own arm is drawn over the world, the heart has to hide what is in it
-    const float Reach = 0.85f;
+    const float ReachOfArm = 0.85f;
 
-    // a heart that comes with its name has had it for long
-    const float Settle = 1;
+    const float SecondsToSettle = 1;
 
-    // how full the lamp looks, how long its wax has drifted, and its name being written
     sealed class Lamp
     {
         public float Full, Drift, Seen, Held;
@@ -66,21 +59,20 @@ public class HeartRenderer : ModSystem, IRenderer
         if (hearts.Count == 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         var eye = capi.World.Player.Entity.CameraPos;
-        var mine = Bonds.Of(capi.World.Player.Entity)?.Name;
+        var mine = Bonds.BondOf(capi.World.Player.Entity)?.Name;
         bool isArmOver = capi.World.Player.CameraMode == EnumCameraMode.FirstPerson && !capi.Settings.Bool["immersiveFpMode"];
         bool drawing = false;
         foreach (var (heart, lamp) in hearts)
         {
             float before = lamp.Held;
-            Rouse(heart, lamp, deltaTime);
+            WriteOrFadeName(heart, lamp, deltaTime);
             bool isMine = !lamp.Name.IsEmpty && lamp.Name == mine;
-            lamp.Full += (heart.Fullness - lamp.Full) * Math.Min(1, deltaTime * CatchUp);
-            lamp.Drift += deltaTime * (Slowest + (1 - Slowest) * lamp.Full);
+            lamp.Full += (heart.Fullness - lamp.Full) * Math.Min(1, deltaTime * CatchUpPerSecond);
+            lamp.Drift += deltaTime * (SlowestDrift + (1 - SlowestDrift) * lamp.Full);
             var face = heart.Side.Normalf;
             right.Set(face.Z, 0, -face.X);
-            // an even heart is up and right of its block
             float aside = heart.Width % 2 == 0 ? 0.5f : 0;
-            centre.Set((float)(heart.Pos.X + 0.5 - eye.X) + face.X * Out + right.X * aside, (float)(heart.Pos.InternalY + 0.5 - eye.Y) + aside, (float)(heart.Pos.Z + 0.5 - eye.Z) + face.Z * Out + right.Z * aside);
+            centre.Set((float)(heart.Pos.X + 0.5 - eye.X) + face.X * InFrontOfHole + right.X * aside, (float)(heart.Pos.InternalY + 0.5 - eye.Y) + aside, (float)(heart.Pos.Z + 0.5 - eye.Z) + face.Z * InFrontOfHole + right.Z * aside);
             if (isMine && before < Pact.ArmIsIn && lamp.Held >= Pact.ArmIsIn && lamp.Held < Pact.ArmIsOut) capi.ModLoader.GetModSystem<Gift>().Begin(new(eye.X + centre.X, eye.Y + centre.Y, eye.Z + centre.Z), heart.Tint, lamp.Held);
             float far = centre.Length();
             if (far > Far || centre.Dot(face) > 0) continue;
@@ -90,24 +82,7 @@ public class HeartRenderer : ModSystem, IRenderer
                 effect.BeginInWorld(program, true);
                 program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f);
             }
-            tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
-            program.Uniform("centre", centre);
-            program.Uniform("right", right);
-            program.Uniform("facing", face);
-            // the offset of the game's own hands
-            (arm.X, arm.Y) = (isMine && isArmOver && lamp.Held < Pact.ArmIsOut ? Reach : 0, -0.3f - Math.Max(0, capi.Settings.Int["fieldOfView"] / 90f - 1) / 2);
-            program.Uniform("arm", arm);
-            program.Uniform("size", holes[heart.Width - 1]);
-            program.Uniform("tint", tint);
-            program.Uniform("full", lamp.Full);
-            program.Uniform("drift", lamp.Drift);
-            program.Uniform("strokes", (int)lamp.Name.Strokes);
-            program.Uniform("marks", (int)lamp.Name.Marks);
-            program.Uniform("middle", lamp.Middle);
-            program.Uniform("written", Pact.ShareOfNameWritten(lamp.Held));
-            program.Uniform("pulse", heart.Name.IsEmpty ? 0f : Pact.PulseUnderHand(lamp.Held));
-            program.Uniforms4("turns", 12, lamp.Turns);
-            program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
+            SetUniforms(program, heart, lamp, far, isMine && isArmOver && lamp.Held < Pact.ArmIsOut);
             render.RenderMesh(effect.Mesh);
         }
         if (!drawing) return;
@@ -115,8 +90,29 @@ public class HeartRenderer : ModSystem, IRenderer
         render.GlEnableCullFace();
     }
 
-    // a free tree has no name; one that is lost goes the way it came
-    static void Rouse(BlockEntityHeart heart, Lamp lamp, float deltaTime)
+    void SetUniforms(IShaderProgram program, BlockEntityHeart heart, Lamp lamp, float far, bool hidesArm)
+    {
+        tint.Set(heart.Tint[0], heart.Tint[1], heart.Tint[2]);
+        program.Uniform("centre", centre);
+        program.Uniform("right", right);
+        program.Uniform("facing", heart.Side.Normalf);
+        // the offset of the game's own hands
+        (arm.X, arm.Y) = (hidesArm ? ReachOfArm : 0, -0.3f - Math.Max(0, capi.Settings.Int["fieldOfView"] / 90f - 1) / 2);
+        program.Uniform("arm", arm);
+        program.Uniform("size", halfHoles[heart.Width - 1]);
+        program.Uniform("tint", tint);
+        program.Uniform("full", lamp.Full);
+        program.Uniform("drift", lamp.Drift);
+        program.Uniform("strokes", (int)lamp.Name.Strokes);
+        program.Uniform("marks", (int)lamp.Name.Marks);
+        program.Uniform("middle", lamp.Middle);
+        program.Uniform("written", Pact.ShareOfNameWritten(lamp.Held));
+        program.Uniform("pulse", heart.Name.IsEmpty ? 0f : Pact.PulseUnderHand(lamp.Held));
+        program.Uniforms4("turns", 12, lamp.Turns);
+        program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
+    }
+
+    static void WriteOrFadeName(BlockEntityHeart heart, Lamp lamp, float deltaTime)
     {
         lamp.Seen += deltaTime;
         if (heart.Name.IsEmpty)
@@ -126,7 +122,7 @@ public class HeartRenderer : ModSystem, IRenderer
             return;
         }
         if (lamp.Name != heart.Name) Learn(lamp, heart.Name);
-        if (lamp.Seen < Settle) lamp.Held = Pact.Seconds;
+        if (lamp.Seen < SecondsToSettle) lamp.Held = Pact.Seconds;
         lamp.Held += deltaTime;
     }
 

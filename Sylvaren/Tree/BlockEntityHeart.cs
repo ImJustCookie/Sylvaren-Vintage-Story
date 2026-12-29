@@ -8,10 +8,9 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// knows the tree it lives in
 public class BlockEntityHeart : BlockEntity
 {
-    const int TendEvery = 30000, LeavesLinger = 20000;
+    const int TendEvery = 30000, FollowAfterLeavesFade = 20000;
 
     readonly HeartGrowth growth;
 
@@ -29,7 +28,6 @@ public class BlockEntityHeart : BlockEntity
 
     public HeartRunes Runes { get; } = new();
 
-    // of the player bonded to it, empty when it is free
     public Figure Name { get; private set; }
 
     public BlockPos? Foot { get; private set; }
@@ -46,8 +44,7 @@ public class BlockEntityHeart : BlockEntity
 
     public Vec3d Middle => Blocks.Aggregate(new Vec3d(), (sum, part) => sum.Add((part.X + 0.5) / (Width * Width), (part.InternalY + 0.5) / (Width * Width), (part.Z + 0.5) / (Width * Width)));
 
-    // the heart any of its blocks belongs to
-    public static BlockEntityHeart? At(IWorldAccessor world, BlockPos pos)
+    public static BlockEntityHeart? OwnerOf(IWorldAccessor world, BlockPos pos)
     {
         for (int x = -2; x <= 2; x++)
             for (int y = -2; y <= 2; y++)
@@ -56,8 +53,7 @@ public class BlockEntityHeart : BlockEntity
         return null;
     }
 
-    // the bark looked at and the nearest of these trees, when it can be its own
-    public static (BlockEntityHeart Heart, BarkFace Face)? BarkAt(IWorldAccessor world, BlockSelection? looked, IEnumerable<BlockEntityHeart> hearts)
+    public static (BlockEntityHeart Heart, BarkFace Face)? NearestBarkAt(IWorldAccessor world, BlockSelection? looked, IEnumerable<BlockEntityHeart> hearts)
     {
         if (looked is not { Face.IsHorizontal: true } || world.BlockAccessor.GetBlock(looked.Position) is not BlockAethornWood) return null;
         var pos = looked.Position;
@@ -76,7 +72,6 @@ public class BlockEntityHeart : BlockEntity
         {
             RegisterGameTickListener(_ => growth.Tend(), TendEvery);
             Felling?.Add(this);
-            // freed while its land was away
             if (!Name.IsEmpty && Foot is { } foot && !api.ModLoader.GetModSystem<Bonds>().IsTaken(foot)) Name = default;
             return;
         }
@@ -101,8 +96,7 @@ public class BlockEntityHeart : BlockEntity
         Felling?.Remove(this);
         Renderer?.Remove(this);
         BarkRunes?.Remove(this);
-        // once its leaves are gone
-        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), LeavesLinger);
+        if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), FollowAfterLeavesFade);
         if (growth.IsMovingHeart || Api is not ICoreServerAPI server || Foot is not { } foot) return;
         var middle = Middle;
         server.Network.GetChannel(SylvarenModSystem.Channel).BroadcastPacket(new HeartBroken
@@ -149,7 +143,7 @@ public class BlockEntityHeart : BlockEntity
     internal void GoOnFrom(BlockEntityHeart before, int height, Shape shape)
     {
         (Seed, Height, Foot, Name) = (before.Seed, height, before.Foot, before.Name);
-        Runes.Take(before.Runes, shape.Bark);
+        Runes.MoveFrom(before.Runes, shape.Bark);
         growth.GoOnFrom(before.growth, before.Height, shape);
     }
 
@@ -167,8 +161,7 @@ public class BlockEntityHeart : BlockEntity
         if (Script is { } script) Runes.Read(script, IsBark);
     }
 
-    // of what fills the reserve, 0 to 1
-    public double Share => Reserve.LitShare(Runes.Lit, Runes.Points, Height);
+    public double LitShare => Reserve.LitShare(Runes.Lit, Runes.Points, Height);
 
     public void Carve(BarkFace face, Figure figure)
     {
@@ -185,8 +178,7 @@ public class BlockEntityHeart : BlockEntity
         MarkDirty();
     }
 
-    // the middle of a rune
-    public Vec3d MiddleOf(BarkFace face) =>
+    public Vec3d MiddleOfRune(BarkFace face) =>
         Foot!.ToVec3d().Add(face.At.X + 0.5 + face.Facing.X * 0.5, face.At.Y + 0.5, face.At.Z + 0.5 + face.Facing.Z * 0.5);
 
     public bool IsBark(BarkFace face) => Api.World.BlockAccessor.GetBlock(Foot!.AddCopy(face.At.X, face.At.Y, face.At.Z)) is BlockAethornWood;

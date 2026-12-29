@@ -7,7 +7,6 @@ namespace Sylvaren.Tree;
 
 public class BlockAethornWood : Block
 {
-    // where bare wood meets the bark around it, as on top
     public override void OnCollectTextures(ICoreAPI api, ITextureLocationDictionary textureDict)
     {
         foreach (var side in BlockFacing.HORIZONTALS.Where(side => Variant[side.Code] == "wood"))

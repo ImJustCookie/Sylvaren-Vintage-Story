@@ -16,7 +16,7 @@ public class TextureSheets : ModSystem
         Cut(api, "bark", 64, Number);
         Cut(api, "wood", 32, Number);
         Cut(api, "rings", 36, Number);
-        Cut(api, "edge", 16, Faces);
+        Cut(api, "edge", 16, FacesNorthEastSouthWest);
     }
 
     static void Cut(ICoreAPI api, string sheet, int count, System.Func<int, string> name)
@@ -38,6 +38,5 @@ public class TextureSheets : ModSystem
 
     static string Number(int i) => $"{i + 1}";
 
-    // north-east-south-west, as in the aethornwood block
-    static string Faces(int i) => string.Join('-', new[] { 1, 2, 4, 8 }.Select(face => (i & face) != 0 ? "wood" : "bark"));
+    static string FacesNorthEastSouthWest(int i) => string.Join('-', new[] { 1, 2, 4, 8 }.Select(face => (i & face) != 0 ? "wood" : "bark"));
 }

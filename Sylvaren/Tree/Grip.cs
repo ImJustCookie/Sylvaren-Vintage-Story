@@ -6,7 +6,6 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren.Tree;
 
-// who cuts their palm looks at the heart and stays there until the tree lets go
 public class Grip : ModSystem, IRenderer
 {
     const float TurnsBy = 7;

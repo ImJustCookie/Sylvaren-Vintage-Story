@@ -4,7 +4,6 @@ using Vintagestory.Common;
 
 namespace Sylvaren.Tree;
 
-// a picture made out of another one when the game asks for it
 sealed class MadePicture(IAssetManager assets, AssetLocation from, System.Func<SKBitmap, SKBitmap> make) : IAssetOrigin
 {
     public string OriginPath => from.ToString();

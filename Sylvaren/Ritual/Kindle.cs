@@ -27,7 +27,7 @@ public static class Kindle
             return;
         }
         if (circle.Spell == null || circle.IsMeditation || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
-        if (Tree.Bonds.Of(player.Entity) == null)
+        if (Tree.Bonds.BondOf(player.Entity) == null)
         {
             player.SendIngameError("bond", Lang.GetL(player.LanguageCode, "sylvaren:kindle-nobond"));
             return;

@@ -3,7 +3,6 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// told to everyone at once, so that all they see starts together
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public sealed record HeartBroken
 {
@@ -12,7 +11,6 @@ public sealed record HeartBroken
     public int Z { get; init; }
     public int Height { get; init; }
 
-    // the middle of the heart
     public double AtX { get; init; }
     public double AtY { get; init; }
     public double AtZ { get; init; }

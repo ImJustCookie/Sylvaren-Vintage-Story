@@ -19,7 +19,6 @@ public class CarveRune
     public ushort Strokes;
     public uint Marks;
 
-    // the player may have moved a little since
     const double Slack = 2;
 
     public static bool HasTools(IPlayer player) =>
@@ -33,12 +32,11 @@ public class CarveRune
         var face = new BarkFace((carving.X, carving.Y, carving.Z), carving.Side);
         var before = heart.Runes[face];
         if (figure == before) return;
-        var middle = heart.MiddleOf(face);
+        var middle = heart.MiddleOfRune(face);
         var pos = heart.Foot!.AddCopy(face.At.X, face.At.Y, face.At.Z);
         if (!CanReach(player, middle) || !heart.IsBark(face) || !heart.IsWithinReach(pos) || !HasTools(player) || !Bonds.MayCarve(player, heart) || before.IsEmpty && heart.Runes.IsFull
             || !player.Entity.World.Claims.TryAccess(player, pos, EnumBlockAccessFlags.BuildOrBreak))
         {
-            // the player already sees it carved
             heart.MarkDirty();
             return;
         }

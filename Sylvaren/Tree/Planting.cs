@@ -4,7 +4,6 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// the low trunk and the heart come at once, the heart sees to the rest
 static class Planting
 {
     public static void Plant(ICoreServerAPI api, int seed, int height, string color, BlockPos foot, Action onTooTight) =>
@@ -14,7 +13,6 @@ static class Planting
             else SetTrunk(api.World, foot, shape).BePlanted(seed, height, foot, shape);
         });
 
-    // nobody built where the heart goes since it was looked for, nor took the cutting away
     public static bool IsStillFree(IWorldAccessor world, BlockPos foot, Shape shape) =>
         shape.Heart.Concat(shape.Trunk.Where(step => step.At == (0, 0, 0))).All(part => world.BlockAccessor.GetBlock(foot.AddCopy(part.At.X, part.At.Y, part.At.Z)).Id == part.Was);
 
@@ -25,7 +23,7 @@ static class Planting
 
     public static BlockEntityHeart SetTrunk(IWorldAccessor world, BlockPos foot, Shape shape)
     {
-        foreach (var step in shape.Trunk) Take(world, foot, step);
+        foreach (var step in shape.Trunk) PlaceInBulk(world, foot, step);
         world.BulkBlockAccessor.Commit();
         BlockPos at = foot;
         foreach (var part in shape.Heart) world.BlockAccessor.SetBlock(part.Block, at = foot.AddCopy(part.At.X, part.At.Y, part.At.Z));
@@ -33,12 +31,11 @@ static class Planting
     }
 
     // the caller commits
-    public static void Take(IWorldAccessor world, BlockPos foot, Step step)
+    public static void PlaceInBulk(IWorldAccessor world, BlockPos foot, Step step)
     {
         var at = foot.AddCopy(step.At.X, step.At.Y, step.At.Z);
         var was = world.GetBlock(step.Was);
         int now = world.BlockAccessor.GetBlock(at).Id;
-        // the old heart is gone by now
         if (now != step.Was && !(now == 0 && was is BlockHeart)) return;
         // in bulk, its light never reaches the players
         bool shines = was.LightHsv[2] > 0 || world.GetBlock(step.Block).LightHsv[2] > 0;

@@ -52,7 +52,7 @@ public static class SylvarenCommands
         if (!AethornBlocks.Knows(api.World, color)) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-nocolor", color));
         if (seed < 0) seed = api.World.Rand.Next(10000);
         string tight = Lang.GetL(args.LanguageCode, "sylvaren:command-tight");
-        Planting.Plant(api, seed, height, color, Land.Surface(api.World.BlockAccessor, looked.Position), () => player.SendMessage(GlobalConstants.GeneralChatGroup, tight, EnumChatType.CommandError));
+        Planting.Plant(api, seed, height, color, Land.SurfaceAt(api.World.BlockAccessor, looked.Position), () => player.SendMessage(GlobalConstants.GeneralChatGroup, tight, EnumChatType.CommandError));
         return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-planting", seed, height));
     }
 
@@ -72,7 +72,7 @@ public static class SylvarenCommands
     static TextCommandResult Unbond(ICoreServerAPI api, TextCommandCallingArgs args)
     {
         if (args.Caller.Player is not IServerPlayer player) return Error(args, "command-ingame");
-        return api.ModLoader.GetModSystem<Bonds>().Free(player) ? TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-unbonded")) : Error(args, "bond-none");
+        return api.ModLoader.GetModSystem<Bonds>().FreeTreeOf(player) ? TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-unbonded")) : Error(args, "bond-none");
     }
 
     static TextCommandResult Error(TextCommandCallingArgs args, string key) => TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:" + key));

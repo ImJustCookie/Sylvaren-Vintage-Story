@@ -5,22 +5,20 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// the game's own trees keep away from a wild aethorn
 static class WildClearing
 {
-    // the columns around, no further
-    const int Widest = 46;
+    const int ColumnsAround = 46;
     const int Margin = 6, Below = 14, Above = 50;
 
     public static void Cut(IWorldGenBlockAccessor land, BlockPos foot, int height)
     {
-        int radius = Math.Min(Widest, height * 3 / 5 + Margin);
+        int radius = Math.Min(ColumnsAround, height * 3 / 5 + Margin);
         var wood = new HashSet<Spot>();
         var leaves = new HashSet<Spot>();
         var at = foot.Copy();
         for (int y = -Below; y <= Above; y++)
-            for (int x = -Widest; x <= Widest; x++)
-                for (int z = -Widest; z <= Widest; z++)
+            for (int x = -ColumnsAround; x <= ColumnsAround; x++)
+                for (int z = -ColumnsAround; z <= ColumnsAround; z++)
                 {
                     var block = land.GetBlock(at.Set(foot.X + x, foot.Y + y, foot.Z + z));
                     if (block.Id == 0 || block.Code.Domain != "game") continue;
@@ -31,7 +29,6 @@ static class WildClearing
         var gone = new HashSet<Spot>();
         foreach (var tree in Pieces(wood))
             if (tree.Any(log => IsNear(log, radius))) gone.UnionWith(tree);
-        // its leaves go with it, those of the trees left stay
         var bearers = Room.NearestBearers(wood, leaves.Contains);
         gone.UnionWith(leaves.Where(leaf => bearers.TryGetValue(leaf, out var log) ? gone.Contains(log) : IsNear(leaf, radius)).ToList());
         foreach (var (x, y, z) in gone) land.SetBlock(0, at.Set(foot.X + x, foot.Y + y, foot.Z + z));

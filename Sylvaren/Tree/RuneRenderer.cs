@@ -7,16 +7,13 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// the runes in the bark of the trees
 public class RuneRenderer : ModSystem, IRenderer
 {
     const float Far = 48, FadeOver = 8, MotesWithin = 24;
 
-    // just in front of the bark
-    const float Out = 0.004f;
+    const float InFrontOfBark = 0.004f;
 
-    // seconds for a rune to light up
-    const float Wake = 1.5f;
+    const float SecondsToLight = 1.5f;
 
     const int LookEvery = 500, MoteEvery = 900, MostPictures = 256;
 
@@ -34,11 +31,9 @@ public class RuneRenderer : ModSystem, IRenderer
     Vec4f guide = new();
     ICoreClientAPI capi = null!;
 
-    // under the chisel, -1 for none
-    int dot = -1;
+    int dotUnderChisel = -1;
     Effect? effect;
 
-    // being carved, not yet known to the server
     public (BlockEntityHeart Heart, BarkFace Face, Figure Figure)? Carving { get; set; }
 
     public double RenderOrder => 0.46;
@@ -53,7 +48,7 @@ public class RuneRenderer : ModSystem, IRenderer
         {
             effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-rune");
             api.Event.RegisterGameTickListener(_ => Look(), LookEvery);
-            api.Event.RegisterGameTickListener(_ => Motes(), MoteEvery);
+            api.Event.RegisterGameTickListener(_ => MotesOfFullRunes(), MoteEvery);
         };
     }
 
@@ -61,10 +56,9 @@ public class RuneRenderer : ModSystem, IRenderer
 
     public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
 
-    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.BarkAt(capi.World, looked, hearts.Keys);
+    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.NearestBarkAt(capi.World, looked, hearts.Keys);
 
-    // from the middle of the face, 1 is as far as a dot
-    public static (double X, double Y) OnFace(BlockSelection looked)
+    public static (double X, double Y) PlaceOnFace(BlockSelection looked)
     {
         const double dot = RuneCut.PixelsToDot / RuneCut.Pixels;
         var (side, hit) = (looked.Face.Normali, looked.HitPosition);
@@ -82,10 +76,9 @@ public class RuneRenderer : ModSystem, IRenderer
         }
     }
 
-    // whether the bark is still there
     void Look(BlockEntityHeart heart, BarkFace face, Shown place)
     {
-        place.At = heart.MiddleOf(face);
+        place.At = heart.MiddleOfRune(face);
         place.IsBark = heart.IsBark(face);
     }
 
@@ -96,8 +89,7 @@ public class RuneRenderer : ModSystem, IRenderer
         return hearts[heart][face] = shown;
     }
 
-    // what gives all it can lets go of a mote now and then
-    void Motes()
+    void MotesOfFullRunes()
     {
         foreach (var (heart, shown) in hearts)
             foreach (var (face, place) in shown)
@@ -119,11 +111,9 @@ public class RuneRenderer : ModSystem, IRenderer
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         if (hearts.Count == 0 || effect?.Program is not { } program) return;
-        // where a chisel would go
         var looked = capi.HideGuis || !CarveRune.HasTools(capi.World.Player) ? null : capi.World.Player.CurrentBlockSelection;
         var aimed = Carving is { } carving ? (carving.Heart, carving.Face) : BarkAt(looked);
-        dot = looked != null && OnFace(looked) is var (x, y) ? Layout.DotOnRune(x, -y) ?? -1 : -1;
-        // the game's own colour for voxels to work on
+        dotUnderChisel = looked != null && PlaceOnFace(looked) is var (x, y) ? Layout.DotOnRune(x, -y) ?? -1 : -1;
         ColorUtil.ToRGBAVec4f(capi.ColorPreset.GetColor("voxelColorGreen"), ref guide);
         bool drawing = false;
         foreach (var heart in hearts.Keys)
@@ -143,11 +133,11 @@ public class RuneRenderer : ModSystem, IRenderer
     void Draw(BlockEntityHeart heart, BarkFace face, Figure figure, float level, bool isGuided, float deltaTime, ref bool drawing)
     {
         var shown = ShownOf(heart, face);
-        shown.Level += Math.Clamp(level - shown.Level, -deltaTime / Wake, deltaTime / Wake);
+        shown.Level += Math.Clamp(level - shown.Level, -deltaTime / SecondsToLight, deltaTime / SecondsToLight);
         if (!shown.IsBark || effect?.Program is not { } program) return;
         var (render, eye) = (capi.Render, capi.World.Player.Entity.CameraPos);
         facing.Set(face.Facing.X, 0, face.Facing.Z);
-        centre.Set((float)(shown.At.X - eye.X) + facing.X * Out, (float)(shown.At.Y - eye.Y), (float)(shown.At.Z - eye.Z) + facing.Z * Out);
+        centre.Set((float)(shown.At.X - eye.X) + facing.X * InFrontOfBark, (float)(shown.At.Y - eye.Y), (float)(shown.At.Z - eye.Z) + facing.Z * InFrontOfBark);
         float far = centre.Length();
         if (far > Far || centre.Dot(facing) > 0) return;
         if (!drawing)
@@ -165,7 +155,7 @@ public class RuneRenderer : ModSystem, IRenderer
         program.Uniform("tint", tint);
         program.Uniform("level", shown.Level);
         program.Uniform("guide", isGuided ? guide : none);
-        program.Uniform("aimed", dot);
+        program.Uniform("aimed", dotUnderChisel);
         program.Uniform("fade", GameMath.Clamp((Far - far) / FadeOver, 0, 1));
         render.RenderMesh(effect.Mesh);
     }

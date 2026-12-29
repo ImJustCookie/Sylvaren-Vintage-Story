@@ -6,7 +6,6 @@ using Vintagestory.API.Util;
 
 namespace Sylvaren.Tree;
 
-// a heart, or one of the blocks around it: they go together, whatever takes one
 public class BlockHeart : Block
 {
     const int ChopEvery = 12;
@@ -22,7 +21,6 @@ public class BlockHeart : Block
         return new(at, (side.X, side.Y, side.Z), Array.IndexOf(Sizes, Variant["size"]) + 1);
     }
 
-    // slow and loud
     public override float OnGettingBroken(IPlayer player, BlockSelection blockSel, ItemSlot itemslot, float remainingResistance, float dt, int counter)
     {
         if (counter % ChopEvery == 0) api.World.PlaySoundAt(new AssetLocation($"game:sounds/block/chop{1 + counter / ChopEvery % 3}"), blockSel.Position.X + 0.5, blockSel.Position.Y + 0.5, blockSel.Position.Z + 0.5, null, true, 48);
@@ -62,7 +60,7 @@ public class BlockHeart : Block
 
     public override void OnBlockRemoved(IWorldAccessor world, BlockPos pos)
     {
-        var whole = world.Side == EnumAppSide.Server ? BlockEntityHeart.At(world, pos)?.Blocks.ToList() : null;
+        var whole = world.Side == EnumAppSide.Server ? BlockEntityHeart.OwnerOf(world, pos)?.Blocks.ToList() : null;
         base.OnBlockRemoved(world, pos);
         foreach (var part in whole ?? [])
             if (world.BlockAccessor.GetBlock(part) is BlockHeart) world.BlockAccessor.SetBlock(0, part);
@@ -84,7 +82,7 @@ public class BlockHeart : Block
     public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world, BlockSelection selection, IPlayer forPlayer)
     {
         var help = base.GetPlacedBlockInteractionHelp(world, selection, forPlayer);
-        if (Bonds.Of(forPlayer.Entity) != null || BlockEntityHeart.At(world, selection.Position) is not { Name.IsEmpty: true } heart || selection.Face != heart.Side) return help;
+        if (Bonds.BondOf(forPlayer.Entity) != null || BlockEntityHeart.OwnerOf(world, selection.Position) is not { Name.IsEmpty: true } heart || selection.Face != heart.Side) return help;
         var knives = ObjectCacheUtil.GetOrCreate(world.Api, "sylvaren:knives", () => world.Items.Where(item => item.Tool == EnumTool.Knife).Select(item => new ItemStack(item)).ToArray());
         return help.Append(new WorldInteraction { ActionLangCode = "sylvaren:blockhelp-bond", MouseButton = EnumMouseButton.Right, Itemstacks = knives });
     }

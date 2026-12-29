@@ -7,7 +7,6 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren.Tree;
 
-// leads to the wild aethorn nearest to where it was bought, or first read
 public class ItemTreeMap : Item, ITradeableCollectible
 {
     const string From = "from", Leads = "leads";
@@ -35,7 +34,6 @@ public class ItemTreeMap : Item, ITradeableCollectible
             Mark(player, known);
             return;
         }
-        // one search at a time, it makes land
         if (!reading.Add(player.PlayerUID)) return;
         Say(player, "treemap-reading");
         sapi.ModLoader.GetModSystem<WildTrees>().FindNearest(map.Attributes.GetBlockPos(From) ?? player.Entity.Pos.AsBlockPos, found =>

@@ -25,7 +25,7 @@ public sealed class BookClient
     bool Toggle()
     {
         if (book?.IsOpened() == true) return book.TryClose();
-        if (Bonds.Of(capi.World.Player.Entity) is not var (color, _))
+        if (Bonds.BondOf(capi.World.Player.Entity) is not var (color, _))
         {
             capi.TriggerIngameError(this, "book", Lang.Get("sylvaren:book-nobond"));
             return true;

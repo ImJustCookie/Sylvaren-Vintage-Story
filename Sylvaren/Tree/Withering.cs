@@ -7,7 +7,6 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren.Tree;
 
-// the land dies with its tree, from the trunk outwards: wild soil and wild plants, never what is grown or built
 sealed class Withering
 {
     readonly IWorldAccessor world;
@@ -44,8 +43,8 @@ sealed class Withering
     {
         var blocks = world.BlockAccessor;
         var at = foot.AddCopy(x, Footing.HighestRoot, z);
-        for (int down = Footing.HighestRoot + Footing.DeepestFoot; down > 0 && IsUnder(blocks, at); down--) at.Down();
-        if (Barren.GrassLeftAt(tree.Seed, x, z, reach) is not { } grass || GrassOn(blocks.GetBlock(at)) is not { } now || IsRaised(at) || ClaimsAt(at).Except(claims).Any()) return;
+        for (int down = Footing.HighestRoot + Footing.DeepestFoot; down > 0 && IsAboveGround(blocks, at); down--) at.Down();
+        if (Barren.GrassLeftAt(tree.Seed, x, z, reach) is not { } grass || GrassIfItDies(blocks.GetBlock(at)) is not { } now || IsBuiltUp(at) || ClaimsAt(at).Except(claims).Any()) return;
         if (grass < now && world.GetBlock(new AssetLocation($"forestfloor-{grass}")) is { } dead) bulk.SetBlock(dead.Id, at);
         var above = at.UpCopy();
         var plant = blocks.GetBlock(above);
@@ -54,8 +53,7 @@ sealed class Withering
         else if (plant.FirstCodePart() == "tallgrass" && grass < Barren.MostGrass && world.GetBlock(plant.CodeWithVariant("tallgrass", "veryshort")) is { } low) bulk.SetBlock(low.Id, above);
     }
 
-    // the land dies under the tree's own wood and under chalk too
-    static bool IsUnder(IBlockAccessor blocks, BlockPos at)
+    static bool IsAboveGround(IBlockAccessor blocks, BlockPos at)
     {
         var block = blocks.GetBlock(at);
         // a circle is three blocks wide
@@ -63,16 +61,14 @@ sealed class Withering
         return Land.SiteOf(block) == Site.Free || block.FirstCodePart() is "aethornwood" or "aethornheart" or "aethornheartpart" or "chalk" or "circle";
     }
 
-    // null for what does not die
-    static int? GrassOn(Block ground) => ground.FirstCodePart() switch
+    static int? GrassIfItDies(Block ground) => ground.FirstCodePart() switch
     {
         "soil" when Barren.IsWildSoil(ground.Variant["fertility"]) => Barren.MostGrass + 1,
         "forestfloor" => ground.Variant["grass"].ToInt(),
         _ => null,
     };
 
-    // a dirt hut is above the land as it was made
-    bool IsRaised(BlockPos at)
+    bool IsBuiltUp(BlockPos at)
     {
         const int size = GlobalConstants.ChunkSize;
         return world.BlockAccessor.GetMapChunkAtBlockPos(at) is not { } map || at.Y > map.WorldGenTerrainHeightMap[at.Z % size * size + at.X % size];

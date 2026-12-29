@@ -5,14 +5,12 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// a few leaves and flowers come off the crowns around the player
 public class FallingLeaves : ModSystem, IRenderer
 {
     const int Most = 900, Usual = 260, Around = 22, Above = 45, Below = 3, TooFar = 60;
     const float PerSecond = 20, DyingShare = 0.2f;
 
-    // nine pixels, as big as those of the crown; five drawings, leaves more often than flowers
-    const float Half = 4.5f / 32;
+    const float HalfSize = 4.5f / 32;
     static readonly int[] drawings = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 4];
 
     sealed record Fallen(FallingLeaf Leaf, int Drawing, Vec3f Tint)
@@ -69,13 +67,12 @@ public class FallingLeaves : ModSystem, IRenderer
     {
         if (tints.IsNearATree(eye))
             for (owed += seconds * PerSecond; owed >= 1; owed--)
-                if (leaves.Count < Usual) Shed(eye, eye.X, eye.Z, Around);
+                if (leaves.Count < Usual) ShedFromSomeCrown(eye, eye.X, eye.Z, Around);
         for (int n = dying.Count - 1; n >= 0; n--)
         {
             var (foot, height, passed) = dying[n];
             float whole = Shedding.Seconds(height);
-            // fewer and fewer: a thin crown is often missed
-            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds / whole * (height * height + 200) * DyingShare); many > 0 && leaves.Count < Most; many--) ShedFrom(foot, height);
+            for (int many = GameMath.RoundRandom(capi.World.Rand, seconds / whole * (height * height + 200) * DyingShare); many > 0 && leaves.Count < Most; many--) ShedFromDyingCrown(foot, height);
             dying[n] = (foot, height, passed + seconds);
             if (passed + seconds >= whole) dying.RemoveAt(n);
         }
@@ -91,17 +88,14 @@ public class FallingLeaves : ModSystem, IRenderer
                 continue;
             }
             at.Set((int)Math.Floor(leaf.X), (int)Math.Floor(leaf.Y), (int)Math.Floor(leaf.Z));
-            if (!leaf.IsDown && Top(leaf) is { } top) leaf.LandOn(top);
-            // light changes slowly
+            if (!leaf.IsDown && TopOfWhatItHit(leaf) is { } top) leaf.LandOn(top);
             if (leaves[n].Light.A == 0 || random.Next(12) == 0) leaves[n].Light = capi.World.BlockAccessor.GetLightRGBs(at);
         }
     }
 
-    // all a dying tree has left
-    public void Shower(BlockPos foot, int height) => dying.Add((foot, height, 0));
+    public void ShedWholeCrown(BlockPos foot, int height) => dying.Add((foot, height, 0));
 
-    // from under a crown somewhere around
-    void Shed(Vec3d eye, double nearX, double nearZ, int wide)
+    void ShedFromSomeCrown(Vec3d eye, double nearX, double nearZ, int wide)
     {
         int x = (int)Math.Floor(nearX) + random.Next(-wide, wide + 1), z = (int)Math.Floor(nearZ) + random.Next(-wide, wide + 1);
         var blocks = capi.World.BlockAccessor;
@@ -115,8 +109,7 @@ public class FallingLeaves : ModSystem, IRenderer
         }
     }
 
-    // from anywhere in a crown that dies
-    void ShedFrom(BlockPos foot, int height)
+    void ShedFromDyingCrown(BlockPos foot, int height)
     {
         float turn = random.NextSingle() * MathF.Tau, far = MathF.Sqrt(random.NextSingle()) * DeathWave.Reach(height);
         for (int tries = 0; tries < 4; tries++)
@@ -136,8 +129,7 @@ public class FallingLeaves : ModSystem, IRenderer
         leaves.Add(new(leaf, drawings[random.Next(drawings.Length)], new(tint.X * shade, tint.Y * shade, tint.Z * shade)));
     }
 
-    // of the water or the block it has come into, null in the air
-    double? Top(FallingLeaf leaf)
+    double? TopOfWhatItHit(FallingLeaf leaf)
     {
         var blocks = capi.World.BlockAccessor;
         var water = blocks.GetBlock(at, BlockLayersAccess.Fluid);
@@ -151,7 +143,7 @@ public class FallingLeaves : ModSystem, IRenderer
     {
         var leaf = fallen.Leaf;
         var (across, along) = leaf.Axes();
-        float size = Half * leaf.Size, x = (float)(leaf.X - eye.X), y = (float)(leaf.Y - eye.Y), z = (float)(leaf.Z - eye.Z);
+        float size = HalfSize * leaf.Size, x = (float)(leaf.X - eye.X), y = (float)(leaf.Y - eye.Y), z = (float)(leaf.Z - eye.Z);
         var light = fallen.Light;
         byte r = Lit(fallen.Tint.X, light.R, sun.X * light.A), g = Lit(fallen.Tint.Y, light.G, sun.Y * light.A), b = Lit(fallen.Tint.Z, light.B, sun.Z * light.A);
         for (int corner = 0; corner < 4; corner++)

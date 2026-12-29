@@ -13,8 +13,7 @@ public class Felling : ModSystem
 
     readonly HashSet<BlockEntityHeart> hearts = [];
 
-    // known before the axe reaches their heart
-    readonly HashSet<(int Seed, int Height, string Color, BlockPos Foot)> hurt = [];
+    readonly HashSet<(int Seed, int Height, string Color, BlockPos Foot)> touched = [];
     readonly List<BlockPos> cut = [];
     int owed;
     ICoreServerAPI api = null!;
@@ -29,7 +28,7 @@ public class Felling : ModSystem
 
     public BlockEntityHeart? HeartOf(Bond bond) => hearts.FirstOrDefault(heart => heart.Foot is { } foot && bond.IsWith(foot));
 
-    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.BarkAt(api.World, looked, hearts);
+    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.NearestBarkAt(api.World, looked, hearts);
 
     public void Cut(BlockPos pos, bool drops)
     {
@@ -37,19 +36,18 @@ public class Felling : ModSystem
         cut.Add(pos.Copy());
         if (drops) owed++;
         foreach (var heart in hearts)
-            if (heart is { IsWhole: true, Foot: { } foot } && foot.HorDistanceSqTo(pos.X, pos.Z) < heart.Height * heart.Height) hurt.Add((heart.Seed, heart.Height, heart.Block.Variant["color"], foot));
+            if (heart is { IsWhole: true, Foot: { } foot } && foot.HorDistanceSqTo(pos.X, pos.Z) < heart.Height * heart.Height) touched.Add((heart.Seed, heart.Height, heart.Block.Variant["color"], foot));
     }
 
     void Settled()
     {
-        Drop(owed, cut);
-        Find([.. cut], [.. hurt], owed > 0);
-        hurt.Clear();
+        DropInStacks(owed, cut);
+        Find([.. cut], [.. touched], owed > 0);
+        touched.Clear();
         cut.Clear();
         owed = 0;
     }
 
-    // a dead tree falls the same, it only has no leaves left
     void Find(List<BlockPos> cut, List<(int Seed, int Height, string Color, BlockPos Foot)> trees, bool drops)
     {
         var world = api.World.GetBlockAccessor(false, false, false);
@@ -58,12 +56,12 @@ public class Felling : ModSystem
             var at = new BlockPos(cut[0].dimension);
             Block BlockAt(Spot cell) => world.GetBlock(at.Set(cell.X, cell.Y, cell.Z));
             var here = cut.Select(pos => (pos.X, pos.Y, pos.Z)).ToHashSet();
-            var logs = Fall.LooseLogsTopDown(here, cell => IsWood(BlockAt(cell)), cell => Land.Holds(BlockAt(cell)));
+            var logs = Fall.LooseLogsTopDown(here, cell => IsWood(BlockAt(cell)), cell => Land.CanHoldTree(BlockAt(cell)));
             here.UnionWith(logs);
             var leaves = trees.Select(tree =>
             {
                 var foot = tree.Foot;
-                var wood = new Wood(new Skeleton(tree.Seed), tree.Height).OnGround(Land.GroundUnder(world, foot));
+                var wood = new Wood(new Skeleton(tree.Seed), tree.Height).OnGround(Land.GroundAround(world, foot));
                 var gone = here.Select(log => (log.X - foot.X, log.Y - foot.Y, log.Z - foot.Z)).ToHashSet();
                 return (tree.Color, Foot: foot, Blocks: Fall.LeavesLeftWithoutWood(wood, new Leaves(wood), gone));
             }).ToList();
@@ -91,7 +89,7 @@ public class Felling : ModSystem
                 if (block is BlockAethornWood) fallen.Add(at);
                 api.World.BlockAccessor.SetBlock(0, at);
             }
-            if (drops) Drop(fallen.Count, fallen);
+            if (drops) DropInStacks(fallen.Count, fallen);
         });
     }
 
@@ -119,8 +117,7 @@ public class Felling : ModSystem
         }, Interval);
     }
 
-    // in stacks, a giant would leave thousands of items
-    void Drop(int logs, List<BlockPos> from)
+    void DropInStacks(int logs, List<BlockPos> from)
     {
         var log = api.World.GetBlock(new AssetLocation("sylvaren", "aethornlog-ud"))!;
         for (int left = logs; left > 0; left -= log.MaxStackSize)

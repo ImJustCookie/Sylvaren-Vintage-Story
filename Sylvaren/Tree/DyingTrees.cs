@@ -5,17 +5,14 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// a tree without its heart keeps its wood, the land around goes from the heart outwards and its crown thins out
 public class DyingTrees : ModSystem
 {
     const string SaveKey = "sylvaren:dying";
     const int Interval = 50, Most = 4000;
 
-    // a crown is drawn again each time
-    const int LeavesEvery = 6;
+    const int TicksPerLeafDraw = 6;
 
-    // saved with the world: a stop or an empty land only puts it off
-    readonly HashSet<DeadTree> left = [], busy = [];
+    readonly HashSet<DeadTree> waiting = [], busy = [];
     ICoreServerAPI api = null!;
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
@@ -23,23 +20,22 @@ public class DyingTrees : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         this.api = api;
-        api.Event.SaveGameLoaded += () => left.UnionWith(api.WorldManager.SaveGame.GetData<List<DeadTree>>(SaveKey) ?? []);
-        api.Event.GameWorldSave += () => api.WorldManager.SaveGame.StoreData(SaveKey, left.ToList());
+        api.Event.SaveGameLoaded += () => waiting.UnionWith(api.WorldManager.SaveGame.GetData<List<DeadTree>>(SaveKey) ?? []);
+        api.Event.GameWorldSave += () => api.WorldManager.SaveGame.StoreData(SaveKey, waiting.ToList());
         api.Event.RegisterGameTickListener(_ => DieNext(), 500);
     }
 
     public void Add(int seed, int height, string color, BlockPos foot)
     {
         var tree = new DeadTree { Seed = seed, Height = height, Color = color, X = foot.X, Y = foot.Y, Z = foot.Z };
-        if (left.Add(tree) && IsLoaded(tree)) Die(tree);
+        if (waiting.Add(tree) && IsLoaded(tree)) Die(tree);
     }
 
     void DieNext()
     {
-        foreach (var tree in left.Where(tree => !busy.Contains(tree) && IsLoaded(tree)).ToList()) Die(tree);
+        foreach (var tree in waiting.Where(tree => !busy.Contains(tree) && IsLoaded(tree)).ToList()) Die(tree);
     }
 
-    // the leaves are sought while the ground already dies, and catch up
     void Die(DeadTree tree)
     {
         busy.Add(tree);
@@ -57,7 +53,7 @@ public class DyingTrees : ModSystem
             float seconds = (api.World.ElapsedMilliseconds - began) / 1000f;
             var bulk = api.World.BulkBlockAccessor;
             ground.SpreadTo(bulk, DeathWave.BlocksReached(seconds, tree.Height));
-            if (++ticks % LeavesEvery == 0)
+            if (++ticks % TicksPerLeafDraw == 0)
                 for (int n = 0; n < Most && leaves?.TryPeek(out var next) == true && next.When <= seconds; n++)
                 {
                     leaves.Dequeue();
@@ -67,7 +63,7 @@ public class DyingTrees : ModSystem
             if (leaves is not { Count: 0 } || !ground.IsOver) return;
             api.Event.UnregisterGameTickListener(ticking);
             busy.Remove(tree);
-            if (IsLoaded(tree)) left.Remove(tree);
+            if (IsLoaded(tree)) waiting.Remove(tree);
         }, Interval);
     }
 
@@ -88,6 +84,5 @@ public class DyingTrees : ModSystem
         (leaf.LightHsv[2] > 0 ? world : bulk).SetBlock(left, pos);
     }
 
-    // the land under its whole crown
     bool IsLoaded(DeadTree tree) => Land.IsLoaded(api.World.BlockAccessor, tree.Foot, DeathWave.Reach(tree.Height));
 }

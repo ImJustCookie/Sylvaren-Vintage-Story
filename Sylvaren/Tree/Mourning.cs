@@ -5,7 +5,6 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// a few dark beats over all the player sees, wherever they are
 public sealed class Mourning(ICoreClientAPI capi) : IRenderer
 {
     public const string Gesture = "sylvaren-grief";
@@ -20,7 +19,6 @@ public sealed class Mourning(ICoreClientAPI capi) : IRenderer
     float seconds;
     double lowered;
 
-    // under the hotbar and the windows
     public double RenderOrder => 0;
     public int RenderRange => 0;
 
@@ -28,7 +26,6 @@ public sealed class Mourning(ICoreClientAPI capi) : IRenderer
     {
         if (veil != null) Dispose();
         seconds = 0;
-        // the middle stays a little clearer
         var pixels = new int[Veil * Veil];
         for (int i = 0; i < pixels.Length; i++)
         {

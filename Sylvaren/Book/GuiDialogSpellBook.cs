@@ -66,7 +66,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
         if (nameOpen)
         {
             BookPainter.Frame(ctx, art, text, null, false, true);
-            if (Bonds.Of(capi.World.Player.Entity) is var (_, name)) BookPainter.Name(ctx, name);
+            if (Bonds.BondOf(capi.World.Player.Entity) is var (_, name)) BookPainter.Name(ctx, name);
         }
         else if (!runesOpen)
         {

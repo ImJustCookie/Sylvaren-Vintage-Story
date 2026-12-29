@@ -6,16 +6,13 @@ using Vintagestory.API.Server;
 
 namespace Sylvaren.Tree;
 
-// what already grows there, much thicker around a wild tree, and a few of its own: what a player's garden could be
 sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockPos foot, int height)
 {
     const int Size = GlobalConstants.ChunkSize;
 
-    // the columns around, no further
-    const int Widest = 46;
+    const int ColumnsAround = 46;
 
-    // the snow melts near the trunk, then only under the flowers, then not at all
-    const double Thawed = 0.22, Frozen = 0.45;
+    const double AllThawed = 0.22, NoneThawed = 0.45;
 
     const double MushroomChance = 0.1, CactusChance = 0.2;
 
@@ -30,7 +27,7 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
         ["silver"] = ["flower-edelweiss-free", "flower-forgetmenot-free"],
     };
 
-    readonly int reach = Math.Min(Widest, Grove.Reach(height));
+    readonly int reach = Math.Min(ColumnsAround, Grove.Reach(height));
 
     public void Sow(string color, int seed)
     {
@@ -54,11 +51,10 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
                 var under = at.DownCopy();
                 if (Land.IsDeepSnow(land.GetBlock(under)))
                 {
-                    if (thawed == null || far > reach * (sown == null ? Thawed : Frozen)) continue;
+                    if (thawed == null || far > reach * (sown == null ? AllThawed : NoneThawed)) continue;
                     land.SetBlock(thawed.Id, under);
                 }
                 if (sown != null && CanGrow(sown, land.GetBlock(under))) land.SetBlock(sown.Id, at);
-                // long grass would hide them
                 else if (isGrass && grass != null) land.SetBlock(grass.Id, at);
             }
 
@@ -77,7 +73,6 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
 
     static bool IsCactus(Block plant) => plant.FirstCodePart() is "barrelcactus" or "silvertorchcactus";
 
-    // on poor ground only what was already found on it
     bool CanGrow(Block plant, Block ground) => (IsCactus(plant) ? ground.BlockMaterial == EnumBlockMaterial.Sand : ground.Fertility > 0) || grounds.TryGetValue(plant.Id, out string? known) && known == ground.FirstCodePart();
 
     readonly Dictionary<int, string> grounds = [];
@@ -85,8 +80,8 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
     List<Block> Growing()
     {
         var kinds = new List<Block>();
-        for (int x = -Widest; x <= Widest; x++)
-            for (int z = -Widest; z <= Widest; z++)
+        for (int x = -ColumnsAround; x <= ColumnsAround; x++)
+            for (int z = -ColumnsAround; z <= ColumnsAround; z++)
             {
                 if (Surface(x, z) is not { } at) continue;
                 var block = land.GetBlock(at);

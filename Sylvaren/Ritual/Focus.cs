@@ -39,7 +39,7 @@ public sealed class Focus
             Stop(player, null);
             return;
         }
-        if (Tree.Bonds.Of(player.Entity) == null) return;
+        if (Tree.Bonds.BondOf(player.Entity) == null) return;
         var pos = new BlockPos(toggle.X, toggle.Y, toggle.Z);
         if (api.World.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos) is not { Circle.Spell: not null } target || Spell.WornOut(target.Circle)) return;
         if (!target.IsUnder(player.Entity)) return;

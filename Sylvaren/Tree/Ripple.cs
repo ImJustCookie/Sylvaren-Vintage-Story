@@ -5,13 +5,11 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// at each beat a faint light runs over the garden of the nearest tree, and a great one when it dies
 public class Ripple : ModSystem, IRenderer
 {
     const int Half = 64, Wide = Half * 2, RowsAtOnce = 2;
 
-    // how far above and below the foot the ground is looked for
-    const int Depth = 16;
+    const int LookUpAndDown = 16;
 
     const float Seen = 40, RestSeconds = 10;
 
@@ -28,8 +26,7 @@ public class Ripple : ModSystem, IRenderer
     int row;
     float rest;
 
-    // seconds since its tree died, under 0 while it lives
-    float burst = -1;
+    float secondsSinceDeath = -1;
     int tall;
     bool isKnown;
 
@@ -52,23 +49,21 @@ public class Ripple : ModSystem, IRenderer
 
     public void Burst(BlockPos dead, int height)
     {
-        (burst, tall) = (0, height);
+        (secondsSinceDeath, tall) = (0, height);
         if (dead.Equals(foot) && isKnown) return;
         LookAround(dead);
-        // it cannot wait for its land
-        while (!isKnown) Look(0);
+        while (!isKnown) LookAtSomeRows(0);
     }
 
-    // above the foot, null where there is none
-    public float? GroundUnder(float x, float z)
+    public float? GroundAboveFoot(float x, float z)
     {
         int column = ((int)MathF.Floor(z) + Half) * Wide + (int)MathF.Floor(x) + Half;
-        return column >= 0 && column < ground.Length && (ground[column] & 255) is > 0 and var up ? up - Depth : null;
+        return column >= 0 && column < ground.Length && (ground[column] & 255) is > 0 and var up ? up - LookUpAndDown : null;
     }
 
     void Choose()
     {
-        if (burst >= 0) return;
+        if (secondsSinceDeath >= 0) return;
         var me = capi.World.Player.Entity.Pos;
         double nearest = double.MaxValue;
         heart = null;
@@ -92,7 +87,7 @@ public class Ripple : ModSystem, IRenderer
     }
 
     // a few rows a frame, or the game stutters
-    void Look(float deltaTime)
+    void LookAtSomeRows(float deltaTime)
     {
         if (rest > 0)
         {
@@ -113,27 +108,27 @@ public class Ripple : ModSystem, IRenderer
     // red: how high the ground is, 0 for none; green: a trunk or a wall of wood stands on it
     int GroundAt(int x, int z)
     {
-        at.Set(foot!.X + x, foot.InternalY + Depth, foot.Z + z);
+        at.Set(foot!.X + x, foot.InternalY + LookUpAndDown, foot.Z + z);
         bool isWood = false;
-        for (int up = Depth; up >= -Depth; up--, at.Y--)
+        for (int up = LookUpAndDown; up >= -LookUpAndDown; up--, at.Y--)
         {
             var block = capi.World.BlockAccessor.GetBlock(at);
             if (block.BlockMaterial == EnumBlockMaterial.Wood) isWood = true;
             else if (block.Id == 0 || block.BlockMaterial == EnumBlockMaterial.Leaves) isWood = false;
             else if (block.IsLiquid()) return 0;
-            else if (block.SideSolid[BlockFacing.UP.Index]) return up == Depth ? 0 : (up + Depth + 1) | (isWood ? 255 : 0) << 8 | 255 << 24;
+            else if (block.SideSolid[BlockFacing.UP.Index]) return up == LookUpAndDown ? 0 : (up + LookUpAndDown + 1) | (isWood ? 255 : 0) << 8 | 255 << 24;
         }
         return 0;
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (foot == null || heart == null && burst < 0) return;
-        Look(deltaTime);
+        if (foot == null || heart == null && secondsSinceDeath < 0) return;
+        LookAtSomeRows(deltaTime);
         if (!isKnown || effect?.Program is not { } program) return;
-        if (burst >= 0 && (burst += deltaTime) > DeathWave.Seconds(tall) + DeathWave.Fading)
+        if (secondsSinceDeath >= 0 && (secondsSinceDeath += deltaTime) > DeathWave.Seconds(tall) + DeathWave.Fading)
         {
-            burst = -1;
+            secondsSinceDeath = -1;
             heart = null;
             return;
         }
@@ -143,7 +138,7 @@ public class Ripple : ModSystem, IRenderer
         eye.Set((float)(camera.X - foot.X), (float)(camera.Y - foot.InternalY), (float)(camera.Z - foot.Z));
         render.GLDisableDepthTest();
         render.GLDepthMask(false);
-        render.GlToggleBlend(true, burst < 0 ? EnumBlendMode.Glow : EnumBlendMode.PremultipliedAlpha);
+        render.GlToggleBlend(true, secondsSinceDeath < 0 ? EnumBlendMode.Glow : EnumBlendMode.PremultipliedAlpha);
         program.Use();
         program.BindTexture2D("depthTex", render.FrameBuffers[(int)EnumFrameBuffer.Primary].DepthTextureId, 0);
         program.BindTexture2D("ground", map!.TextureId, 1);
@@ -152,9 +147,9 @@ public class Ripple : ModSystem, IRenderer
         program.UniformMatrix("toWorld", Mat4f.Invert(toWorld, render.CameraMatrixOriginf));
         program.Uniform("eye", eye);
         program.Uniform("time", capi.InWorldEllapsedMilliseconds / 1000f % Beat.Seconds);
-        program.Uniform("reach", (float)(burst < 0 ? Grove.Reach(heart!.Height) : DeathWave.Reach(tall)));
-        program.Uniform("front", burst < 0 ? -1 : DeathWave.BlocksReached(burst, tall));
-        program.Uniform("strength", burst < 0 ? 0 : DeathWave.Strength(burst, tall));
+        program.Uniform("reach", (float)(secondsSinceDeath < 0 ? Grove.Reach(heart!.Height) : DeathWave.Reach(tall)));
+        program.Uniform("front", secondsSinceDeath < 0 ? -1 : DeathWave.BlocksReached(secondsSinceDeath, tall));
+        program.Uniform("strength", secondsSinceDeath < 0 ? 0 : DeathWave.Strength(secondsSinceDeath, tall));
         program.Uniform("day", capi.World.Calendar.GetDayLightStrength(foot));
         render.RenderMesh(effect.Mesh);
         program.Stop();

@@ -59,8 +59,8 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         {
             var garden = heart.CountGarden();
             heart.ReadRunes();
-            Magic = Reserve.MagicAfter(Magic, days, heart.Share, heart.Height);
-            int healable = Math.Max(LeastHealedInADay, shape.Size / DaysToHealWhole) * (int)Math.Clamp(days, 1, DaysToHealWhole);
+            Magic = Reserve.MagicAfter(Magic, days, heart.LitShare, heart.Height);
+            int healable = Math.Max(LeastHealedInADay, shape.BlocksOnceWhole / DaysToHealWhole) * (int)Math.Clamp(days, 1, DaysToHealWhole);
             bool isWounded = shape.Rest.Count > healable;
             if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth, garden);
             if (!isLookingForRoom) Heal(shape, healable);
@@ -70,7 +70,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     void Heal(Shape shape, int most)
     {
-        double cost = Reserve.CostPerBlock(heart.Height, shape.Size);
+        double cost = Reserve.CostPerBlock(heart.Height, shape.BlocksOnceWhole);
         int healed = Math.Min(Math.Min(most, shape.Rest.Count), (int)(Magic / cost));
         Magic -= healed * cost;
         if (healed > 0) Build(shape.Rest.Take(healed));
@@ -117,7 +117,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
         toBuild = new(steps);
         building = heart.RegisterGameTickListener(_ =>
         {
-            for (int n = 0; n < StepsAtOnce && toBuild.TryDequeue(out var step); n++) Planting.Take(World, heart.Foot!, step);
+            for (int n = 0; n < StepsAtOnce && toBuild.TryDequeue(out var step); n++) Planting.PlaceInBulk(World, heart.Foot!, step);
             World.BulkBlockAccessor.Commit();
             if (toBuild.Count > 0) return;
             heart.UnregisterGameTickListener(building);

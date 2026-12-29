@@ -6,7 +6,6 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren.Tree;
 
-// what lives around an aethorn
 static class Garden
 {
     const int Below = 8, Above = 24;
@@ -29,7 +28,6 @@ static class Garden
                 Add(life);
             }
         });
-        // its surface, a deep hole is no better than a pond
         if (pond.Count > 0) living[(Life.Water, "water")] = pond.Count;
         double day = world.Calendar.TotalDays;
         foreach (var animal in Animals(world, foot, reach))
@@ -80,7 +78,6 @@ static class Garden
             "mushroom" or "fern" or "tallfern" or "herb" => (Life.WildPlant, second),
             "tallplant" or "aquatic" or "aquaticplant" or "waterlily" => (Life.WaterPlant, second),
             "seaweed" => (Life.WaterPlant, first),
-            // what bees feed on, flowers of other mods too
             _ when block.BlockMaterial == EnumBlockMaterial.Plant && block.Attributes?.IsTrue("beeFeed") == true => (Life.Flower, first == "flower" ? second : first),
             _ => null,
         };

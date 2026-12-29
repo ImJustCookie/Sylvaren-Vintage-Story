@@ -4,16 +4,13 @@ using Vintagestory.API.Datastructures;
 
 namespace Sylvaren.Tree;
 
-// Family: null when the tree does not answer to it
 public readonly record struct Carving(BarkFace Face, Figure Figure, Family? Family = null);
 
-// what is carved in the bark of a tree, saved with its heart
 public sealed class HeartRunes
 {
     const int Most = 64, Ints = 7;
 
-    // a rune the tree answers to is never quite dark
-    const double Least = 0.12;
+    const double LeastGlow = 0.12;
 
     readonly List<Carving> carvings = [];
     int[] points = new int[4];
@@ -28,11 +25,9 @@ public sealed class HeartRunes
 
     public int Points(Family family) => points[(int)family];
 
-    // 0 to 1
     public float LevelOf(Carving carving, int height) =>
-        carving.Family is { } family ? (float)(Least + (1 - Least) * Reserve.Level(Points(family), height)) : 0;
+        carving.Family is { } family ? (float)(LeastGlow + (1 - LeastGlow) * Reserve.Level(Points(family), height)) : 0;
 
-    // dark until it is read
     public void Set(BarkFace face, Figure figure)
     {
         int at = carvings.FindIndex(carving => carving.Face == face);
@@ -44,7 +39,6 @@ public sealed class HeartRunes
         else carvings.Add(new(face, figure));
     }
 
-    // no bark, no rune
     public void Read(WorldScript script, System.Func<BarkFace, bool> isBark)
     {
         for (int i = 0; i < carvings.Count; i++)
@@ -53,8 +47,7 @@ public sealed class HeartRunes
 
     public void Count(Grove garden) => points = [garden.Points(Family.Trees), garden.Points(Family.Plants), garden.Points(Family.Water), garden.Points(Family.Animals)];
 
-    // the tree has grown, they come out on its new bark
-    public void Take(HeartRunes before, IReadOnlyCollection<BarkFace> bark)
+    public void MoveFrom(HeartRunes before, IReadOnlyCollection<BarkFace> bark)
     {
         var faces = BarkFace.OnNewBark([.. before.carvings.Select(carving => carving.Face)], bark);
         carvings.Clear();

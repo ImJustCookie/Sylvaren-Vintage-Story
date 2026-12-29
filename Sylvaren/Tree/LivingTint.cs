@@ -3,7 +3,6 @@ using Sylvaren.Core.Trees;
 
 namespace Sylvaren.Tree;
 
-// a drawn tint goes from tired to bright; this one holds two beats, so that it can slide, for each strength of frost
 static class LivingTint
 {
     public const int Frosts = 8;

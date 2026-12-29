@@ -5,9 +5,9 @@ layout(location = 0) out vec4 outColor;
 uniform vec3 tint;
 uniform vec2 screen;
 uniform float time;
-uniform float closed;  // how far it comes from the edges
-uniform float sweep;   // the last blow, under 0 before it
+uniform float near;     // 1 at the last blow
 uniform float pulse;
+uniform float blow;     // the last one
 
 in vec2 uv;
 
@@ -24,41 +24,20 @@ vec3 ramp(float t)
     return t < 0.5 ? mix(low, mid, t * 2.0) : mix(mid, high, t * 2.0 - 1.0);
 }
 
-float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
-
-// blobs of wax that drift along the edges
-float wax(vec2 p, vec2 edge)
-{
-    float d = 9.0;
-    for (int i = 0; i < 9; i++)
-    {
-        float k = float(i), a = k * 0.698 + 0.22 * sin(time * 0.5 + k * 2.4);
-        vec2 c = edge * vec2(cos(a), sin(a)) * (1.36 - 0.50 * closed + 0.07 * sin(time * 0.8 + k * 1.7));
-        d = melt(d, length(p - c) - (0.16 + 0.08 * sin(k * 4.0) + 0.26 * closed), 0.45);
-    }
-    return d;
-}
-
 void main(void)
 {
-    vec2 cell = floor(uv * screen / screen.y * rows), p = (cell + 0.5) / rows * 2.0, edge = vec2(screen.x / screen.y, 1.0);
-    p -= edge;
-    float grain = dither(cell), far = length(p / edge), d = wax(p, edge);
-    // thick in the corners, a thin haze towards the middle
-    float much = smoothstep(0.22, -0.18, d) * smoothstep(0.0, 0.25, closed);
-    much = max(much, smoothstep(1.65 - 1.65 * closed, 2.0 - 1.35 * closed, far));
-
-    float ring = 0.0;
-    if (sweep >= 0.0)
-    {
-        // it leaves with the ring
-        float at = 1.75 * (1.0 - (1.0 - sweep) * (1.0 - sweep)), off = length(p) / 1.35 - at;
-        ring = (off < 0.0 ? smoothstep(-0.30, 0.0, off) : smoothstep(0.05, 0.0, off)) * (1.0 - 0.5 * sweep);
-        much = max(off > 0.0 ? much : 0.0, ring);
-    }
+    vec2 cell = floor(uv * screen / screen.y * rows), edge = vec2(screen.x / screen.y, 1.0), p = (cell + 0.5) / rows * 2.0 - edge, q = p / edge;
+    q *= q;
+    // 1 on the edges, a little more in the corners, never quite still
+    float grain = dither(cell), far = sqrt(sqrt(dot(q, q)));
+    far += 0.05 * sin(p.x * 2.6 + time * 0.9 + sin(p.y * 1.7 - time * 0.5)) + 0.04 * sin(p.y * 3.7 - time * 1.1 + sin(p.x * 2.1 + time * 0.6));
+    float much = smoothstep(1.02 - 0.72 * near, 1.42 - 0.50 * near, far);
     if (much <= grain * 0.97 + 0.03) discard;
 
-    float light = 0.30 + 0.55 * smoothstep(0.05, -0.35, d) + 0.15 * pulse + 0.8 * ring;
+    // light and dark drift through it
+    vec2 drift = p + 0.35 * vec2(sin(p.y * 2.9 + time * 0.7), sin(p.x * 2.3 - time * 0.6));
+    float shade = 0.5 + 0.3 * sin(drift.x * 3.4 - drift.y * 2.2 + time * 0.8) + 0.2 * sin(drift.x * 2.1 + drift.y * 5.3 - time * 1.1);
+    float light = much * (0.02 + 0.95 * shade * shade) + 0.12 * pulse + 0.12 * blow;
     light = floor(clamp(light, 0.0, 1.0) * 5.0 + grain * 0.95) / 5.0;
-    outColor = vec4(ramp(light), 0.88);
+    outColor = vec4(ramp(light), 0.92);
 }

@@ -22,11 +22,12 @@ public class PactTests
     }
 
     [Fact]
-    public void ItClosesInOnlyAtTheLastBlow()
+    public void ItIsOnlyAllThereAtTheLastBlow()
     {
-        Assert.Equal(0, Pact.Closed(Pact.In));
-        Assert.All(Enumerable.Range(0, 550).Select(i => Pact.Closed(i / 100f)), closed => Assert.InRange(closed, 0, 0.5f));
-        Assert.Equal(1, Pact.Closed(Pact.Given));
+        Assert.Equal(0, Pact.Near(Pact.In));
+        Assert.All(Enumerable.Range(0, 610).Select(i => Pact.Near(i / 100f)), near => Assert.InRange(near, 0, 0.65f));
+        Assert.Equal(1, Pact.Near(Pact.Last));
+        Assert.Equal(0, Pact.Near(Pact.Seconds));
     }
 
     [Fact]
@@ -34,7 +35,5 @@ public class PactTests
     {
         Assert.True(Pact.Written(Pact.In) < 0);
         Assert.Equal(1, Pact.Written(Pact.Given));
-        Assert.Equal(-1, Pact.Sweep(Pact.Given - 0.01f));
-        Assert.Equal(1, Pact.Sweep(Pact.Seconds));
     }
 }

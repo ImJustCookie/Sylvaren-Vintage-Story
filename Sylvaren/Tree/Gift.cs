@@ -5,7 +5,7 @@ using Vintagestory.API.MathTools;
 
 namespace Sylvaren.Tree;
 
-// what a player sees as they bond: the wax of the lamp gains their sight with each beat, and a last blow sweeps it away
+// what a player sees as they bond: the magic of the lamp breathes on the edges of their sight, comes over once and goes
 public class Gift : ModSystem, IRenderer
 {
     const float Travel = 0.8f, Shake = 0.25f;
@@ -57,9 +57,10 @@ public class Gift : ModSystem, IRenderer
         seconds += deltaTime;
         for (int beat = 0; beat < Pact.Beats; beat++)
             if (Passes(before, Pact.BeatAt(beat))) Beat();
-        if (Passes(before, Pact.Given)) Arrive();
-        float closed = Pact.Closed(seconds), sweep = Pact.Sweep(seconds);
-        if (closed <= 0 || sweep >= 1 || program is not { Disposed: false }) return;
+        if (Passes(before, Pact.Last)) Strike();
+        if (Passes(before, Pact.Leaves)) Rise();
+        float near = Pact.Near(seconds);
+        if (near <= 0 || program is not { Disposed: false }) return;
         var render = capi.Render;
         render.GLDisableDepthTest();
         render.GLDepthMask(false);
@@ -68,9 +69,9 @@ public class Gift : ModSystem, IRenderer
         program.Uniform("tint", tint);
         program.Uniform("screen", (float)render.FrameWidth, (float)render.FrameHeight);
         program.Uniform("time", seconds);
-        program.Uniform("closed", closed);
-        program.Uniform("sweep", sweep);
+        program.Uniform("near", near);
         program.Uniform("pulse", Pact.Pulse(seconds));
+        program.Uniform("blow", Pact.Blow(seconds));
         render.RenderMesh(quad);
         program.Stop();
         render.GLDepthMask(true);
@@ -86,11 +87,15 @@ public class Gift : ModSystem, IRenderer
         Let(PerBeat, heart.AddCopy(-0.2, -0.2, -0.2), heart.AddCopy(0.2, 0.2, 0.2), way.AddCopy(-0.25f, -0.15f, -0.25f), way.AddCopy(0.25f, 0.35f, 0.25f), Travel);
     }
 
-    // and rise around them
-    void Arrive()
+    void Strike()
     {
         capi.World.AddCameraShake(Shake);
         capi.World.PlaySoundAt(new AssetLocation("game:sounds/effect/deepbell"), capi.World.Player.Entity, null, false, 16, 0.5f);
+    }
+
+    // and rise around them
+    void Rise()
+    {
         capi.World.PlaySoundAt(new AssetLocation("game:sounds/voice/harp/5"), capi.World.Player.Entity, null, false, 16, 0.5f);
         var feet = capi.World.Player.Entity.Pos.XYZ;
         Let(Last, feet.AddCopy(-0.9, 0, -0.9), feet.AddCopy(0.9, 0.4, 0.9), new(-0.1f, 0.5f, -0.1f), new(0.1f, 1.4f, 0.1f), 1.8f);

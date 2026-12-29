@@ -32,7 +32,7 @@ public sealed class CircleRenderer : IRenderer, IDisposable
     public void Update(Circle circle, CircleView view = default)
     {
         using var surface = new ImageSurface(Format.Argb32, TexturePixels, TexturePixels);
-        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, view);
+        using (var ctx = new Context(surface)) CirclePainter.Draw(ctx, TexturePixels, circle, view);
         capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);
     }
 

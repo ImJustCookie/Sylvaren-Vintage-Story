@@ -4,143 +4,151 @@ using Sylvaren.Core.Circles;
 
 namespace Sylvaren.FloorCircle;
 
-public static class BorderPainter
+sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle, IReadOnlyList<(double X, double Y, double R, int Runes)> words)
 {
     public const double Outer = Layout.OuterRing / Layout.Size, Inner = Layout.InnerRing / Layout.Size;
 
-    public static void Border(Context ctx, Trigger trigger, double size, double u, Func<double, double> W, List<(double X, double Y, double R)> bites,
-        ChalkInk ink, ChalkInk seamInk, int? gap = null, (double From, double To)? traced = null, bool seam = false)
+    readonly (double X, double Y) centre = (size / 2, size / 2);
+    readonly double unit = size / CirclePainter.CanvasSize, outer = size * Outer, inner = size * Inner;
+
+    double Width(double width) => Math.Max(width * unit * Ink.Weight, pixel);
+
+    public void Draw(bool isOpen, (double From, double To)? traced)
     {
-        (double X, double Y) c = (size / 2, size / 2);
-        double outer = size * Outer;
-        bool Bitten(double angle, double reach) => bites.Any(b => Geometry.Distance(Geometry.OnCircle(c, outer, angle), (b.X, b.Y)) < b.R + reach);
-
         ctx.PushGroup();
-        Ink.Use(ctx, Ink.Stroke(1, ink), 0.9);
-        Ink.StrokeCircle(ctx, c.X, c.Y, outer, W(5 * u), seed: 1, centred: true);
-        Ink.Use(ctx, Ink.Stroke(2, ink), 0.9);
-        Ink.StrokeCircle(ctx, c.X, c.Y, size * Inner, W(2.5 * u), seed: 2, centred: true);
-        if (trigger == Trigger.Approach) Diamonds(ctx, size, u, Bitten, ink);
-        if (trigger == Trigger.Step) Bramble(ctx, size, u, W, Bitten, ink);
-
+        Rings();
+        if (circle.Trigger == Trigger.Approach) Diamonds();
+        if (circle.Trigger == Trigger.Step) Bramble();
         ctx.Operator = Operator.Clear;
-        foreach (var (bx, by, br) in bites) Ink.FillCircle(ctx, bx, by, br);
-        if (gap is int side)
-        {
-            double start = Gap.Centre(side) - Gap.Half;
-            ctx.NewPath();
-            ctx.Arc(c.X, c.Y, outer + 16 * u, start, start + 2 * Gap.Half);
-            ctx.ArcNegative(c.X, c.Y, size * Inner - 4 * u, start + 2 * Gap.Half, start);
-            ctx.ClosePath();
-            ctx.Fill();
-        }
+        foreach (var word in words) Ink.FillCircle(ctx, word.X, word.Y, word.R);
+        if (isOpen) CutGap();
         ctx.Operator = Operator.Over;
-        if (gap is int closedBefore && seam)
-        {
-            double start = Gap.Centre(closedBefore) - Gap.Half;
-            Ink.Use(ctx, Ink.Stroke(3, seamInk), 0.3);
-            ctx.LineWidth = W(5 * u);
-            ctx.NewPath();
-            ctx.Arc(c.X, c.Y, outer, start, start + 2 * Gap.Half);
-            ctx.Stroke();
-            ctx.LineWidth = W(2.5 * u);
-            ctx.NewPath();
-            ctx.Arc(c.X, c.Y, size * Inner, start, start + 2 * Gap.Half);
-            ctx.Stroke();
-        }
-        if (gap is int open && traced is var (from, to) && to > from)
-        {
-            double start = Gap.Centre(open) - Gap.Half;
-            Ink.Use(ctx, Ink.Highlight, 0.95);
-            ctx.LineWidth = W(5 * u);
-            ctx.NewPath();
-            ctx.Arc(c.X, c.Y, size * Gap.Radius / Layout.Size, start + from * 2 * Gap.Half, start + to * 2 * Gap.Half);
-            ctx.Stroke();
-        }
+        if (isOpen && circle.Casts > 0) TraceOfLastSeam();
+        if (isOpen && traced is var (from, to) && to > from) NewSeam(from, to);
         ctx.PopGroupToSource();
         ctx.Paint();
+        RingsRoundWords();
     }
 
-    // clipped, so a word's own arc closes the bite it made
-    public static void Words(Context ctx, double size, double u, Func<double, double> W, List<(double X, double Y, double R, int Runes)> words, ChalkInk ink)
+    void Rings()
+    {
+        Ink.Use(ctx, Ink.Stroke(1, circle.BorderInk), 0.9);
+        Ink.StrokeCircle(ctx, centre.X, centre.Y, outer, Width(5), seed: 1, centred: true);
+        Ink.Use(ctx, Ink.Stroke(2, circle.BorderInk), 0.9);
+        Ink.StrokeCircle(ctx, centre.X, centre.Y, inner, Width(2.5), seed: 2, centred: true);
+    }
+
+    double GapStart => Gap.Centre(circle.Gap) - Gap.Half;
+
+    void CutGap()
+    {
+        ctx.NewPath();
+        ctx.Arc(centre.X, centre.Y, outer + 16 * unit, GapStart, GapStart + 2 * Gap.Half);
+        ctx.ArcNegative(centre.X, centre.Y, inner - 4 * unit, GapStart + 2 * Gap.Half, GapStart);
+        ctx.ClosePath();
+        ctx.Fill();
+    }
+
+    void TraceOfLastSeam()
+    {
+        Ink.Use(ctx, Ink.Stroke(3, circle.SeamInk), 0.3);
+        ArcInGap(outer, 5, 0, 1);
+        ArcInGap(inner, 2.5, 0, 1);
+    }
+
+    void NewSeam(double from, double to)
+    {
+        Ink.Use(ctx, Ink.Highlight, 0.95);
+        ArcInGap(size * Gap.Radius / Layout.Size, 5, from, to);
+    }
+
+    void ArcInGap(double radius, double width, double from, double to)
+    {
+        ctx.LineWidth = Width(width);
+        ctx.NewPath();
+        ctx.Arc(centre.X, centre.Y, radius, GapStart + from * 2 * Gap.Half, GapStart + to * 2 * Gap.Half);
+        ctx.Stroke();
+    }
+
+    void RingsRoundWords()
     {
         ctx.Save();
         ctx.NewPath();
-        ctx.Arc(size / 2, size / 2, size * Outer, 0, 2 * Math.PI);
+        ctx.Arc(centre.X, centre.Y, outer, 0, 2 * Math.PI);
         ctx.Clip();
         foreach (var (x, y, r, runes) in words)
         {
             int seed = Hand.Seed((int)(x * 7), (int)(y * 7), 3);
-            Ink.Use(ctx, Ink.Stroke(seed, ink), 0.95);
-            Ink.StrokeCircle(ctx, x, y, r, W(3 * u), seed, centred: true);
+            Ink.Use(ctx, Ink.Stroke(seed, circle.BorderInk), 0.95);
+            Ink.StrokeCircle(ctx, x, y, r, Width(3), seed, centred: true);
             if (runes < 3) continue;
-            Ink.Use(ctx, Ink.Stroke(seed + 1, ink), 0.8);
-            Ink.StrokeCircle(ctx, x, y, r - 7 * u, W(1.3 * u), seed + 1, centred: true);
+            Ink.Use(ctx, Ink.Stroke(seed + 1, circle.BorderInk), 0.8);
+            Ink.StrokeCircle(ctx, x, y, r - 7 * unit, Width(1.3), seed + 1, centred: true);
         }
         ctx.Restore();
     }
 
-    static void Diamonds(Context ctx, double size, double u, Func<double, double, bool> bitten, ChalkInk ink)
+    bool IsTakenByWord(double angle, double reach) => words.Any(word => Geometry.Distance(Geometry.OnCircle(centre, outer, angle), (word.X, word.Y)) < word.R + reach);
+
+    void Diamonds()
     {
         const int Count = 20;
         const double HalfWidth = 0.028;
-        double reach = 14 * u, outer = size * Outer;
-        (double X, double Y) c = (size / 2, size / 2);
-        Ink.Use(ctx, Ink.Stroke(79, ink), 0.95);
+        double reach = 14 * unit;
+        Ink.Use(ctx, Ink.Stroke(79, circle.BorderInk), 0.95);
         for (int i = 0; i < Count; i++)
         {
-            double a = 2 * Math.PI * (i + 0.5) / Count;
-            if (bitten(a, reach)) continue;
-            Fill(ctx, [Geometry.OnCircle(c, outer + reach, a), Geometry.OnCircle(c, outer, a + HalfWidth),
-                Geometry.OnCircle(c, outer - reach, a), Geometry.OnCircle(c, outer, a - HalfWidth)]);
+            double angle = 2 * Math.PI * (i + 0.5) / Count;
+            if (IsTakenByWord(angle, reach)) continue;
+            Fill([Geometry.OnCircle(centre, outer + reach, angle), Geometry.OnCircle(centre, outer, angle + HalfWidth),
+                Geometry.OnCircle(centre, outer - reach, angle), Geometry.OnCircle(centre, outer, angle - HalfWidth)]);
         }
     }
 
-    static void Bramble(Context ctx, double size, double u, Func<double, double> W, Func<double, double, bool> bitten, ChalkInk ink)
+    void Bramble()
     {
-        const int Waves = 16, Steps = 720;
-        double outer = size * Outer, amplitude = 7 * u, thorn = 11 * u;
-        (double X, double Y) c = (size / 2, size / 2);
-        Ink.Use(ctx, Ink.Stroke(82, ink), 0.9);
-        ctx.LineWidth = W(2.2 * u);
-
-        bool drawing = false;
-        for (int i = 0; i <= Steps; i++)
-        {
-            double a = 2 * Math.PI * i / Steps;
-            if (bitten(a, amplitude + 3 * u))
-            {
-                if (drawing) ctx.Stroke();
-                drawing = false;
-                continue;
-            }
-            var (x, y) = Geometry.OnCircle(c, outer + amplitude * Math.Sin(a * Waves), a);
-            if (drawing) ctx.LineTo(x, y);
-            else
-            {
-                ctx.NewPath();
-                ctx.MoveTo(x, y);
-                drawing = true;
-            }
-        }
-        if (drawing) ctx.Stroke();
-
+        const int Waves = 16;
+        double amplitude = 7 * unit, thorn = 11 * unit;
+        Ink.Use(ctx, Ink.Stroke(82, circle.BorderInk), 0.9);
+        Wave(Waves, amplitude);
         for (int i = 0; i < Waves; i++)
         {
             double outerCrest = 2 * Math.PI * (i + 0.25) / Waves, innerCrest = 2 * Math.PI * (i + 0.75) / Waves;
-            if (!bitten(outerCrest, amplitude + thorn)) Thorn(ctx, c, outer + amplitude - 2 * u, thorn, outerCrest);
-            if (!bitten(innerCrest, amplitude + thorn)) Thorn(ctx, c, outer - amplitude + 2 * u, -thorn, innerCrest);
+            if (!IsTakenByWord(outerCrest, amplitude + thorn)) Thorn(outer + amplitude - 2 * unit, thorn, outerCrest);
+            if (!IsTakenByWord(innerCrest, amplitude + thorn)) Thorn(outer - amplitude + 2 * unit, -thorn, innerCrest);
         }
     }
 
-    static void Thorn(Context ctx, (double X, double Y) c, double r, double height, double angle) =>
-        Fill(ctx, [Geometry.OnCircle(c, r, angle - 0.03), Geometry.OnCircle(c, r + height, angle + 0.045), Geometry.OnCircle(c, r, angle + 0.03)]);
+    void Wave(int waves, double amplitude)
+    {
+        const int Steps = 720;
+        ctx.LineWidth = Width(2.2);
+        ctx.NewPath();
+        bool isDrawing = false;
+        for (int i = 0; i <= Steps; i++)
+        {
+            double angle = 2 * Math.PI * i / Steps;
+            if (IsTakenByWord(angle, amplitude + 3 * unit))
+            {
+                if (isDrawing) ctx.Stroke();
+                isDrawing = false;
+                continue;
+            }
+            var (x, y) = Geometry.OnCircle(centre, outer + amplitude * Math.Sin(angle * waves), angle);
+            if (isDrawing) ctx.LineTo(x, y);
+            else ctx.MoveTo(x, y);
+            isDrawing = true;
+        }
+        if (isDrawing) ctx.Stroke();
+    }
 
-    static void Fill(Context ctx, IReadOnlyList<(double X, double Y)> corners)
+    void Thorn(double radius, double height, double angle) =>
+        Fill([Geometry.OnCircle(centre, radius, angle - 0.03), Geometry.OnCircle(centre, radius + height, angle + 0.045), Geometry.OnCircle(centre, radius, angle + 0.03)]);
+
+    void Fill(IReadOnlyList<(double X, double Y)> corners)
     {
         ctx.NewPath();
-        ctx.MoveTo(corners[0].X, corners[0].Y);
-        foreach (var (x, y) in corners.Skip(1)) ctx.LineTo(x, y);
+        foreach (var (x, y) in corners) ctx.LineTo(x, y);
         ctx.ClosePath();
         ctx.Fill();
     }

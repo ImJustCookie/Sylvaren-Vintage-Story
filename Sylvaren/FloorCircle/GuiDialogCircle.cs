@@ -111,7 +111,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     int? DotUnder((double X, double Y) at)
     {
-        double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * CirclePainter.PanelRuneRadius;
+        double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * RunePanelPainter.RuneRadius;
         return Layout.DotOnRune((at.X - c) / r, (at.Y - c) / r);
     }
 
@@ -135,7 +135,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         else if (!picking && runeBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(runeBounds, args.X, args.Y);
-            if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
+            if (RunePanelPainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
             {
                 if (removing) { }
                 else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 0, 1);
@@ -249,10 +249,11 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true,
+        CirclePainter.Draw(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true,
             MovingFrom: PlaceUnder(cursor) == movingFrom ? null : movingFrom));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected),
-            inks: new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.RuneInk(selected)));
+        RunePanelPainter.Draw(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected,
+            new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.RuneInk(selected)), drag, removing, cursor,
+            hasCross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, isLocked: Circle.IsAnchored(selected));
 }

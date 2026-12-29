@@ -3,7 +3,6 @@ using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
-using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 
 namespace Sylvaren.FloorCircle;
@@ -29,8 +28,7 @@ public static class EditCircle
         circle.Offerings.DropWithoutRune();
         if (packet != TriggerEdit.Packet) circle.Circle.Disarm();
         circle.MarkDirty(true);
-        if (used > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
-            stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, used);
+        player.WearHeldTool(used);
     }
 
     static int? Rune(Circle circle, RuneEdit edit, ChalkInk ink)

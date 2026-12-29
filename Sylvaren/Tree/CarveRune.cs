@@ -43,8 +43,7 @@ public class CarveRune
         int cuts = Math.Max(1, Figure.ChalkFor(before, figure));
         heart.Carve(face, figure);
         player.Entity.World.PlaySoundAt(new AssetLocation(Figure.ChalkFor(before, figure) == 0 ? "game:sounds/player/scrape" : "game:sounds/block/wood-tool"), middle.X, middle.Y, middle.Z, player, true, 16);
-        var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (player.WorldData.CurrentGameMode != EnumGameMode.Creative) slot.Itemstack?.Collectible.DamageItem(player.Entity.World, player.Entity, slot, cuts);
+        player.WearHeldTool(cuts);
     }
 
     static bool CanReach(IServerPlayer player, Vec3d at) =>

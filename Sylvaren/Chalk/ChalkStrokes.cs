@@ -18,8 +18,7 @@ public static class ChalkStrokes
         var face = ChalkPlane.Facing(received);
 
         int marked = Mark(player, received, face, ink, received.RubOut ? ChalkStick.Eraser(slot) : 0);
-        if (!received.RubOut && marked > 0 && player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick)
-            stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, marked);
+        if (!received.RubOut) player.WearHeldTool(marked);
 
         if (!received.Done || received.RubOut || face != BlockFacing.DOWN || slot.Itemstack == null) return;
         var end = ChalkPlane.Cell(face, received.Depth, received.Points[^2] >> 4, received.Points[^1] >> 4);

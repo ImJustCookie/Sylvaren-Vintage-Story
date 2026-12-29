@@ -34,7 +34,7 @@ public static class Kindle
         circle.SeamInk = ink;
         entity.Kindling = true;
         entity.MarkDirty(true);
-        if (player.WorldData.CurrentGameMode != EnumGameMode.Creative && slot.Itemstack is { } stick) stick.Collectible.DamageItem(player.Entity.World, player.Entity, slot, 1);
+        player.WearHeldTool(1);
         entity.Api.Event.RegisterCallback(_ => Finish(player, entity), Millis);
     }
 

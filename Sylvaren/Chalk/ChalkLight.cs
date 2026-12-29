@@ -3,23 +3,25 @@ using Vintagestory.API.Common;
 
 namespace Sylvaren.Chalk;
 
-public static class ChalkLight
+public sealed class ChalkLight(BlockEntity entity)
 {
-    public static byte[]? HsvOfMagicStick(IWorldAccessor world, ChalkInk ink, int level) =>
-        world.GetItem(ChalkStick.Code(ChalkStick.Stick, ink)) is { } stick ? [stick.LightHsv[0], stick.LightHsv[1], (byte)level] : null;
+    public byte[]? Hsv { get; private set; }
 
-    public static void Relight(BlockEntity entity, ref byte[]? shown, byte[]? now)
+    public void Set((ChalkInk Ink, int Level)? glow)
     {
-        if (shown == now || (shown != null && now != null && shown.SequenceEqual(now))) return;
-        var blocks = entity.Api.World.BlockAccessor;
-        if (shown != null) blocks.RemoveBlockLight(shown, entity.Pos);
-        shown = now;
-        if (now != null) blocks.ExchangeBlock(entity.Block.Id, entity.Pos);
+        var now = glow is var (ink, level) ? HsvOfMagicStick(ink, level) : null;
+        if (now == Hsv || (now != null && Hsv != null && now.SequenceEqual(Hsv))) return;
+        TurnOff();
+        Hsv = now;
+        if (now != null) entity.Api.World.BlockAccessor.ExchangeBlock(entity.Block.Id, entity.Pos);
     }
 
-    public static void Darken(BlockEntity entity, ref byte[]? shown)
+    public void TurnOff()
     {
-        if (shown != null) entity.Api.World.BlockAccessor.RemoveBlockLight(shown, entity.Pos);
-        shown = null;
+        if (Hsv != null) entity.Api.World.BlockAccessor.RemoveBlockLight(Hsv, entity.Pos);
+        Hsv = null;
     }
+
+    byte[]? HsvOfMagicStick(ChalkInk ink, int level) =>
+        entity.Api.World.GetItem(ChalkStick.Code(ChalkStick.Stick, ink)) is { } stick ? [stick.LightHsv[0], stick.LightHsv[1], (byte)level] : null;
 }

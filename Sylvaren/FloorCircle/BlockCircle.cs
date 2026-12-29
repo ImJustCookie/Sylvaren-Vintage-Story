@@ -18,11 +18,11 @@ public class BlockCircle : Block
     }
 
     public override byte[] GetLightHsv(IBlockAccessor blockAccessor, BlockPos pos, ItemStack? stack = null) =>
-        pos != null && blockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light is { } light ? light : base.GetLightHsv(blockAccessor, pos, stack);
+        pos != null && blockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light.Hsv is { } light ? light : base.GetLightHsv(blockAccessor, pos, stack);
 
     public override void OnBlockRemoved(IWorldAccessor world, BlockPos pos)
     {
-        world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Darken();
+        world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light.TurnOff();
         base.OnBlockRemoved(world, pos);
     }
 

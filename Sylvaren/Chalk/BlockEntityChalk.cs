@@ -11,9 +11,10 @@ public class BlockEntityChalk : BlockEntity
     readonly Scribble?[] faces = new Scribble?[6];
     int changes;
     Drawing? drawing;
-    byte[]? shown;
 
-    public byte[]? Light => shown;
+    public BlockEntityChalk() => Light = new(this);
+
+    public ChalkLight Light { get; }
 
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
@@ -26,13 +27,7 @@ public class BlockEntityChalk : BlockEntity
         RegisterDelayedCallback(_ => Relight(), 0);
     }
 
-    public void Relight()
-    {
-        var glow = ChalkGlow.Of(faces.Where(f => f != null).SelectMany(f => f!.Marks().Select(m => f.InkAt(m.U, m.V))));
-        ChalkLight.Relight(this, ref shown, glow is var (ink, level) ? ChalkLight.HsvOfMagicStick(Api.World, ink, level) : null);
-    }
-
-    public void Darken() => ChalkLight.Darken(this, ref shown);
+    public void Relight() => Light.Set(ChalkGlow.Of(faces.OfType<Scribble>().SelectMany(face => face.Marks().Select(mark => face.InkAt(mark.U, mark.V)))));
 
     public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach, ChalkInk ink = default)
     {

@@ -18,9 +18,8 @@ public class BlockEntityCircle : BlockEntity
     CircleSparks? sparks;
     (double From, double To)? traced;
     HashSet<string>? present;
-    byte[]? shown;
 
-    public BlockEntityCircle() => Offerings = new(this);
+    public BlockEntityCircle() => (Offerings, Light) = (new(this), new(this));
 
     public Circle Circle { get; private set; } = new();
 
@@ -28,11 +27,9 @@ public class BlockEntityCircle : BlockEntity
 
     public Offerings Offerings { get; }
 
-    public byte[]? Light => shown;
+    public ChalkLight Light { get; }
 
-    public void Relight() => ChalkLight.Relight(this, ref shown, ChalkLight.HsvOfMagicStick(Api.World, Circle.BorderInk, ChalkGlow.LevelOfCircle));
-
-    public void Darken() => ChalkLight.Darken(this, ref shown);
+    public void Relight() => Light.Set((Circle.BorderInk, ChalkGlow.LevelOfCircle));
 
     public int? PlaceAt(BlockSelection selection)
     {

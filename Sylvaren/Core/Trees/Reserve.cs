@@ -16,8 +16,6 @@ public static class Reserve
 
     public static Family? FamilyOf(string? rune) => rune != null && families.TryGetValue(rune, out var family) ? family : null;
 
-    public static string RuneOf(Family family) => families.First(rune => rune.Value == family).Key;
-
     public static double Level(int points, int height) => Math.Min(1, (double)points / SizeOf(height).Enough);
 
     public static double LitShare(IEnumerable<Family> lit, Func<Family, int> points, int height) =>

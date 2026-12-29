@@ -28,8 +28,6 @@ public class Felling : ModSystem
 
     public BlockEntityHeart? HeartOf(Bond bond) => hearts.FirstOrDefault(heart => heart.Foot is { } foot && bond.IsWith(foot));
 
-    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.NearestBarkAt(api.World, looked, hearts);
-
     public void Cut(BlockPos pos, bool drops)
     {
         if (cut.Count == 0) api.Event.RegisterCallback(_ => Settled(), Settle);

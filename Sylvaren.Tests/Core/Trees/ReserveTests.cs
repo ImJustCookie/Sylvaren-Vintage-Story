@@ -55,8 +55,7 @@ public class ReserveTests
     [Fact]
     public void EveryFamilyHasARuneOfTheWorld()
     {
-        Assert.All(all, family => Assert.Equal(family, Reserve.FamilyOf(Reserve.RuneOf(family))));
-        Assert.All(all, family => Assert.Contains(Rune.All, rune => rune.Code == Reserve.RuneOf(family)));
+        Assert.Equal(all.Order(), Rune.All.Select(rune => Reserve.FamilyOf(rune.Code)).OfType<Family>().Order());
         Assert.Null(Reserve.FamilyOf("luna"));
         Assert.Null(Reserve.FamilyOf(null));
     }

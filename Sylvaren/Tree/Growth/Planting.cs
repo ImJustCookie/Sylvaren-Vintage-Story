@@ -23,6 +23,7 @@ static class Planting
 
     public static BlockEntityHeart SetTrunk(IWorldAccessor world, BlockPos foot, Shape shape)
     {
+        MakeWay.Around(world, foot, shape);
         foreach (var step in shape.Trunk) PlaceInBulk(world, foot, step);
         world.BulkBlockAccessor.Commit();
         BlockPos at = foot;

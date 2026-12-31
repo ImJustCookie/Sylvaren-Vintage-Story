@@ -17,11 +17,14 @@ static class Land
         "aethornwood", "aethornleaves", "aethornheart", "aethornheartpart", "aethorncutting",
     ];
 
+    static readonly HashSet<string> hung = ["ladder", "torch", "torchholder", "lantern", "sign", "candle", "oillamp"];
+
     public static Site SiteOf(Block block)
     {
         if (block.Id == 0) return Site.Free;
         string kind = block.FirstCodePart();
         if (block.IsLiquid() || natural.Contains(kind) || kind.StartsWith("log") && block.Variant["type"] is "grown" or "resin" or "resinharvested") return Site.Natural;
+        if (hung.Contains(kind)) return Site.Hung;
         if (block.EntityClass != null || block.Variant["type"] == "placed") return Site.Built;
         bool isWild = block.BlockMaterial == EnumBlockMaterial.Leaves || block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow && block.Replaceable >= 1000 || block.Replaceable >= 6000;
         return isWild ? Site.Free : Site.Built;

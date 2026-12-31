@@ -35,6 +35,18 @@ public class RoomTests
     });
 
     [Fact]
+    public void ALadderAndALanternDoNotStopIt() => Assert.All(new[] { 1, 28, 36, 101 }, seed =>
+    {
+        var small = new Wood(new Skeleton(seed), 18).Logs;
+        int edge = small.Where(log => log.Y == 2 && log.Z == 0 && log.X < 5).Max(log => log.X) + 1;
+        bool IsHung(Spot at) => !small.Contains(at) && at.X == edge && (at.Z == 0 && at.Y is >= 0 and < 5 || at == (edge, 3, 1));
+        var tree = Grow(seed, 28);
+        var room = new Room(tree.Item1, tree.Item2, at => IsHung(at) ? Site.Hung : Meadow(at));
+        Assert.False(room.IsTight);
+        Assert.DoesNotContain(Blocks(room), IsHung);
+    });
+
+    [Fact]
     public void NothingTouchesAHut() => Assert.All(trees, tree =>
     {
         var hut = Hut(9, 0);

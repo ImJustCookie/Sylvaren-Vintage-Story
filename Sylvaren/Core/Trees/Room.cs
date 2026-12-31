@@ -5,6 +5,7 @@ public enum Site
     Free,
     Natural,
     Built,
+    Hung,
 }
 
 public sealed class Room
@@ -55,7 +56,7 @@ public sealed class Room
     }
 
     bool HasRoomForWood(Spot at) =>
-        !IsBuilt(at) && !Enumerable.Range(1, Headroom).Any(down => IsBuilt((at.X, at.Y - down, at.Z))) && !IsUnderARoof(at);
+        !IsBuilt(at) && !Enumerable.Range(1, Headroom).Any(down => SiteAt((at.X, at.Y - down, at.Z)) == Site.Built) && !IsUnderARoof(at);
 
     bool HasRoomForLeaf(Spot at)
     {
@@ -66,7 +67,7 @@ public sealed class Room
         return !IsUnderARoof(at);
     }
 
-    bool IsUnderARoof(Spot at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => IsBuilt((at.X, at.Y + up, at.Z)));
+    bool IsUnderARoof(Spot at) => at.Y is >= 0 and <= Walls && Enumerable.Range(1, Roof).Any(up => SiteAt((at.X, at.Y + up, at.Z)) == Site.Built);
 
     bool IsInTheOpen(HeartPlace place) =>
         place.Blocks.All(at => SiteAt(at) == Site.Free && SiteAt(Cell.Beside(at, place.Side)) == Site.Free);
@@ -79,7 +80,7 @@ public sealed class Room
         return blocked >= FewLogs && blocked > trunk.Count * TrunkInTheWay;
     }
 
-    bool IsBuilt(Spot at) => SiteAt(at) == Site.Built;
+    bool IsBuilt(Spot at) => SiteAt(at) is Site.Built or Site.Hung;
 
     Site SiteAt(Spot at)
     {

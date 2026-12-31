@@ -200,7 +200,7 @@ public sealed class VisionRenderer : IRenderer
         render.GLEnableDepthTest();
         render.GlDisableCullFace();
         render.GlToggleBlend(true);
-        var prog = PlainWhiteShader(cam, view);
+        var prog = PlainWhiteShader(cam);
         render.GLDepthMask(true);
         RenderCubes(prog, cam, time);
         render.GLDepthMask(false);
@@ -212,16 +212,10 @@ public sealed class VisionRenderer : IRenderer
         render.GLDisableDepthTest();
     }
 
-    IStandardShaderProgram PlainWhiteShader(Vec3d cam, float[] view)
+    IStandardShaderProgram PlainWhiteShader(Vec3d cam)
     {
-        var prog = capi.Render.PreparedStandardShader((int)cam.X, (int)cam.Y, (int)cam.Z);
-        prog.ViewMatrix = view;
-        prog.ProjectionMatrix = capi.Render.CurrentProjectionMatrix;
+        var prog = capi.Render.UseFlatShader(cam.X, cam.Y, cam.Z);
         prog.RgbaLightIn = lit;
-        prog.NormalShaded = 0;
-        prog.ExtraGodray = 0;
-        prog.SsaoAttn = 0;
-        prog.OverlayOpacity = 0;
         prog.AlphaTest = 0.01f;
         prog.RgbaAmbientIn = unlit;
         prog.FogDensityIn = 0;

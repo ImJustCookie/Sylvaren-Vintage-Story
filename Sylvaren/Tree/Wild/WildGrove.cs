@@ -31,7 +31,8 @@ sealed class WildGrove(IWorldAccessor world, IWorldGenBlockAccessor land, BlockP
 
     public void Sow(string color, int seed)
     {
-        var kinds = plants[color].Select(BlockOf).ToArray();
+        var sown = plants[color].Select(BlockOf).ToArray();
+        var kinds = sown.Concat(LocalFlowers.Around(world, land, foot, seed, sown)).ToArray();
         var grass = grasses.Select(tall => BlockOf($"tallgrass-{tall}-free")).ToArray();
         var soil = BlockOf("soil-low-sparse");
         var garden = new Overgrowth(seed, height, reach);

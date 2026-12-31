@@ -57,6 +57,18 @@ public class OvergrowthTests
     }
 
     [Fact]
+    public void TwoFlowersComeFromAround()
+    {
+        string[] growing = ["rose", "woad", "daisy", "heather", "tulip"], sown = ["daisy", "lupine"];
+        var picked = Enumerable.Range(1, 40).Select(seed => Overgrowth.Locals(seed, growing, sown).ToList()).ToList();
+        Assert.All(picked, two => Assert.Equal(2, two.Distinct().Count()));
+        Assert.Equal(["heather", "rose", "tulip", "woad"], picked.SelectMany(two => two).Distinct().Order());
+        Assert.Equal(picked[4], Overgrowth.Locals(5, growing.Reverse(), sown));
+        Assert.Equal(["rose"], Overgrowth.Locals(5, ["rose", "daisy"], sown));
+        Assert.Empty(Overgrowth.Locals(5, [], sown));
+    }
+
+    [Fact]
     public void GrassGrowsAtEveryHeight() =>
         Assert.Equal(Overgrowth.GrassHeights, Within(25).Select(at => Around(1, 40).GrassAt(at.X, at.Z)).Distinct().Count());
 }

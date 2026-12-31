@@ -3,10 +3,14 @@ namespace Sylvaren.Core.Trees;
 public sealed class Overgrowth(int seed, int height, int reach)
 {
     public const int GrassHeights = 6;
+    const int FromAround = 2;
 
     const double Foot = 4, Crown = 0.5, LeastFar = 0.5, FarVaries = 0.8;
     const float Bays = 1.8f, Tuft = 3, Bed = 5.5f, Clump = 3.5f;
     const double Planted = 0.7, Thin = 0.3, Dense = 0.85, Companions = 0.25, Strays = 0.035;
+
+    public static IEnumerable<string> Locals(int seed, IEnumerable<string> growing, IEnumerable<string> sown) =>
+        growing.Except(sown).Order(StringComparer.Ordinal).Select((kind, i) => (kind, Luck: Cell.Noise(seed, i, 0, 0, 35))).OrderBy(one => one.Luck).Take(FromAround).Select(one => one.kind);
 
     public bool IsGrown(int x, int z) =>
         Cell.Noise(seed, x, 0, z, 20) < 2.2 * LifeAt(x, z) + 0.6 * (Cell.Smooth(seed, x / Tuft, z / Tuft, 21) - 0.6);

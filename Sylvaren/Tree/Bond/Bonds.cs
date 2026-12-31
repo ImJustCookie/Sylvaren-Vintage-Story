@@ -102,7 +102,7 @@ public class Bonds : ModSystem
     public bool MayMeditateForASecond(IServerPlayer player) =>
         bonds.Find(bond => bond.Uid == player.PlayerUID) is { } bond && (IsInGrove(bond, player.Entity) || Spend(bond, Reserve.MeditatingForASecond));
 
-    BlockEntityHeart? HeartOf(Bond bond) => api.ModLoader.GetModSystem<Felling>().HeartOf(bond);
+    BlockEntityHeart? HeartOf(Bond bond) => api.ModLoader.GetModSystem<Hearts>().Of(bond);
 
     bool IsInGrove(Bond bond, Entity player)
     {

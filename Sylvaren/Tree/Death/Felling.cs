@@ -11,29 +11,22 @@ public class Felling : ModSystem
     const int Settle = 500, Interval = 100;
     const int LogsAtOnce = 16, LeafSteps = 40, LoudFrom = 35;
 
-    readonly HashSet<BlockEntityHeart> hearts = [];
-
     readonly HashSet<(int Seed, int Height, string Color, BlockPos Foot)> touched = [];
     readonly List<BlockPos> cut = [];
     int owed;
     ICoreServerAPI api = null!;
+    Hearts hearts = null!;
 
     public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
 
-    public override void StartServerSide(ICoreServerAPI api) => this.api = api;
-
-    public void Add(BlockEntityHeart heart) => hearts.Add(heart);
-
-    public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
-
-    public BlockEntityHeart? HeartOf(Bond bond) => hearts.FirstOrDefault(heart => heart.Foot is { } foot && bond.IsWith(foot));
+    public override void StartServerSide(ICoreServerAPI api) => (this.api, hearts) = (api, api.ModLoader.GetModSystem<Hearts>());
 
     public void Cut(BlockPos pos, bool drops)
     {
         if (cut.Count == 0) api.Event.RegisterCallback(_ => Settled(), Settle);
         cut.Add(pos.Copy());
         if (drops) owed++;
-        foreach (var heart in hearts)
+        foreach (var heart in hearts.All)
             if (heart is { IsWhole: true, Foot: { } foot } && foot.HorDistanceSqTo(pos.X, pos.Z) < heart.Height * heart.Height) touched.Add((heart.Seed, heart.Height, heart.Block.Variant["color"], foot));
     }
 

@@ -18,7 +18,7 @@ public class Ripple : ModSystem, IRenderer
     readonly float[] toWorld = Mat4f.Create();
     readonly Vec3f eye = new();
     ICoreClientAPI capi = null!;
-    HeartRenderer hearts = null!;
+    Hearts hearts = null!;
     LoadedTexture? map;
     Effect? effect;
     BlockEntityHeart? heart;
@@ -38,7 +38,7 @@ public class Ripple : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
-        hearts = api.ModLoader.GetModSystem<HeartRenderer>();
+        hearts = api.ModLoader.GetModSystem<Hearts>();
         map = new(api);
         api.Event.BlockTexturesLoaded += () =>
         {
@@ -67,7 +67,7 @@ public class Ripple : ModSystem, IRenderer
         var me = capi.World.Player.Entity.Pos;
         double nearest = double.MaxValue;
         heart = null;
-        foreach (var one in hearts.Hearts)
+        foreach (var one in hearts.All)
         {
             double far = me.DistanceTo(one.Pos.ToVec3d());
             if (one.Foot == null || far >= nearest || far > Grove.Reach(one.Height) + Seen) continue;

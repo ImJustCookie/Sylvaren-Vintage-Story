@@ -31,7 +31,7 @@ public class HeartRenderer : ModSystem, IRenderer
         public float[] Turns = new float[12 * 4];
     }
 
-    readonly Dictionary<BlockEntityHeart, Lamp> hearts = [];
+    readonly Dictionary<BlockEntityHeart, Lamp> lamps = [];
     readonly Vec3f centre = new(), right = new(), tint = new();
     readonly Vec2f arm = new();
     ICoreClientAPI capi = null!;
@@ -45,24 +45,21 @@ public class HeartRenderer : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
+        var hearts = api.ModLoader.GetModSystem<Hearts>();
+        hearts.Added += heart => lamps[heart] = new() { Full = heart.Fullness, Drift = heart.Seed % 1000 };
+        hearts.Removed += heart => lamps.Remove(heart);
         api.Event.BlockTexturesLoaded += () => effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-heart");
     }
 
-    public IEnumerable<BlockEntityHeart> Hearts => hearts.Keys;
-
-    public void Add(BlockEntityHeart heart) => hearts[heart] = new() { Full = heart.Fullness, Drift = heart.Seed % 1000 };
-
-    public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
-
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (hearts.Count == 0 || effect?.Program is not { } program) return;
+        if (lamps.Count == 0 || effect?.Program is not { } program) return;
         var render = capi.Render;
         var eye = capi.World.Player.Entity.CameraPos;
         var mine = Bonds.BondOf(capi.World.Player.Entity)?.Name;
         bool isArmOver = capi.World.Player.CameraMode == EnumCameraMode.FirstPerson && !capi.Settings.Bool["immersiveFpMode"];
         bool drawing = false;
-        foreach (var (heart, lamp) in hearts)
+        foreach (var (heart, lamp) in lamps)
         {
             float before = lamp.Held;
             WriteOrFadeName(heart, lamp, deltaTime);

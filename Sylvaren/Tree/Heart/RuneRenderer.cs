@@ -24,7 +24,7 @@ public class RuneRenderer : ModSystem, IRenderer
         public float Level;
     }
 
-    readonly Dictionary<BlockEntityHeart, Dictionary<BarkFace, Shown>> hearts = [];
+    readonly Dictionary<BlockEntityHeart, Dictionary<BarkFace, Shown>> runes = [];
     readonly Dictionary<Figure, LoadedTexture> pictures = [];
     readonly Vec3f centre = new(), facing = new(), right = new(), tint = new();
     readonly Vec4f none = new();
@@ -44,6 +44,9 @@ public class RuneRenderer : ModSystem, IRenderer
     public override void StartClientSide(ICoreClientAPI api)
     {
         capi = api;
+        var hearts = api.ModLoader.GetModSystem<Hearts>();
+        hearts.Added += heart => runes[heart] = [];
+        hearts.Removed += heart => runes.Remove(heart);
         api.Event.BlockTexturesLoaded += () =>
         {
             effect = new(api, this, EnumRenderStage.Opaque, "sylvaren-rune");
@@ -52,11 +55,7 @@ public class RuneRenderer : ModSystem, IRenderer
         };
     }
 
-    public void Add(BlockEntityHeart heart) => hearts[heart] = [];
-
-    public void Remove(BlockEntityHeart heart) => hearts.Remove(heart);
-
-    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.NearestBarkAt(capi.World, looked, hearts.Keys);
+    public (BlockEntityHeart Heart, BarkFace Face)? BarkAt(BlockSelection? looked) => BlockEntityHeart.NearestBarkAt(capi.World, looked, runes.Keys);
 
     public static (double X, double Y) PlaceOnFace(BlockSelection looked)
     {
@@ -68,7 +67,7 @@ public class RuneRenderer : ModSystem, IRenderer
     void Look()
     {
         var eye = capi.World.Player.Entity.Pos;
-        foreach (var (heart, shown) in hearts)
+        foreach (var (heart, shown) in runes)
         {
             if (heart.Foot == null || heart.Pos.DistanceTo(eye.AsBlockPos) > Far + Grove.Reach(heart.Height)) continue;
             foreach (var gone in shown.Keys.Where(face => heart.Runes[face].IsEmpty).ToList()) shown.Remove(gone);
@@ -84,14 +83,14 @@ public class RuneRenderer : ModSystem, IRenderer
 
     Shown ShownOf(BlockEntityHeart heart, BarkFace face)
     {
-        if (hearts[heart].TryGetValue(face, out var shown)) return shown;
+        if (runes[heart].TryGetValue(face, out var shown)) return shown;
         Look(heart, face, shown = new());
-        return hearts[heart][face] = shown;
+        return runes[heart][face] = shown;
     }
 
     void MotesOfFullRunes()
     {
-        foreach (var (heart, shown) in hearts)
+        foreach (var (heart, shown) in runes)
             foreach (var (face, place) in shown)
             {
                 if (!place.IsBark || place.Level < 0.99f || capi.World.Rand.Next(3) > 0 || place.At.DistanceTo(capi.World.Player.Entity.Pos.XYZ) > MotesWithin) continue;
@@ -110,13 +109,13 @@ public class RuneRenderer : ModSystem, IRenderer
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (hearts.Count == 0 || effect?.Program is not { } program) return;
+        if (runes.Count == 0 || effect?.Program is not { } program) return;
         var looked = capi.HideGuis || !CarveRune.HasTools(capi.World.Player) ? null : capi.World.Player.CurrentBlockSelection;
         var aimed = Carving is { } carving ? (carving.Heart, carving.Face) : BarkAt(looked);
         dotUnderChisel = looked != null && PlaceOnFace(looked) is var (x, y) ? Layout.DotOnRune(x, -y) ?? -1 : -1;
         ColorUtil.ToRGBAVec4f(capi.ColorPreset.GetColor("voxelColorGreen"), ref guide);
         bool drawing = false;
-        foreach (var heart in hearts.Keys)
+        foreach (var heart in runes.Keys)
         {
             if (heart.Foot == null) continue;
             foreach (var rune in heart.Runes.All)

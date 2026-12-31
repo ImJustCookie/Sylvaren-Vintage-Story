@@ -70,17 +70,15 @@ public class BlockEntityHeart : BlockEntity
         base.Initialize(api);
         Side = BlockFacing.FromCode(Block.Variant["side"]);
         Width = ((BlockHeart)Block).PlaceAt((0, 0, 0)).Width;
+        Hearts?.Add(this);
         if (api.Side == EnumAppSide.Server)
         {
             RegisterGameTickListener(_ => growth.Tend(), TendEvery);
-            Felling?.Add(this);
             if (Foot is { } foot && Bonds?.SupplyWhileAway(foot) is { } supply && supply.Day >= Supply.Day) growth.Supply = supply;
             if (!Name.IsEmpty && Foot is { } own && Bonds?.IsTaken(own) == false) Name = default;
             return;
         }
         Tint = Block.Attributes["tints"][Block.Variant["color"]].AsArray<float>(Tint);
-        Renderer?.Add(this);
-        BarkRunes?.Add(this);
         Leaves?.Follow(this);
     }
 
@@ -88,18 +86,14 @@ public class BlockEntityHeart : BlockEntity
     {
         base.OnBlockUnloaded();
         Bonds?.Remember(this);
-        Felling?.Remove(this);
-        Renderer?.Remove(this);
-        BarkRunes?.Remove(this);
+        Hearts?.Remove(this);
         Leaves?.Leave(this);
     }
 
     public override void OnBlockRemoved()
     {
         base.OnBlockRemoved();
-        Felling?.Remove(this);
-        Renderer?.Remove(this);
-        BarkRunes?.Remove(this);
+        Hearts?.Remove(this);
         if (Leaves is { } leaves) Api.Event.RegisterCallback(_ => leaves.Leave(this), FollowAfterLeavesFade);
         if (growth.IsMovingHeart || Api is not ICoreServerAPI server || Foot is not { } foot) return;
         var middle = Middle;
@@ -122,13 +116,9 @@ public class BlockEntityHeart : BlockEntity
             if (height > 0) Api.ModLoader.GetModSystem<DyingTrees>().Add(Seed, height, Block.Variant["color"], foot);
     }
 
-    Felling? Felling => Api?.Side == EnumAppSide.Server ? Api.ModLoader.GetModSystem<Felling>() : null;
+    Hearts? Hearts => Api?.ModLoader.GetModSystem<Hearts>();
 
     Bonds? Bonds => Api?.Side == EnumAppSide.Server ? Api.ModLoader.GetModSystem<Bonds>() : null;
-
-    HeartRenderer? Renderer => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<HeartRenderer>() : null;
-
-    RuneRenderer? BarkRunes => Api?.Side == EnumAppSide.Client ? Api.ModLoader.GetModSystem<RuneRenderer>() : null;
 
     WorldScript? Script => Api?.ModLoader.GetModSystem<SylvarenModSystem>().Script;
 

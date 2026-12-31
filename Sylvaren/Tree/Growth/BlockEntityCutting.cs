@@ -14,7 +14,7 @@ public class BlockEntityCutting : BlockEntity
     const float TooCold = 5;
 
     double planted, nextTry;
-    bool isRooted, isSprouting;
+    bool isRooted, isSprouting, isCramped;
 
     public override void Initialize(ICoreAPI api)
     {
@@ -52,7 +52,11 @@ public class BlockEntityCutting : BlockEntity
     {
         isSprouting = true;
         int seed = Api.World.Rand.Next(int.MaxValue);
-        Planting.Plant((ICoreServerAPI)Api, seed, Growth.Heights.First(), Block.Variant["color"], Pos.Copy(), () => (isSprouting, nextTry) = (false, today + 1));
+        Planting.Plant((ICoreServerAPI)Api, seed, Growth.Heights.First(), Block.Variant["color"], Pos.Copy(), () =>
+        {
+            (isSprouting, isCramped, nextTry) = (false, true, today + 1);
+            MarkDirty();
+        });
     }
 
     double DaysToSprout => Growth.MonthsAt(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1) / SylvarenConfig.TreeGrowthSpeedIn(Api.World);
@@ -64,7 +68,7 @@ public class BlockEntityCutting : BlockEntity
     public override void GetBlockInfo(IPlayer forPlayer, StringBuilder dsc)
     {
         base.GetBlockInfo(forPlayer, dsc);
-        dsc.AppendLine(Lang.Get(isRooted ? "sylvaren:cutting-rooted" : "sylvaren:cutting-new"));
+        dsc.AppendLine(Lang.Get(isCramped ? "sylvaren:cutting-cramped" : isRooted ? "sylvaren:cutting-rooted" : "sylvaren:cutting-new"));
     }
 
     public override void ToTreeAttributes(ITreeAttribute tree)
@@ -72,6 +76,7 @@ public class BlockEntityCutting : BlockEntity
         base.ToTreeAttributes(tree);
         tree.SetDouble("planted", planted);
         tree.SetBool("rooted", isRooted);
+        tree.SetBool("cramped", isCramped);
     }
 
     public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldAccessForResolve)
@@ -79,5 +84,6 @@ public class BlockEntityCutting : BlockEntity
         base.FromTreeAttributes(tree, worldAccessForResolve);
         planted = tree.GetDouble("planted");
         isRooted = tree.GetBool("rooted");
+        isCramped = tree.GetBool("cramped");
     }
 }

@@ -58,9 +58,18 @@ public class GroveTests
     public void ARicherGardenIsFasterUpToFullPace()
     {
         Assert.Equal(0.35, With().AgeingPace, 6);
-        Assert.InRange(With((Life.Water, 1, 100)).AgeingPace, 0.5, 0.6);
-        Assert.Equal(1, perfect.AgeingPace, 6);
+        Assert.InRange(With((Life.Water, 1, 100)).AgeingPace, 0.6, 0.7);
+        Assert.Equal(3, perfect.AgeingPace, 6);
     }
+
+    [Theory]
+    [InlineData(18, 1)]
+    [InlineData(28, 8 / 3.0)]
+    [InlineData(40, 8)]
+    [InlineData(54, 17)]
+    [InlineData(70, 35)]
+    public void MonthsFromATreeOfTenInAPerfectGarden(int height, double months) =>
+        Assert.Equal(months, (Growth.MonthsAt(height) - Growth.MonthsAt(10)) / perfect.AgeingPace, 6);
 
     [Fact]
     public void ABiggerTreeLooksFurther() => Assert.All(Growth.Heights.Zip(Growth.Heights.Skip(1)), pair => Assert.True(Grove.Reach(pair.First) < Grove.Reach(pair.Second)));

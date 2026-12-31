@@ -11,14 +11,14 @@ public class GrowthTests
     [InlineData(1, 10)]
     [InlineData(8.9, 18)]
     [InlineData(9, 28)]
-    [InlineData(36, 70)]
+    [InlineData(106, 70)]
     [InlineData(500, 70)]
     public void InARichGardenATreeIsAsTallAsItsAge(double age, int height) => Assert.Equal(height, Growth.HeightAt(age, Plenty, 0));
 
     [Theory]
     [InlineData(0, 18)]
     [InlineData(60, 28)]
-    [InlineData(160, 40)]
+    [InlineData(250, 40)]
     [InlineData(420, 54)]
     [InlineData(540, 70)]
     public void AnOldTreeIsAsTallAsItsGardenAllows(int richness, int height)
@@ -62,5 +62,5 @@ public class GrowthTests
     public void ALongWaitDoesNotSkipASize() => Assert.Equal(9, Growth.AgeAfter(4, 500, 1, 18), 6);
 
     [Fact]
-    public void AGiantStopsAgeing() => Assert.Equal(36, Growth.AgeAfter(36, 500, 1, 70), 6);
+    public void AGiantStopsAgeing() => Assert.Equal(106, Growth.AgeAfter(106, 500, 1, 70), 6);
 }

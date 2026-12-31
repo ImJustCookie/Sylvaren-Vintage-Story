@@ -25,8 +25,8 @@ public sealed class Grove(IReadOnlyDictionary<(Life Life, string Kind), int> liv
 {
     public const int MostPoints = 100;
 
-    const int FinePoints = 160;
-    const double PaceOnBareLand = 0.35;
+    const int FinePoints = 400;
+    const double PaceOnBareLand = 0.35, PaceInFineGarden = 3;
 
     static readonly Dictionary<Life, (Family Family, int Points, int Enough, int Most)> worth = new()
     {
@@ -43,7 +43,7 @@ public sealed class Grove(IReadOnlyDictionary<(Life Life, string Kind), int> liv
 
     public int Richness => Enum.GetValues<Family>().Sum(Points);
 
-    public double AgeingPace => PaceOnBareLand + (1 - PaceOnBareLand) * Share(Richness, FinePoints);
+    public double AgeingPace => PaceOnBareLand + (PaceInFineGarden - PaceOnBareLand) * Share(Richness, FinePoints);
 
     public int Points(Family family) => (int)Math.Min(MostPoints, worth.Where(entry => entry.Value.Family == family).Sum(entry => PointsOf(entry.Key)));
 

@@ -2,7 +2,7 @@ namespace Sylvaren.Core.Trees;
 
 public static class Growth
 {
-    static readonly (int Height, double Age, int Richness)[] stages = [(10, 1, 0), (18, 4, 0), (28, 9, 60), (40, 15, 160), (54, 24, 420), (70, 36, 540)];
+    static readonly (int Height, double Age, int Richness)[] stages = [(10, 1, 0), (18, 4, 0), (28, 9, 60), (40, 25, 250), (54, 52, 420), (70, 106, 540)];
 
     public static IEnumerable<int> Heights => stages.Select(stage => stage.Height);
 

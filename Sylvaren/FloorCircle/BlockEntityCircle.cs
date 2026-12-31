@@ -57,8 +57,6 @@ public class BlockEntityCircle : BlockEntity
         Offerings.Tesselate(capi);
     }
 
-    public bool IsUnder(Entity entity) => DistanceTo(entity) == 0;
-
     public void Preview((double From, double To)? stroke)
     {
         traced = stroke;

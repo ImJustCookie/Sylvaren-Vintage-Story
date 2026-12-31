@@ -9,7 +9,7 @@ static class Land
 {
     static readonly HashSet<string> natural =
     [
-        "soil", "forestfloor", "bonysoil", "peat", "rawclay", "gravel", "dirtygravel", "muddygravel", "sludgygravel", "regolith", "sand", "sandwavy",
+        "soil", "farmland", "forestfloor", "bonysoil", "peat", "rawclay", "gravel", "dirtygravel", "muddygravel", "sludgygravel", "regolith", "sand", "sandwavy",
         "rock", "crackedrock", "ore", "crystal", "stalagsection", "meteorite", "termitemound", "lakeice", "glacierice", "packedglacierice",
         "packeddirt", "drypackeddirt", "stonepath", "stonepathfullblock", "stonepathslab", "stonepathstairs", "woodenpath",
         "crop", "deadcrop", "pumpkin", "pineapple", "sapling", "fruitingbush", "fruitingbushcutting", "bigberrybush", "smallberrybush", "fruittree",

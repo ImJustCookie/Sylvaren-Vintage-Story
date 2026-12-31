@@ -93,7 +93,7 @@ public static class Surroundings
     {
         string path = block.Code?.Path ?? "";
         if (Starts(path, remains)) return Trace.Remains;
-        if (IsFlower(block)) return Vision.IsAmongFlowers(FlowersAround(world, at)) ? Trace.Flowers : null;
+        if (Garden.IsFlower(block)) return Vision.IsAmongFlowers(FlowersAround(world, at)) ? Trace.Flowers : null;
         if (block.LiquidCode == "water") return at.X % Sparse == 0 && at.Z % Sparse == 0 && IsOpenWater(world, at) ? Trace.Water : null;
         if (block.LightHsv[2] == 0) return null;
         if (path.StartsWith("torch-", StringComparison.Ordinal)) return block.Variant["state"] == "lit" ? Trace.Fire : null;
@@ -106,13 +106,10 @@ public static class Surroundings
         int flowers = -1;
         world.BlockAccessor.WalkBlocks(at.AddCopy(-Meadow, -1, -Meadow), at.AddCopy(Meadow, 1, Meadow), (block, _, _, _) =>
         {
-            if (IsFlower(block)) flowers++;
+            if (Garden.IsFlower(block)) flowers++;
         });
         return flowers;
     }
-
-    // the game files some grasses as flowers, but no bee feeds on them
-    static bool IsFlower(Block block) => block.Code?.Path.StartsWith("flower-", StringComparison.Ordinal) == true && block.Attributes?.IsTrue("beeFeed") == true;
 
     static bool IsOpenWater(IWorldAccessor world, BlockPos at) =>
         BlockBeside(world, at, 0, 1, 0).Id == 0 && BlockBeside(world, at, 1, 0, 0).LiquidCode == "water" && BlockBeside(world, at, 0, 0, 1).LiquidCode == "water";

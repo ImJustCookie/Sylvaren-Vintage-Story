@@ -78,10 +78,14 @@ static class Garden
             "mushroom" or "fern" or "tallfern" or "herb" => (Life.WildPlant, second),
             "tallplant" or "aquatic" or "aquaticplant" or "waterlily" => (Life.WaterPlant, second),
             "seaweed" => (Life.WaterPlant, first),
-            _ when block.BlockMaterial == EnumBlockMaterial.Plant && block.Attributes?.IsTrue("beeFeed") == true => (Life.Flower, first == "flower" ? second : first),
+            _ when block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow && block.Attributes?.IsTrue("beeFeed") == true => (Life.Flower, first == "flower" ? second : first),
             _ => null,
         };
     }
+
+    // cacti and pumpkin vines feed bees too
+    public static bool IsFlower(Block block) => block.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow && block.EntityClass == null
+        && LifeOf(block) is (Life.Flower, _) && (block is BlockPlant || block.FirstCodePart().EndsWith("flower", StringComparison.Ordinal));
 
     static (Life, string)? FruitTree(IWorldAccessor world, BlockPos at) =>
         world.BlockAccessor.GetBlockEntity(at) is BlockEntityFruitTreePart { TreeType: { } type, FoliageState: not EnumFoliageState.Dead } ? (Life.FruitTree, type) : null;

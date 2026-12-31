@@ -51,9 +51,16 @@ public class WildernessTests
     [Fact]
     public void NoneNearSpawnNorNearAnother()
     {
-        Assert.False(Wilderness.IsFarEnough((1000, 0), (0, 0), []));
-        Assert.True(Wilderness.IsFarEnough((1300, 0), (0, 0), []));
-        Assert.False(Wilderness.IsFarEnough((3700, 0), (0, 0), [(1300, 0)]));
-        Assert.True(Wilderness.IsFarEnough((3900, 0), (0, 0), [(1300, 0)]));
+        Assert.False(Wilderness.IsFarEnough((1000, 0), (0, 0), [], 2500));
+        Assert.True(Wilderness.IsFarEnough((1300, 0), (0, 0), [], 2500));
+        Assert.False(Wilderness.IsFarEnough((3700, 0), (0, 0), [(1300, 0)], 2500));
+        Assert.True(Wilderness.IsFarEnough((3900, 0), (0, 0), [(1300, 0)], 2500));
+    }
+
+    [Fact]
+    public void TheServerChoosesHowFarApart()
+    {
+        Assert.True(Wilderness.IsFarEnough((1000, 0), (0, 0), [(0, 1500)], 1500));
+        Assert.False(Wilderness.IsFarEnough((1000, 0), (0, 0), [(0, 1500)], 2500));
     }
 }

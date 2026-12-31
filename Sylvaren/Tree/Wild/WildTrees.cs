@@ -12,7 +12,8 @@ public class WildTrees : ModSystem
     const int Size = GlobalConstants.ChunkSize, Middle = Size / 2;
     const int Salt = 0x5D1A;
 
-    const int FurthestChunks = 200;
+    const int LeastChunks = 200;
+    const double FurthestInTrees = 2.5;
 
     // written by the thread that makes the land
     readonly List<(int X, int Z)> known = [];
@@ -42,9 +43,10 @@ public class WildTrees : ModSystem
         var known = Known;
         var nearest = known.OrderBy(at => Wilderness.Distance(at, from)).Select(at => ((int X, int Z)?)at).FirstOrDefault();
         double within = nearest is { } near ? Wilderness.Distance(near, from) : double.MaxValue;
+        int around = Math.Max(LeastChunks, (int)(FurthestInTrees * Apart / Size));
         var drawn = new Queue<(int X, int Z)>(
-            (from x in Enumerable.Range(to.X / Size - FurthestChunks, 2 * FurthestChunks) from z in Enumerable.Range(to.Z / Size - FurthestChunks, 2 * FurthestChunks) where LuckOf(x, z) != null select MiddleOf(x, z))
-            .Where(at => Wilderness.Distance(at, from) < within && Wilderness.IsFarEnough(at, Spawn, known))
+            (from x in Enumerable.Range(to.X / Size - around, 2 * around) from z in Enumerable.Range(to.Z / Size - around, 2 * around) where LuckOf(x, z) != null select MiddleOf(x, z))
+            .Where(at => Wilderness.Distance(at, from) < within && Wilderness.IsFarEnough(at, Spawn, known, Apart))
             .OrderBy(at => Wilderness.Distance(at, from)));
         Next();
 
@@ -75,6 +77,8 @@ public class WildTrees : ModSystem
 
         void Load((int X, int Z) at, Action loaded) => api.WorldManager.LoadChunkColumnPriority(at.X / Size, at.Z / Size, new ChunkLoadOptions { OnLoaded = loaded });
     }
+
+    double Apart => SylvarenConfig.BlocksBetweenWildTreesIn(api.World);
 
     (int X, int Z) Spawn => (api.WorldManager.MapSizeX / 2, api.WorldManager.MapSizeZ / 2);
 
@@ -118,7 +122,7 @@ public class WildTrees : ModSystem
 
         if (FootIn(request.Chunks, request.ChunkX, request.ChunkZ) is not ({ } foot, { } color)) return;
         var (height, seed) = TreeOf(random);
-        if (!Wilderness.IsFarEnough((foot.X, foot.Z), Spawn, Known) || foot.Y + height + 4 >= api.WorldManager.MapSizeY) return;
+        if (!Wilderness.IsFarEnough((foot.X, foot.Z), Spawn, Known, Apart) || foot.Y + height + 4 >= api.WorldManager.MapSizeY) return;
 
         var shape = Shape.InTheWild(new AethornBlocks(api.World, color), land, foot, seed, height);
         if (shape.IsTight) return;

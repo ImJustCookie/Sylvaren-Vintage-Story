@@ -2,8 +2,6 @@ namespace Sylvaren.Core.Trees;
 
 public static class Wilderness
 {
-    public const int LeastApart = 2500, LeastFromSpawn = 1250;
-
     public const int OneColumnIn = 40;
 
     const float Frozen = -19, Snowy = -14, Cold = 4, Warm = 14, Mild = 16, Hottest = 40;
@@ -27,8 +25,8 @@ public static class Wilderness
         _ => "oak",
     };
 
-    public static bool IsFarEnough((int X, int Z) at, (int X, int Z) spawn, IEnumerable<(int X, int Z)> others) =>
-        Distance(at, spawn) >= LeastFromSpawn && others.All(other => Distance(at, other) >= LeastApart);
+    public static bool IsFarEnough((int X, int Z) at, (int X, int Z) spawn, IEnumerable<(int X, int Z)> others, double apart) =>
+        Distance(at, spawn) >= apart / 2 && others.All(other => Distance(at, other) >= apart);
 
     public static int HeightOf(double roll)
     {

@@ -9,7 +9,7 @@ public class SylvarenConfig
     const string File = "sylvaren.json";
     const string Calm = "sylvaren:calm", Breath = "sylvaren:breath", AuraRange = "sylvaren:aurarange", Reach = "sylvaren:perchreach";
     const string VisionRange = "sylvaren:visionrange", VisionPerRune = "sylvaren:visionperrune", VisionPoints = "sylvaren:visionpoints", Reveal = "sylvaren:revealseconds";
-    const string Wither = "sylvaren:cuttingswither", Growth = "sylvaren:treegrowthspeed";
+    const string Wither = "sylvaren:cuttingswither", Growth = "sylvaren:treegrowthspeed", Apart = "sylvaren:wildtreesapart";
     static readonly SylvarenConfig defaults = new();
 
     public double CalmShare { get; set; } = 0.5;
@@ -22,6 +22,7 @@ public class SylvarenConfig
     public double RevealSeconds { get; set; } = 3;
     public bool CuttingsWither { get; set; } = true;
     public double TreeGrowthSpeed { get; set; } = 1;
+    public double BlocksBetweenWildTrees { get; set; } = 2500;
 
     // world config goes to clients on join
     public static void Load(ICoreServerAPI api)
@@ -48,6 +49,7 @@ public class SylvarenConfig
         world.SetDouble(Reveal, GameMath.Clamp(config.RevealSeconds, 0.5, 30));
         world.SetBool(Wither, config.CuttingsWither);
         world.SetDouble(Growth, GameMath.Clamp(config.TreeGrowthSpeed, 0, 100));
+        world.SetDouble(Apart, GameMath.Clamp(config.BlocksBetweenWildTrees, 500, 10000));
     }
 
     public static double CalmOf(IWorldAccessor world) => world.Config.GetDouble(Calm, defaults.CalmShare);
@@ -69,4 +71,6 @@ public class SylvarenConfig
     public static bool CuttingsWitherIn(IWorldAccessor world) => world.Config.GetBool(Wither, defaults.CuttingsWither);
 
     public static double TreeGrowthSpeedIn(IWorldAccessor world) => world.Config.GetDouble(Growth, defaults.TreeGrowthSpeed);
+
+    public static double BlocksBetweenWildTreesIn(IWorldAccessor world) => world.Config.GetDouble(Apart, defaults.BlocksBetweenWildTrees);
 }

@@ -28,9 +28,10 @@ static class WildClearing
                 }
 
         var gone = new HashSet<Spot>();
-        foreach (var tree in Pieces(wood))
-            if (!Glade.HasRoomFor(seed, height, tree)) gone.UnionWith(tree);
         var bearers = Room.NearestBearers(wood, leaves.Contains);
+        var crowns = bearers.Where(leaf => leaf.Key != leaf.Value).ToLookup(leaf => leaf.Value, leaf => leaf.Key);
+        foreach (var tree in Pieces(wood))
+            if (!Glade.HasRoomFor(seed, height, tree, tree.SelectMany(log => crowns[log]))) gone.UnionWith(tree);
         gone.UnionWith(leaves.Where(leaf => bearers.TryGetValue(leaf, out var log) ? gone.Contains(log) : Glade.IsOpen(seed, height, leaf.X, leaf.Z) || Glade.IsUnderCrown(height, leaf.X, leaf.Z)).ToList());
         var loose = leaves.Where(leaf => !bearers.ContainsKey(leaf) && !gone.Contains(leaf)).ToHashSet();
         foreach (var tuft in Pieces(loose))

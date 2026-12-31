@@ -13,7 +13,6 @@ public sealed class VisionRenderer : IRenderer
 {
     const float Small = 0.2f, Charged = 0.33f, Glide = 2.5f, Fade = 1.5f, Drain = 0.4f, Retry = 4f;
     const float Big = 1f, Settled = 0.45f, Showing = 4f;
-    const double Reach = 0.45, Cone = 0.966;
 
     static readonly AssetLocation chimeSound = new("game:sounds/voice/harp/5");
 
@@ -137,22 +136,17 @@ public sealed class VisionRenderer : IRenderer
         glow.Waited = 0;
     }
 
-    // the same ray as the game's own block selection: from the eyes, along the head's pitch and yaw
     Glow? Gazed(Entity entity)
     {
         var pos = entity.Pos;
-        double eyeX = pos.X + entity.LocalEyePos.X, eyeY = pos.Y + entity.LocalEyePos.Y, eyeZ = pos.Z + entity.LocalEyePos.Z;
-        double cos = Math.Cos(pos.Pitch), fx = -cos * Math.Sin(pos.Yaw), fy = Math.Sin(pos.Pitch), fz = -cos * Math.Cos(pos.Yaw), best = Cone;
+        var eyes = (pos.X + entity.LocalEyePos.X, pos.Y + entity.LocalEyePos.Y, pos.Z + entity.LocalEyePos.Z);
+        var direction = Gaze.Direction(pos.Pitch, pos.Yaw);
+        double best = 0;
         Glow? gazed = null;
         foreach (var glow in glows)
         {
-            if (glow.Leaving) continue;
-            double dx = glow.At.X - eyeX, dy = glow.At.Y - eyeY, dz = glow.At.Z - eyeZ;
-            double square = dx * dx + dy * dy + dz * dz, along = dx * fx + dy * fy + dz * fz;
-            if (along <= 0 || square - along * along > Reach * Reach) continue;
-            double dot = along / Math.Sqrt(square);
-            if (dot <= best) continue;
-            (best, gazed) = (dot, glow);
+            double straight = glow.Leaving ? 0 : Gaze.On((glow.At.X, glow.At.Y, glow.At.Z), eyes, direction);
+            if (straight > best) (best, gazed) = (straight, glow);
         }
         return gazed;
     }

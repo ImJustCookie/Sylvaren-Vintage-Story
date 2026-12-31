@@ -2,7 +2,6 @@ using ProtoBuf;
 using Sylvaren.Book;
 using Sylvaren.Core.Meditation;
 using Sylvaren.Core.Runes;
-using Sylvaren.Ritual;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 

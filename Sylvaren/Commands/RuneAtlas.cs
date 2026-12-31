@@ -1,7 +1,7 @@
 using ProtoBuf;
 using Sylvaren.Core.Runes;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.Commands;
 
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class RuneAtlas

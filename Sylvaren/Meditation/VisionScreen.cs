@@ -1,4 +1,3 @@
-using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.MathTools;
 

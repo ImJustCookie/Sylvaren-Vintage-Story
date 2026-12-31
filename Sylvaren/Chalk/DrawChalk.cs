@@ -1,7 +1,6 @@
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
-using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;

@@ -1,11 +1,10 @@
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
-using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.FloorCircle;
 
 public static class Release
 {

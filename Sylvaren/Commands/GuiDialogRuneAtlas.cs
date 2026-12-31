@@ -4,7 +4,7 @@ using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
 using Vintagestory.API.Config;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.Commands;
 
 public class GuiDialogRuneAtlas : GuiDialog
 {

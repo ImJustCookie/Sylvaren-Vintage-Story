@@ -1,8 +1,8 @@
 using Sylvaren.Chalk;
+using Sylvaren.Commands;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
-using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
@@ -47,7 +47,7 @@ public class SylvarenModSystem : ModSystem
         _ = new Familiar.Aura(api);
         api.Network.RegisterChannel(Channel)
             .RegisterMessageType<ChalkStroke>()
-            .RegisterMessageType<FocusToggle>()
+            .RegisterMessageType<Meditation.FocusToggle>()
             .RegisterMessageType<RuneAtlas>()
             .RegisterMessageType<Familiar.PerchToggle>()
             .RegisterMessageType<Book.BookNote>()
@@ -59,7 +59,7 @@ public class SylvarenModSystem : ModSystem
 
     public override void StartClientSide(ICoreClientAPI api)
     {
-        _ = new FocusClient(api);
+        _ = new Meditation.FocusClient(api);
         _ = new Familiar.PerchClient(api);
         var book = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
@@ -89,10 +89,10 @@ public class SylvarenModSystem : ModSystem
         {
             if (Script is { } script) Book.SpellBook.ForgetWhatUpdatesDropped(player, script);
         };
-        var focus = new Focus(api);
+        var focus = new Meditation.Focus(api);
         var channel = api.Network.GetChannel(Channel)
             .SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply)
-            .SetMessageHandler<FocusToggle>(focus.Toggle)
+            .SetMessageHandler<Meditation.FocusToggle>(focus.Toggle)
             .SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle)
             .SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         var visions = new Meditation.Visions(api, focus, channel);

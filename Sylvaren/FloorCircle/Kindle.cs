@@ -1,12 +1,11 @@
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Spells;
-using Sylvaren.FloorCircle;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.FloorCircle;
 
 public static class Kindle
 {

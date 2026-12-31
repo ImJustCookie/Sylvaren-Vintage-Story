@@ -4,7 +4,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.Commands;
 
 public static class SylvarenCommands
 {

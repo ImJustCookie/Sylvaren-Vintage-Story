@@ -2,7 +2,6 @@ using Sylvaren.Book;
 using Sylvaren.Core;
 using Sylvaren.Core.Meditation;
 using Sylvaren.Core.Runes;
-using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;

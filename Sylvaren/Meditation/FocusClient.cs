@@ -3,7 +3,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.Meditation;
 
 public sealed class FocusClient
 {

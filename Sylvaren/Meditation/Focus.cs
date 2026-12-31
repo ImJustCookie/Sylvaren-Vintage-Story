@@ -4,7 +4,7 @@ using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
-namespace Sylvaren.Ritual;
+namespace Sylvaren.Meditation;
 
 [ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
 public class FocusToggle

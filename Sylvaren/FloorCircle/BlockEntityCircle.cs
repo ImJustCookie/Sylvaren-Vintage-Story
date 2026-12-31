@@ -84,7 +84,7 @@ public class BlockEntityCircle : BlockEntity
         var now = Api.World.AllOnlinePlayers.Where(Triggers).Select(player => player.PlayerUID).ToHashSet();
         var arrived = now.Except(present ?? now).FirstOrDefault();
         present = now;
-        if (arrived != null && Circle.Trigger != Trigger.Now) Ritual.Release.Cast(Api, this, Api.World.PlayerByUid(arrived));
+        if (arrived != null && Circle.Trigger != Trigger.Now) Release.Cast(Api, this, Api.World.PlayerByUid(arrived));
     }
 
     public override void ToTreeAttributes(ITreeAttribute tree)
@@ -113,7 +113,7 @@ public class BlockEntityCircle : BlockEntity
     {
         base.OnReceivedClientPacket(fromPlayer, packetid, data);
         if (fromPlayer is not IServerPlayer player || !Api.World.Claims.TryAccess(player, Pos, EnumBlockAccessFlags.BuildOrBreak)) return;
-        if (packetid is Ritual.Kindle.Close or Ritual.Kindle.Open) Ritual.Kindle.Receive(player, this, packetid);
+        if (packetid is Kindle.Close or Kindle.Open) Kindle.Receive(player, this, packetid);
         else EditCircle.Receive(player, this, packetid, data);
     }
 

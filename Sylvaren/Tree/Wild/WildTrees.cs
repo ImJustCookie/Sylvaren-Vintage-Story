@@ -122,7 +122,9 @@ public class WildTrees : ModSystem
 
         if (FootIn(request.Chunks, request.ChunkX, request.ChunkZ) is not ({ } foot, { } color)) return;
         var (height, seed) = TreeOf(random);
-        if (!Wilderness.IsFarEnough((foot.X, foot.Z), Spawn, Known, Apart) || foot.Y + height + 4 >= api.WorldManager.MapSizeY) return;
+        // the game may make the same land twice
+        bool isBack = Known.Contains((foot.X, foot.Z));
+        if (!isBack && !Wilderness.IsFarEnough((foot.X, foot.Z), Spawn, Known, Apart) || foot.Y + height + 4 >= api.WorldManager.MapSizeY) return;
 
         var shape = Shape.InTheWild(new AethornBlocks(api.World, color), land, foot, seed, height);
         if (shape.IsTight) return;
@@ -133,7 +135,8 @@ public class WildTrees : ModSystem
         var place = foot.AddCopy(at.X, at.Y, at.Z);
         land.SpawnBlockEntity(api.World.GetBlock(heart).EntityClass, place);
         (land.GetBlockEntity(place) as BlockEntityHeart)?.BeWild(seed, height, foot, api.World.Calendar?.TotalDays ?? 0);
-        lock (known) known.Add((foot.X, foot.Z));
+        if (!isBack)
+            lock (known) known.Add((foot.X, foot.Z));
         api.Logger.Notification("Sylvaren: a wild aethorn, {0}, {1} blocks high, at {2}", color, height, foot);
     }
 

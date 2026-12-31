@@ -55,7 +55,7 @@ public class BlockEntityCutting : BlockEntity
         Planting.Plant((ICoreServerAPI)Api, seed, Growth.Heights.First(), Block.Variant["color"], Pos.Copy(), () => (isSprouting, nextTry) = (false, today + 1));
     }
 
-    double DaysToSprout => Growth.MonthsAt(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1);
+    double DaysToSprout => Growth.MonthsAt(Growth.Heights.First()) * Api.World.Calendar.DaysPerMonth * Api.World.Config.GetString("saplingGrowthRate").ToFloat(1) / SylvarenConfig.TreeGrowthSpeedIn(Api.World);
 
     bool IsCold() => Api.World.BlockAccessor.GetClimateAt(Pos, EnumGetClimateMode.NowValues)?.Temperature < TooCold;
 

@@ -67,7 +67,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
             Supply = Supply.On(World.Calendar.TotalDays);
             int healable = Reserve.HealableIn(days, shape.BlocksOnceWhole);
             bool isWounded = shape.Rest.Count > healable;
-            if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth, garden);
+            if (!isWounded) GetOlder(days / World.Calendar.DaysPerMonth * SylvarenConfig.TreeGrowthSpeedIn(World), garden);
             if (!isLookingForRoom) Heal(shape, healable);
             heart.MarkDirty();
         });

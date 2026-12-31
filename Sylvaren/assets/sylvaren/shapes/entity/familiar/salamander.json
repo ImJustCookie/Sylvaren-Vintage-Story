@@ -12,7 +12,7 @@
 		]
 	},
 	"textures": {
-		"salamender.png": "",
+		"salamender.png": "entity/familiar/salamander",
 		"glow": "entity/familiar/salamander-glow"
 	},
 	"elements": [

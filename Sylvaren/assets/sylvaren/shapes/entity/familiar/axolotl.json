@@ -12,7 +12,7 @@
 		]
 	},
 	"textures": {
-		"axolotl.png": "",
+		"axolotl.png": "entity/familiar/axolotl",
 		"glow": "entity/familiar/axolotl-glow"
 	},
 	"elements": [

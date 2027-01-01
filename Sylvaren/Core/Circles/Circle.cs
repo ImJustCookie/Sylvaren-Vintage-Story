@@ -28,6 +28,8 @@ public sealed class Circle
 
     public int Casts { get; private set; }
 
+    public bool IsBurnt => Casts > 0;
+
     public bool Armed { get; private set; }
 
     public int Gap { get; private set; }

@@ -79,7 +79,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     public void Refresh()
     {
-        if (Circle.Casts > 0) { TryClose(); return; }
+        if (Circle.IsBurnt) { TryClose(); return; }
         if (picking != Picking) { Compose(); return; }
         SingleComposer?.GetCustomDraw("circle")?.Redraw();
         SingleComposer?.GetCustomDraw("rune")?.Redraw();

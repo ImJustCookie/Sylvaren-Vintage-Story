@@ -1,6 +1,7 @@
 using Cairo;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
+using Sylvaren.Core.Spells;
 
 namespace Sylvaren.FloorCircle;
 
@@ -23,7 +24,7 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
         foreach (var word in words) Ink.FillCircle(ctx, word.X, word.Y, word.R);
         if (isOpen) CutGap();
         ctx.Operator = Operator.Over;
-        if (isOpen && circle.Casts > 0) TraceOfLastSeam();
+        if (isOpen && circle.IsBurnt) TraceOfLastSeam();
         if (isOpen && traced is var (from, to) && to > from) NewSeam(from, to);
         ctx.PopGroupToSource();
         ctx.Paint();
@@ -34,6 +35,7 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
     {
         Ink.Use(ctx, Ink.Stroke(1, circle.BorderInk), 0.9);
         Ink.StrokeCircle(ctx, centre.X, centre.Y, outer, Width(5), seed: 1, centred: true);
+        if (Spell.Of(circle) is { IsRitual: true }) return;
         Ink.Use(ctx, Ink.Stroke(2, circle.BorderInk), 0.9);
         Ink.StrokeCircle(ctx, centre.X, centre.Y, inner, Width(2.5), seed: 2, centred: true);
     }

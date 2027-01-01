@@ -1,5 +1,4 @@
 using Sylvaren.Core.Circles;
-using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -48,13 +47,13 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
             return;
         }
         var (x, z) = circle.GridAt(blockSel);
-        if (circle.Circle is { Spell: not null, Armed: false } open && !Spell.WornOut(open) && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
+        if (circle.Circle is { Spell: not null, Armed: false, IsBurnt: false } open && !circle.Kindling && ClosingStroke.StartsAt(open.Gap, x, z))
         {
             closing = (circle, new ClosingStroke(open.Gap));
             TraceClosingStroke(blockSel);
             return;
         }
-        if (circle.Circle.Casts > 0) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
+        if (circle.Circle.IsBurnt) capi.TriggerIngameError(this, "circleused", Lang.Get("sylvaren:circle-used"));
         else new GuiDialogCircle(capi, circle.Pos).TryOpen();
     }
 

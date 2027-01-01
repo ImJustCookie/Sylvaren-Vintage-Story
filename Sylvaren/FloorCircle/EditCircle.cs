@@ -14,7 +14,7 @@ public static class EditCircle
     public static void Receive(IServerPlayer player, BlockEntityCircle circle, int packet, byte[] data)
     {
         var slot = player.InventoryManager.ActiveHotbarSlot;
-        if (ChalkStick.Ink(slot) is not { Magic: true } ink || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.Casts > 0) return;
+        if (ChalkStick.Ink(slot) is not { Magic: true } ink || player.Entity.Pos.DistanceTo(circle.Pos.ToVec3d().Add(0.5, 0, 0.5)) > Reach || circle.Circle.IsBurnt) return;
         int? chalk = packet switch
         {
             RuneEdit.Packet when Incoming.Read<RuneEdit>(data) is { } edit => Rune(circle.Circle, edit, ink),
@@ -85,12 +85,14 @@ public static class EditCircle
         if (!world.Spells.TryGetValue(choice.Code, out var saved)) return null;
         var at = player.Entity.Pos;
         circle.Choose(choice.Code, saved.Pattern.Given(), Gap.Facing(at.X - entity.Pos.X - 0.5, at.Z - entity.Pos.Z - 0.5), player.PlayerUID);
+        if (spell.IsRitual) circle.Trigger = Trigger.Now;
         foreach (var anchor in circle.Anchors) circle.Write(anchor.Place, script.FigureOf(spell.Slots[anchor.Slot][0]), anchor.Turn, 0, ink);
         return 0;
     }
 
     static int? CycleTrigger(Circle circle, TriggerEdit edit)
     {
+        if (Spell.Of(circle) is { IsRitual: true }) return null;
         circle.CycleTrigger(edit.Backwards);
         return 0;
     }

@@ -1,5 +1,4 @@
 using Sylvaren.Core.Circles;
-using Sylvaren.Core.Spells;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
@@ -23,7 +22,7 @@ public sealed class Offerings(BlockEntityCircle entity) : ITexPositionSource
             if (!player.InventoryManager.TryGiveItemstack(back)) Spawn(back);
             laid[place] = null;
         }
-        else if (!hand.Empty && !entity.Circle.FigureAt(place).IsEmpty && !Spell.WornOut(entity.Circle))
+        else if (!hand.Empty && !entity.Circle.FigureAt(place).IsEmpty && !entity.Circle.IsBurnt)
         {
             laid[place] = hand.TakeOut(1);
             hand.MarkDirty();

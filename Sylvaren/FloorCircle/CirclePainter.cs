@@ -1,7 +1,6 @@
 using Cairo;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
-using Sylvaren.Core.Spells;
 
 namespace Sylvaren.FloorCircle;
 
@@ -12,7 +11,7 @@ public sealed class CirclePainter
 {
     public const double CanvasSize = 448;
 
-    const double Rim = 0.88, WearOnRim = 0.6, WearBeforeLastCast = 0.8;
+    const double Rim = 0.88, WearOnRim = 0.6;
 
     readonly Context ctx;
     readonly Circle circle;
@@ -30,9 +29,8 @@ public sealed class CirclePainter
     public static void Draw(Context target, double size, Circle circle, CircleView view)
     {
         double pixel = Ink.PixelSize(size / CanvasSize, Ink.CanvasGrain);
-        double wear = Spell.WornOut(circle) ? 1 : Spell.Of(circle) is { } spell ? WearBeforeLastCast * circle.Casts / spell.Uses : 0;
         Ink.Pixelated(target, size, pixel, ctx => new CirclePainter(ctx, size, pixel, circle, view).Draw(),
-            wear > 0 ? (x, y) => Geometry.Distance((x, y), (0.5, 0.5)) * 2 > Rim ? wear * WearOnRim : wear : null);
+            circle.IsBurnt ? (x, y) => Geometry.Distance((x, y), (0.5, 0.5)) * 2 > Rim ? WearOnRim : 1 : null);
     }
 
     public static bool IsOnBorder(double x, double y, double size)

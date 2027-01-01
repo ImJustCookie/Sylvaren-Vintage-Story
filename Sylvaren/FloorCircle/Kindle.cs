@@ -24,10 +24,15 @@ public static class Kindle
             entity.MarkDirty(true);
             return;
         }
-        if (circle.Spell == null || Spell.WornOut(circle) || circle.Armed || entity.Kindling) return;
+        if (circle.Spell == null || circle.IsBurnt || circle.Armed || entity.Kindling) return;
         if (Tree.Bonds.BondOf(player.Entity) == null)
         {
             player.SendIngameError("bond", Lang.GetL(player.LanguageCode, "sylvaren:kindle-nobond"));
+            return;
+        }
+        if (Spell.Of(circle) is { IsRitual: true } && circle.Author.Length > 0 && circle.Author != player.PlayerUID)
+        {
+            player.SendIngameError("circlenotyours", Lang.GetL(player.LanguageCode, "sylvaren:circle-notyours"));
             return;
         }
         circle.SeamInk = ink;
@@ -51,14 +56,15 @@ public static class Kindle
         if (api.ModLoader.GetModSystem<SylvarenModSystem>().Script is not { } script) return;
         var circle = entity.Circle;
         var casting = Casting.Read(circle, script, entity.Offerings.Codes);
-        if (casting.Failure is { } hint)
+        string payer = circle.Author.Length > 0 ? circle.Author : player.PlayerUID;
+        if ((casting.Failure ?? (api.ModLoader.GetModSystem<Tree.Bonds>().Pay(payer, casting.Spell!.Price) ? null : Hint.NoMagic)) is { } hint)
         {
             player.SendMessage(GlobalConstants.CurrentChatGroup, Lang.GetL(player.LanguageCode, "sylvaren:hint-" + hint.ToString().ToLowerInvariant()), EnumChatType.Notification);
             return;
         }
         entity.Offerings.Burn(casting.Burnt);
         Book.SpellBook.Solve(player, casting.Spell!, casting.Variant!, script);
-        if (circle.Trigger == Trigger.Now)
+        if (circle.Trigger == Trigger.Now || casting.Spell!.IsRitual)
         {
             Release.Cast(api, entity, player);
             return;

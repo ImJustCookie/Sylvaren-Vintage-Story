@@ -1,6 +1,7 @@
 using Sylvaren.Core.Circles;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
+using Sylvaren.Core.Trees;
 
 namespace Sylvaren.Tests.Core.Spells;
 
@@ -48,23 +49,25 @@ public class SpellTests
     public void ASpellStaysSolvedOnlyWhileItsRunesHold(bool solved, params string[] runes) => Assert.Equal(solved, Spirit.IsSolvedBy(runes));
 
     [Fact]
-    public void EverySpellCastsAtLeastOnce() => Assert.All(Spell.All, s => Assert.InRange(s.Uses, 1, 255));
+    public void EverySpellHasAPriceTheBiggestTreeCanPay() => Assert.All(Spell.All, s => Assert.InRange(s.Price, 1, Reserve.Most(70)));
 
     [Fact]
-    public void TheKindledSpiritLastsThreeCasts() => Assert.Equal(3, Spirit.Uses);
+    public void AYoungTreeCanCallTheKindledSpirit()
+    {
+        Assert.True(Spirit.IsRitual);
+        Assert.InRange(Spirit.Price, 1, Reserve.Most(10));
+    }
 
     [Fact]
-    public void ACircleWearsOutAfterItsSpellsUses()
+    public void ACircleBurnsWithItsSpell()
     {
         var circle = new Circle();
         circle.Choose("kindledspirit", []);
-        for (int cast = 0; cast < Spirit.Uses; cast++)
-        {
-            Assert.False(Spell.WornOut(circle));
-            circle.Spend();
-        }
-        Assert.True(Spell.WornOut(circle));
-        Assert.False(Spell.WornOut(new Circle()));
+        Assert.False(circle.IsBurnt);
+        circle.Spend();
+        Assert.True(circle.IsBurnt);
+        circle.Choose("kindledspirit", []);
+        Assert.False(circle.IsBurnt);
     }
 
     [Fact]

@@ -6,18 +6,18 @@ public sealed record Spell(string Code, IReadOnlyList<IReadOnlyList<string>> Slo
 {
     public static readonly IReadOnlyList<Spell> All =
     [
-        new("kindledspirit", [["eli"], ["fael", "luna"], ["niraen"], ["thal"]]) { OfferingBySlot = new Dictionary<int, string> { [1] = "game:candle" }, Uses = 3 },
+        new("kindledspirit", [["eli"], ["fael", "luna"], ["niraen"], ["thal"]]) { OfferingBySlot = new Dictionary<int, string> { [1] = "game:candle" }, IsRitual = true, Price = 50 },
     ];
 
     public IReadOnlyDictionary<int, string> OfferingBySlot { get; init; } = new Dictionary<int, string>();
 
-    public int Uses { get; init; } = 1;
+    public bool IsRitual { get; init; }
+
+    public double Price { get; init; }
 
     public static Spell? Of(Circle circle) => Of(circle.Spell);
 
     public static Spell? Of(string? code) => All.FirstOrDefault(spell => spell.Code == code);
-
-    public static bool WornOut(Circle circle) => Of(circle) is { } spell && circle.Casts >= spell.Uses;
 
     public IEnumerable<IReadOnlyList<string>> Variants()
     {

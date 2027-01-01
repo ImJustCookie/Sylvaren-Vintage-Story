@@ -12,6 +12,7 @@ public enum Hint
     OpenMark,
     Apart,
     NoOffering,
+    NoMagic,
 }
 
 public sealed record Casting(Spell? Spell, IReadOnlyList<string>? Variant, Hint? Failure, IReadOnlyList<int> Burnt)

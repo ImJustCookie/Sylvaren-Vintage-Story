@@ -31,6 +31,7 @@ public static class Perch
             return;
         }
         if (Summon.Of(api, entity) is not { Alive: true } familiar || familiar.EntityId != toggle.Familiar || entity.Pos.DistanceTo(familiar.Pos) > SylvarenConfig.ReachOf(api.World)) return;
+        Summon.Colour(entity, Summon.ColourOn(familiar));
         entity.WatchedAttributes.SetString(Key, familiar.Code.EndVariant());
         Summon.SaveOnOwner(familiar, entity);
     }

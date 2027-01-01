@@ -30,8 +30,9 @@ public sealed class Shoulder : IDisposable
         this.carrier = carrier;
         size = type.Client.Size;
         anim = new AnimationUtil(capi, at);
-        anim.InitializeShapeAndAnimator("sylvaren-shoulder-" + form, shape, new Skin(capi, type.Client.Textures), new Vec3f(), out _);
-        spirit = Spirit.Of(capi, form);
+        string? colour = Summon.ColourOn(carrier);
+        anim.InitializeShapeAndAnimator("sylvaren-shoulder-" + form + colour, shape, new Skin(capi, type.Client.Textures, colour), new Vec3f(), out _);
+        spirit = Spirit.Of(carrier, form);
         if (spirit != null) glow = new Glow(capi, spirit, carrier, 0.3f);
         anim.StartAnimation(new AnimationMetaData { Code = form + "_mounted", Animation = form + "_mounted" }.Init());
     }
@@ -101,15 +102,5 @@ public sealed class Shoulder : IDisposable
     {
         anim.Dispose();
         glow?.Dispose();
-    }
-
-    sealed class Skin(ICoreClientAPI capi, IDictionary<string, CompositeTexture> textures) : ITexPositionSource
-    {
-        public Size2i AtlasSize => capi.EntityTextureAtlas.Size;
-
-        public TextureAtlasPosition this[string code] =>
-            textures.TryGetValue(code, out var texture) && texture.Baked != null
-                ? capi.EntityTextureAtlas.Positions[texture.Baked.TextureSubId]
-                : capi.EntityTextureAtlas.UnknownTexturePosition;
     }
 }

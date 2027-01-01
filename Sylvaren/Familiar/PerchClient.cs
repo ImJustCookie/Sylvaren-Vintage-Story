@@ -64,7 +64,7 @@ public sealed class PerchClient : IRenderer
         if (now.Carrier == player)
         {
             Swing(player);
-            if (form == null && now.Form != null) Perch.KeepShownForAMoment(capi, player, Spirit.Of(capi, now.Form)?.Light);
+            if (form == null && now.Form != null) Perch.KeepShownForAMoment(capi, player, Spirit.Of(player, now.Form)?.Light);
         }
         now.Drawn?.Dispose();
         seen[player.PlayerUID] = (form, player, form == null ? null : Shoulder.Of(capi, player, form));

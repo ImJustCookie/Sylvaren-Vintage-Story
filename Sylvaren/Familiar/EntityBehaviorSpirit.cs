@@ -26,7 +26,7 @@ public class EntityBehaviorSpirit(Entity entity) : EntityBehavior(entity)
     {
         base.Initialize(properties, attributes);
         if (entity.Api is not ICoreClientAPI capi) return;
-        spirit = Spirit.From(attributes);
+        spirit = Spirit.From(attributes, entity);
         glow = new Glow(capi, spirit, entity, 0.4f);
         prints = new Footprints(capi, spirit.PrintHot, spirit.PrintCold, spirit.PrintOpacity);
     }

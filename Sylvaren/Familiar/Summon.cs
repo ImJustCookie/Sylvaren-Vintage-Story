@@ -1,3 +1,4 @@
+using Sylvaren.Tree;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
@@ -10,6 +11,7 @@ public static class Summon
     const string Key = "sylvaren:familiar";
     const string FormKey = "sylvaren:familiarform";
     const string DataKey = "sylvaren:familiardata";
+    const string ColourKey = "sylvaren:familiarcolour";
     const string Guarded = "guardedPlayerUid";
 
     public static void Register(ICoreServerAPI api)
@@ -24,13 +26,17 @@ public static class Summon
         {
             if (despawn?.Reason != EnumDespawnReason.Death || !IsFamiliar(entity) || Online(api, entity) is not { } owner) return;
             owner.Attributes.RemoveAttribute(FormKey);
-            api.ModLoader.GetModSystem<Tree.Bonds>().Hold(owner.PlayerUID, 0);
+            api.ModLoader.GetModSystem<Bonds>().Hold(owner.PlayerUID, 0);
         };
     }
 
     public static bool IsFamiliar(Entity entity) => entity.Code?.Domain == "sylvaren" && entity.Code.Path.StartsWith("familiar-");
 
     public static EntityProperties? TypeOf(IWorldAccessor world, string form) => world.GetEntityType(new AssetLocation("sylvaren", "familiar-" + form));
+
+    public static string? ColourOn(Entity wearer) => wearer.WatchedAttributes.GetString(ColourKey) is { Length: > 0 } colour ? colour : null;
+
+    public static void Colour(Entity wearer, string? colour) => wearer.WatchedAttributes.SetString(ColourKey, colour ?? "");
 
     public static EntityPlayer? OwnerOf(Entity familiar) => familiar.World.PlayerByUid(familiar.WatchedAttributes.GetString(Guarded))?.Entity;
 
@@ -46,6 +52,7 @@ public static class Summon
         familiar.Pos.SetPos(at);
         familiar.PositionBeforeFalling.Set(at);
         familiar.WatchedAttributes.SetString(Guarded, caster.PlayerUID);
+        if (ColourOn(familiar) == null) Colour(familiar, Bonds.BondOf(owner)?.Color);
         api.World.SpawnEntity(familiar);
         owner.Attributes.SetLong(Key, familiar.EntityId);
         owner.Attributes.SetString(FormKey, form);

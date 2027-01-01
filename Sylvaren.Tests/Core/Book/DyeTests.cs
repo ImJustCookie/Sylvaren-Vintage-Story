@@ -33,5 +33,13 @@ public class DyeTests
     }
 
     [Fact]
+    public void OnlyTheMarksOfASkinAreDyed()
+    {
+        var (grey, mark, yew) = ((0.71, 0.68, 0.65), (0.82, 0.33, 0.09), (0.28, 0.52, 0.34));
+        Assert.Equal(grey, Dye.OfMark(grey, yew));
+        Assert.Equal(Dye.Of(mark, yew), Dye.OfMark(mark, yew));
+    }
+
+    [Fact]
     public void BlackStaysBlack() => Assert.Equal((0, 0, 0), Dye.Of((0, 0, 0), (0.8, 0.2, 0.2)));
 }

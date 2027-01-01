@@ -14,11 +14,14 @@ public class FamiliarRenderer : EntityShapeRenderer
     readonly float[] shift = Mat4f.Create();
     readonly Cuboidf floor;
     readonly Cuboidf onWall = new();
+    Skin? skin;
 
     public FamiliarRenderer(Entity entity, ICoreClientAPI api) : base(entity, api)
     {
         floor = entity.SelectionBox.Clone();
     }
+
+    public override TextureAtlasPosition this[string textureCode] => (skin ??= new(capi, entity.Properties.Client.Textures, Summon.ColourOn(entity)))[textureCode];
 
     public override void DoRender3DOpaque(float dt, bool isShadowPass)
     {

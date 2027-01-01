@@ -11,7 +11,7 @@ public sealed class CirclePainter
 {
     public const double CanvasSize = 448;
 
-    const double Rim = 0.88, WearOnRim = 0.6;
+    const double Ashen = 0.7, Wear = 0.6;
 
     readonly Context ctx;
     readonly Circle circle;
@@ -30,7 +30,12 @@ public sealed class CirclePainter
     {
         double pixel = Ink.PixelSize(size / CanvasSize, Ink.CanvasGrain);
         Ink.Pixelated(target, size, pixel, ctx => new CirclePainter(ctx, size, pixel, circle, view).Draw(),
-            circle.IsBurnt ? (x, y) => Geometry.Distance((x, y), (0.5, 0.5)) * 2 > Rim ? WearOnRim : 1 : null);
+            circle.IsBurnt ? (_, _) => Wear : null);
+        if (!circle.IsBurnt) return;
+        target.Operator = Operator.Atop;
+        Ink.Use(target, new(Ember.Ash.R, Ember.Ash.G, Ember.Ash.B), Ashen);
+        target.Paint();
+        target.Operator = Operator.Over;
     }
 
     public static bool IsOnBorder(double x, double y, double size)

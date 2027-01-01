@@ -1,6 +1,7 @@
 using Sylvaren.Chalk;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
+using Sylvaren.Tree;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -23,7 +24,23 @@ public class BlockEntityCircle : BlockEntity
 
     public Circle Circle { get; private set; } = new();
 
-    public bool Kindling { get; set; }
+    public bool Kindling { get; private set; }
+
+    public string EmberColour { get; private set; } = "";
+
+    public bool EmberDies { get; private set; }
+
+    public void Ignite(string colour, bool dies)
+    {
+        (Kindling, EmberColour, EmberDies) = (true, colour, dies);
+        MarkDirty(true);
+    }
+
+    public void PutOut()
+    {
+        Kindling = false;
+        MarkDirty(true);
+    }
 
     public Offerings Offerings { get; }
 
@@ -54,6 +71,7 @@ public class BlockEntityCircle : BlockEntity
         sparks = new CircleSparks(capi, this);
         sparks.Update();
         Redraw();
+        if (Kindling) Burn(capi);
         Offerings.Tesselate(capi);
     }
 
@@ -63,7 +81,11 @@ public class BlockEntityCircle : BlockEntity
         Redraw();
     }
 
-    void Redraw() => renderer?.Update(Circle, new CircleView(null, null, 0, false, default, false, traced, Kindling));
+    void Redraw() => renderer?.Update(Circle, View);
+
+    CircleView View => new(null, null, 0, false, default, false, traced, Kindling);
+
+    void Burn(ICoreClientAPI capi) => renderer?.Ignite(Circle, View, BlockHeart.TintOf(capi.World, EmberColour), EmberDies);
 
     double? DistanceTo(Entity entity)
     {
@@ -92,6 +114,8 @@ public class BlockEntityCircle : BlockEntity
         base.ToTreeAttributes(tree);
         tree.SetBytes("circle", Circle.ToBytes());
         tree.SetBool("kindling", Kindling);
+        tree.SetString("embercolour", EmberColour);
+        tree.SetBool("emberdies", EmberDies);
         Offerings.Save(tree);
     }
 
@@ -99,12 +123,16 @@ public class BlockEntityCircle : BlockEntity
     {
         base.FromTreeAttributes(tree, worldForResolving);
         Circle = Circle.FromBytes(tree.GetBytes("circle") ?? []);
-        Kindling = tree.GetBool("kindling");
+        bool wasKindling = Kindling;
+        (Kindling, EmberColour, EmberDies) = (tree.GetBool("kindling"), tree.GetString("embercolour", ""), tree.GetBool("emberdies"));
         Offerings.Load(tree, worldForResolving);
         if (Api is not ICoreClientAPI capi) return;
         sparks?.Update();
         if (renderer != null) Relight();
+        if (Kindling) traced = null;
+        else renderer?.PutOut();
         Redraw();
+        if (Kindling && !wasKindling) Burn(capi);
         Offerings.Tesselate(capi);
         capi.OpenedGuis.OfType<GuiDialogCircle>().FirstOrDefault(dialog => dialog.BlockEntityPosition == Pos)?.Refresh();
     }

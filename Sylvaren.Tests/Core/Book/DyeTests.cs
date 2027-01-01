@@ -11,7 +11,7 @@ public class DyeTests
     [InlineData(0.94, 0.92, 0.86)]
     [InlineData(0.52, 0.38, 0.62)]
     [InlineData(0.50, 0.66, 0.30)]
-    [InlineData(0.44, 0.56, 0.28)]
+    [InlineData(0.28, 0.52, 0.34)]
     [InlineData(0.88, 0.66, 0.28)]
     [InlineData(0.76, 0.82, 0.92)]
     public void NoTreeMakesItPalerOrBrighter(double r, double g, double b)

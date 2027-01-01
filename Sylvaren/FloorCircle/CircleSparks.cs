@@ -7,22 +7,20 @@ namespace Sylvaren.FloorCircle;
 
 public sealed class CircleSparks(ICoreClientAPI capi, BlockEntityCircle entity)
 {
-    const int GlowEvery = 50, ShimmerEvery = 400, WaitForSpell = 300;
+    const int ShimmerEvery = 400, WaitForSpell = 300;
 
-    static readonly SimpleParticleProperties spark = new(2, 3, ColorUtil.ToRgba(255, 0, 255, 255), new Vec3d(), new Vec3d(), new Vec3f(-0.02f, 0.02f, -0.02f),
-        new Vec3f(0.02f, 0.08f, 0.02f), 0.6f, 0, 0.15f, 0.3f);
     static readonly SimpleParticleProperties smoke = new(6, 10, ColorUtil.ToRgba(120, 90, 90, 90), new Vec3d(), new Vec3d(), new Vec3f(-0.05f, 0.05f, -0.05f),
         new Vec3f(0.05f, 0.2f, 0.05f), 1.5f, -0.01f, 0.3f, 0.6f);
 
-    long? glowing, shimmering;
-    long kindledAt;
+    long? shimmering;
+    bool wasKindling;
     int castsBefore;
 
     public void Update()
     {
-        if (entity.Kindling && glowing == null) (kindledAt, castsBefore) = (capi.ElapsedMilliseconds, entity.Circle.Casts);
-        if (!entity.Kindling && glowing != null) capi.Event.RegisterCallback(_ => SmokeIfNothingCame(), WaitForSpell);
-        glowing = Toggle(glowing, entity.Kindling, Glow, GlowEvery);
+        if (entity.Kindling && !wasKindling) castsBefore = entity.Circle.Casts;
+        if (!entity.Kindling && wasKindling) capi.Event.RegisterCallback(_ => SmokeIfNothingCame(), WaitForSpell);
+        wasKindling = entity.Kindling;
         shimmering = Toggle(shimmering, entity.Circle.Armed, Shimmer, ShimmerEvery);
     }
 
@@ -31,36 +29,6 @@ public sealed class CircleSparks(ICoreClientAPI capi, BlockEntityCircle entity)
         if (on) return listener ?? entity.RegisterGameTickListener(_ => tick(), every);
         if (listener is long id) entity.UnregisterGameTickListener(id);
         return null;
-    }
-
-    void Glow()
-    {
-        double done = (capi.ElapsedMilliseconds - kindledAt) / (double)Kindle.Millis;
-        if (done < 0.5) RunRoundTheBorder(done * 2);
-        else RunAlongTheLines((done - 0.5) * 2);
-    }
-
-    void RunRoundTheBorder(double done)
-    {
-        foreach (int way in (int[])[1, -1]) Spark(OnBorder(Gap.Centre(entity.Circle.Gap) + way * done * Math.PI));
-    }
-
-    void RunAlongTheLines(double done)
-    {
-        var flow = Flow.From(entity.Circle);
-        double reached = done * (Flow.Deepest(flow) + 1);
-        foreach (var ((a, b), _) in flow.TakeWhile(line => line.Depth < reached))
-        {
-            var (from, to) = (Layout.PlaceCentre(a), Layout.PlaceCentre(b));
-            double along = capi.World.Rand.NextDouble();
-            Spark((from.X + (to.X - from.X) * along, from.Z + (to.Z - from.Z) * along));
-        }
-    }
-
-    void Spark((double X, double Z) at)
-    {
-        spark.MinPos = InWorld(at);
-        capi.World.SpawnParticles(spark);
     }
 
     void SmokeIfNothingCame()

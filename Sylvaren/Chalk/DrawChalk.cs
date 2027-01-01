@@ -9,7 +9,7 @@ namespace Sylvaren.Chalk;
 
 public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(collectible)
 {
-    const int SendEveryMs = 50;
+    const int SendEveryMs = 50, KeepTraceMs = 1000;
     const string DrawingKey = "sylvaren:drawing";
 
     SkillItem[]? modes;
@@ -91,8 +91,17 @@ public class DrawChalk(CollectibleObject collectible) : CollectibleBehavior(coll
     {
         if (closing is not var (circle, trace) || byEntity.World.Api is not ICoreClientAPI capi) return;
         closing = null;
-        circle.Preview(null);
-        if (trace.Closed) capi.Network.SendBlockEntityPacket(circle.Pos, Kindle.Close);
+        if (!trace.Closed)
+        {
+            circle.Preview(null);
+            return;
+        }
+        capi.Network.SendBlockEntityPacket(circle.Pos, Kindle.Close);
+        // it stays until the server answers, a refusal says nothing
+        capi.Event.RegisterCallback(_ =>
+        {
+            if (capi.World.BlockAccessor.GetBlockEntity(circle.Pos) == circle) circle.Preview(null);
+        }, KeepTraceMs);
     }
 
     public override void OnHeldAttackStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,

@@ -14,6 +14,8 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
 
     double Width(double width) => Math.Max(width * unit * Ink.Weight, pixel);
 
+    bool IsRitual => Spell.Of(circle) is { IsRitual: true };
+
     public void Draw(bool isOpen, (double From, double To)? traced)
     {
         ctx.PushGroup();
@@ -35,7 +37,7 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
     {
         Ink.Use(ctx, Ink.Stroke(1, circle.BorderInk), 0.9);
         Ink.StrokeCircle(ctx, centre.X, centre.Y, outer, Width(5), seed: 1, centred: true);
-        if (Spell.Of(circle) is { IsRitual: true }) return;
+        if (IsRitual) return;
         Ink.Use(ctx, Ink.Stroke(2, circle.BorderInk), 0.9);
         Ink.StrokeCircle(ctx, centre.X, centre.Y, inner, Width(2.5), seed: 2, centred: true);
     }
@@ -61,7 +63,7 @@ sealed class BorderPainter(Context ctx, double size, double pixel, Circle circle
     void NewSeam(double from, double to)
     {
         Ink.Use(ctx, Ink.Highlight, 0.95);
-        ArcInGap(size * Gap.RadiusOfBorder / Layout.Size, 5, from, to);
+        ArcInGap(IsRitual ? outer : size * Gap.RadiusOfBorder / Layout.Size, 5, from, to);
     }
 
     void ArcInGap(double radius, double width, double from, double to)

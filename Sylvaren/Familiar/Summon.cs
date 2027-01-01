@@ -22,8 +22,9 @@ public static class Summon
         api.Event.OnEntityLoaded += entity => ReturnStray(api, entity);
         api.Event.OnEntityDespawn += (entity, despawn) =>
         {
-            if (despawn?.Reason == EnumDespawnReason.Death && IsFamiliar(entity) && Online(api, entity) is { } owner)
-                owner.Attributes.RemoveAttribute(FormKey);
+            if (despawn?.Reason != EnumDespawnReason.Death || !IsFamiliar(entity) || Online(api, entity) is not { } owner) return;
+            owner.Attributes.RemoveAttribute(FormKey);
+            api.ModLoader.GetModSystem<Tree.Bonds>().Hold(owner.PlayerUID, 0);
         };
     }
 

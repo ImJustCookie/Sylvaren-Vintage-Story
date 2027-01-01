@@ -27,5 +27,13 @@ public class SupplyTests
     }
 
     [Fact]
+    public void APlaceSetFreeFillsFromThatDayOnly()
+    {
+        var held = (supply with { Most = 50 }).On(500);
+        Assert.Equal(50, held.Left);
+        Assert.Equal(60, (held with { Most = 100 }).On(502).Left);
+    }
+
+    [Fact]
     public void WhatIsSpentFarAwayGrowsBack() => Assert.Equal(30, supply.Without(20)!.Value.On(12).Left);
 }

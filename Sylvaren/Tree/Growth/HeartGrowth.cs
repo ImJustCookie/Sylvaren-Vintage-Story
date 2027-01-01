@@ -23,7 +23,7 @@ sealed class HeartGrowth(BlockEntityHeart heart)
 
     public Supply Supply
     {
-        get => new(Magic, magicDay, Reserve.PerDay(heart.LitShare, heart.Height), Reserve.Most(heart.Height));
+        get => new(Magic, magicDay, Reserve.PerDay(heart.LitShare, heart.Height), Reserve.Most(heart.Height) - heart.Held);
         set => (Magic, magicDay) = (value.Left, value.Day);
     }
 

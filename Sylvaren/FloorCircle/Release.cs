@@ -18,9 +18,12 @@ public static class Release
         {
             VertexFlags = 200,
         });
-        if (api is ICoreServerAPI sapi && circle.Circle.Spell == "kindledspirit" && api.ModLoader.GetModSystem<SylvarenModSystem>().Script is { } script
+        if (api is ICoreServerAPI sapi && Spell.Of(circle.Circle) is { Code: "kindledspirit" } spell && api.ModLoader.GetModSystem<SylvarenModSystem>().Script is { } script
             && FamiliarForm.Of(Enumerable.Range(0, Layout.Places).Select(p => script.Read(circle.Circle.FigureAt(p))?.Code)) is { } form)
+        {
             Familiar.Summon.Call(sapi, caster, form, circle.Pos.ToVec3d().Add(0.5, 0.1, 0.5));
+            api.ModLoader.GetModSystem<Bonds>().Hold(caster.PlayerUID, spell.Price);
+        }
         circle.Circle.Spend();
         circle.MarkDirty(true);
     }

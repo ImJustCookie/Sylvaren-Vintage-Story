@@ -26,6 +26,8 @@ public class BlockEntityHeart : BlockEntity
 
     public Supply Supply => growth.Supply;
 
+    public double Held => Foot is { } foot ? Bonds?.HeldFrom(foot) ?? 0 : 0;
+
     public float Fullness => (float)(Magic / Reserve.Most(Height));
 
     public HeartRunes Runes { get; } = new();

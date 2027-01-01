@@ -21,10 +21,11 @@ public class Bond
     [ProtoMember(7)] public double Magic;
     [ProtoMember(8)] public double MagicDay;
     [ProtoMember(9)] public double MagicPerDay;
+    [ProtoMember(10)] public double Held;
 
     public Supply Supply
     {
-        get => new(Magic, MagicDay, MagicPerDay, Reserve.Most(Height));
+        get => new(Magic, MagicDay, MagicPerDay, Reserve.Most(Height) - Held);
         set => (Magic, MagicDay, MagicPerDay) = (value.Left, value.Day, value.PerDay);
     }
 
@@ -108,6 +109,16 @@ public class Bonds : ModSystem
         bonds.Find(bond => bond.Uid == uid) is { } bond && (HeartOf(bond)?.Supply ?? bond.Supply).On(api.World.Calendar.TotalDays).Without(magic) != null;
 
     public bool Pay(string uid, double magic) => bonds.Find(bond => bond.Uid == uid) is { } bond && Spend(bond, magic);
+
+    public double HeldFrom(BlockPos foot) => bonds.Find(bond => bond.IsWith(foot))?.Held ?? 0;
+
+    public void Hold(string uid, double magic)
+    {
+        if (bonds.Find(bond => bond.Uid == uid) is not { } bond) return;
+        // counts the days so far, or a freed place fills at once
+        Spend(bond, 0);
+        bond.Held = magic;
+    }
 
     BlockEntityHeart? HeartOf(Bond bond) => api.ModLoader.GetModSystem<Hearts>().Of(bond);
 

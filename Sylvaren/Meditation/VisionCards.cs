@@ -26,17 +26,7 @@ sealed class VisionCards(ICoreClientAPI capi) : IDisposable
         using (var ctx = new Context(surface))
         {
             double centre = Width / 2.0;
-            ctx.Save();
-            ctx.Translate(Math.Round(centre - RuneSize / 2.0), 4);
-            Ink.Pixelated(ctx, RuneSize, 2, c =>
-            {
-                c.PushGroup();
-                RunePainter.DrawRune(c, RuneSize / 2.0, RuneSize / 2.0, RuneSize * 0.4, 0, figure, 3, RunePainter.PlaceSeed(0), LetterCircle.Bold);
-                using var drawn = c.PopGroup();
-                c.SetSourceRGBA(1, 1, 1, 1);
-                c.Mask(drawn);
-            });
-            ctx.Restore();
+            RunePainter.DrawFlat(ctx, centre, 4 + RuneSize / 2, RuneSize * 0.4, 2, figure, 3, LetterCircle.Bold, new(1, 1, 1));
             ctx.SetSourceRGBA(1, 1, 1, 0.95);
             font.DrawFromTop(ctx, rune, Math.Round((centre - font.WidthInBookPixels(rune) / 2) / 2) * 2, RuneSize + 10);
         }

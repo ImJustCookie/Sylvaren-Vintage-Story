@@ -47,6 +47,23 @@ public static class RunePainter
         ctx.Paint();
     }
 
+    public static void DrawFlat(Context target, double cx, double cy, double r, double pixel, Figure figure, double lineWidth, LetterCircle letter, Ink.Colour colour)
+    {
+        // marks stick out of the letter
+        double half = Math.Ceiling((r * DiscReach + lineWidth) / pixel) * pixel;
+        target.Save();
+        target.Translate(cx - half, cy - half);
+        Ink.Pixelated(target, 2 * half, pixel, ctx =>
+        {
+            ctx.PushGroup();
+            DrawRune(ctx, half, half, r, 0, figure, lineWidth, PlaceSeed(0), letter);
+            using var drawn = ctx.PopGroup();
+            Ink.Use(ctx, colour, 1);
+            ctx.Mask(drawn);
+        });
+        target.Restore();
+    }
+
     public static void DrawInDisc(Context ctx, double x, double y, double r, double rotation, Figure figure, Ink.Colour chalk, Action drawRune)
     {
         var openings = new List<(double X, double Y, double R)>();

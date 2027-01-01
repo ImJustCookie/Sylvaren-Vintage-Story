@@ -79,14 +79,14 @@ public static class BookPainter
             for (int i = 0; i < page.Runes.Count; i++)
             {
                 var at = RuneArea(art, page.Riddle, i, page.Runes.Count);
-                GlyphFromTopMiddle(ctx, page.Runes[i].Figure, at.X + at.W / 2, at.Y, RuneSize, Grain, 3, LetterCircle.Bold);
+                GlyphFromTopMiddle(ctx, page.Runes[i].Figure, at.X + at.W / 2, at.Y, RuneSize, 3, LetterCircle.Bold);
                 Text(ctx, art.BodyFont, page.Runes[i].Code, at.X + at.W / 2, at.Y + RuneSize + 4, art.Accent, 1, align: 0.5);
             }
         NotesPart(ctx, art, text, page.Note, page.Caret);
     }
 
     public static void Name(Context ctx, Figure name) =>
-        GlyphFromTopMiddle(ctx, name, RightX + RightW / 2, Top + (Height - Top - BigRune) / 2, BigRune, Grain, 6, LetterCircle.Bold);
+        GlyphFromTopMiddle(ctx, name, RightX + RightW / 2, Top + (Height - Top - BigRune) / 2, BigRune, 6, LetterCircle.Bold);
 
     public static void RuneList(Context ctx, BookArt art, BookText text, IReadOnlyList<(string Code, Figure Figure)> runes)
     {
@@ -95,14 +95,14 @@ public static class BookPainter
         for (int i = 0; i < runes.Count; i++)
         {
             var at = RuneCellArea(i);
-            GlyphFromTopMiddle(ctx, runes[i].Figure, at.X + at.W / 2, at.Y + 14, CellRune, Grain, 3, LetterCircle.Bold);
+            GlyphFromTopMiddle(ctx, runes[i].Figure, at.X + at.W / 2, at.Y + 14, CellRune, 3, LetterCircle.Bold);
             Text(ctx, art.BodyFont, runes[i].Code, at.X + at.W / 2, at.Y + CellRune + 22, art.Accent, 1, align: 0.5);
         }
     }
 
     public static void Rune(Context ctx, BookArt art, BookText text, RunePage page)
     {
-        GlyphFromTopMiddle(ctx, page.Figure, LeftX + LeftW / 2, Top + 150, BigRune, Grain, 6, LetterCircle.Guides);
+        GlyphFromTopMiddle(ctx, page.Figure, LeftX + LeftW / 2, Top + 150, BigRune, 6, LetterCircle.Guides);
         Title(ctx, art, page.Name, RightX);
         Initial(ctx, art, art.BodyFont, text.PresentIn, RightX, Top + 130);
         for (int i = 0; i < page.Spells.Count; i++) Text(ctx, art.BodyFont, page.Spells[i], RightX + 16, SpellArea(i).Y + 6, art.Accent, 1);
@@ -214,20 +214,8 @@ public static class BookPainter
         return next;
     }
 
-    static void GlyphFromTopMiddle(Context ctx, Figure figure, double cx, double y, double size, double pixel, double width, LetterCircle letter)
-    {
-        ctx.Save();
-        ctx.Translate(Math.Round((cx - size / 2) / Grain) * Grain, Math.Round(y));
-        Ink.Pixelated(ctx, size, pixel, c =>
-        {
-            c.PushGroup();
-            RunePainter.DrawRune(c, size / 2, size / 2, size * 0.4, 0, figure, width, RunePainter.PlaceSeed(0), letter);
-            using var drawn = c.PopGroup();
-            Ink.Use(c, inkColour, 1);
-            c.Mask(drawn);
-        });
-        ctx.Restore();
-    }
+    static void GlyphFromTopMiddle(Context ctx, Figure figure, double cx, double y, double size, double width, LetterCircle letter) =>
+        RunePainter.DrawFlat(ctx, Math.Round((cx - size / 2) / Grain) * Grain + size / 2, Math.Round(y) + size / 2, size * 0.4, Grain, figure, width, letter, inkColour);
 
     static void Note(Context ctx, PixelFont font, string text, int? caret)
     {

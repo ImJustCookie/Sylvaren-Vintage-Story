@@ -7,7 +7,7 @@ namespace Sylvaren.FloorCircle;
 
 public static class RunePanelPainter
 {
-    public const double RuneRadius = 0.38;
+    public const double RuneRadius = 0.36;
 
     const double PanelSize = 256, Corner = 0.12;
 

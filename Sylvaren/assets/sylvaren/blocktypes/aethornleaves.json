@@ -1,0 +1,103 @@
+{
+    code: "aethornleaves",
+    class: "BlockWithLeavesMotion",
+    behaviors: [{ name: "RainDrip" }],
+    variantgroups: [
+        { code: "type", states: ["plain", "branchy", "lit", "thin", "twig"] },
+        { code: "color", states: ["blood", "bone", "night", "oak", "yew", "birch", "silver"] }
+    ],
+    creativeinventory: { "general": ["*-plain-*", "*-branchy-*", "*-lit-*"], "flora": ["*-plain-*", "*-branchy-*", "*-lit-*"] },
+    attributes: {
+        treeFellingGroupCode: "1aethorn",
+        treeFellingGroupSpreadIndex: 0
+    },
+    shapeByType: {
+        "*-thin-*": {
+            base: "block/aethorn/leaves-thin",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*-twig-*": {
+            base: "block/aethorn/leaves-twig",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*": {
+            base: "game:block/plant/leaves/normal",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        }
+    },
+    lod0ShapeByType: {
+        "*-thin-*": {
+            base: "block/aethorn/leaves-thin",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*-twig-*": {
+            base: "block/aethorn/leaves-twig",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*-branchy-*": {
+            base: "block/aethorn/leaves-branchy",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        },
+        "*": {
+            base: "game:block/plant/leaves/normal-lod0",
+            rotateY: 10,
+            alternates: [{ rotateY: 70 }, { rotateY: 130 }, { rotateY: 190 }, { rotateY: 250 }, { rotateY: 310 }]
+        }
+    },
+    shapeInventoryByType: {
+        "*-branchy-*": { base: "block/aethorn/leaves-branchy" },
+        "*-thin-*": { base: "block/aethorn/leaves-thin" },
+        "*-twig-*": { base: "block/aethorn/leaves-twig" },
+        "*": { base: "game:block/plant/leaves/normal-lod0" }
+    },
+    textures: {
+        largeleaves: { base: "block/aethorn/leaves/large*" },
+        smallleaves: { base: "block/aethorn/leaves/small*" },
+        branch: { base: "block/aethorn/leaves/branch" }
+    },
+    climateColorMap: "sylvaren-{color}",
+    renderpass: "OpaqueNoCull",
+    faceCullMode: "CollapseMaterial",
+    vertexFlags: { zOffset: 4, windMode: "Leaves", glowLevel: 145 },
+    lightHsvByType: {
+        "*-lit-blood": [1, 2, 14],
+        "*-lit-bone": [7, 1, 14],
+        "*-lit-night": [50, 1, 14],
+        "*-lit-oak": [20, 1, 14],
+        "*-lit-yew": [20, 1, 14],
+        "*-lit-birch": [7, 2, 14],
+        "*-lit-silver": [42, 1, 14]
+    },
+    lightAbsorption: 1,
+    sideopaque: { all: false },
+    sidesolid: { all: false },
+    sideao: { all: true },
+    emitSideAo: { all: false },
+    collisionbox: null,
+    snowCoverage: true,
+    blockmaterial: "Leaves",
+    replaceable: 4000,
+    resistance: 0.5,
+    materialDensity: 300,
+    combustibleProps: { burnTemperature: 600, burnDuration: 10 },
+    dropsByType: {
+        "*-branchy-*": [
+            { type: "block", code: "aethorncutting-{color}-free", quantity: { avg: 0.04, var: 0 } },
+            { type: "item", code: "game:stick", quantity: { avg: 0.8, var: 0 } }
+        ],
+        "*": [{ type: "item", code: "game:stick", quantity: { avg: 0.02, var: 0 } }]
+    },
+    sounds: {
+        break: "game:block/plant",
+        place: "game:block/plant",
+        hit: "game:block/plant",
+        walk: "game:walk/grass",
+        inside: "game:walk/inside/leafy/bushrustle*"
+    }
+}

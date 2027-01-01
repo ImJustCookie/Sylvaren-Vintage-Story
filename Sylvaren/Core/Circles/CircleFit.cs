@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Circles;
 
 public enum RingVerdict { NotARing, TooSmall, TooBig, OffTheGrid, Fits }
@@ -15,9 +11,9 @@ public static class CircleFit
     public const int Slip = 4;
     public const int Gap = 2;
     public const int Sectors = 36;
+    public const int MostMarks = 1800;
 
-    // others spoil the ring only inside it, strays wherever they are
-    public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? others = null, int strays = 0)
+    public static (RingVerdict Verdict, int X, int Z) Read(IReadOnlyCollection<(int X, int Z)> marks, IEnumerable<(int X, int Z)>? spoiling = null, int strays = 0)
     {
         if (marks.Count < Sectors || Fit(marks) is not { } fit) return (RingVerdict.NotARing, 0, 0);
         var (cx, cz, radius) = fit;
@@ -34,7 +30,7 @@ public static class CircleFit
             sectors[(int)((Math.Atan2(dz, dx) + Math.PI) / (2 * Math.PI) * Sectors) % Sectors] = true;
         }
         int inside = 0;
-        foreach (var (x, z) in others ?? [])
+        foreach (var (x, z) in spoiling ?? [])
         {
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
             if (Math.Sqrt(dx * dx + dz * dz) < radius - Tolerance) inside++;
@@ -69,7 +65,7 @@ public static class CircleFit
         var found = new HashSet<(int X, int Z)>();
         var todo = new Stack<(int X, int Z)>();
         todo.Push(start);
-        while (todo.Count > 0)
+        while (todo.Count > 0 && found.Count <= MostMarks)
         {
             var (x, z) = todo.Pop();
             for (int dx = -Gap; dx <= Gap; dx++)

@@ -32,7 +32,7 @@ public static class Perch
         }
         if (Summon.Of(api, entity) is not { Alive: true } familiar || familiar.EntityId != toggle.Familiar || entity.Pos.DistanceTo(familiar.Pos) > SylvarenConfig.ReachOf(api.World)) return;
         entity.WatchedAttributes.SetString(Key, familiar.Code.EndVariant());
-        Summon.Dismiss(familiar, entity);
+        Summon.SaveOnOwner(familiar, entity);
     }
 
     static Vec3d? Spot(ICoreServerAPI api, EntityPlayer player, PerchToggle toggle)
@@ -44,7 +44,7 @@ public static class Perch
     }
 
     // despawn and perch update land a moment apart
-    public static void Linger(ICoreClientAPI capi, EntityPlayer player, byte[]? light)
+    public static void KeepShownForAMoment(ICoreClientAPI capi, EntityPlayer player, byte[]? light)
     {
         player.LightHsv = light;
         capi.Event.RegisterCallback(_ =>

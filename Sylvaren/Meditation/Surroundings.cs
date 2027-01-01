@@ -1,6 +1,5 @@
-using System;
-using System.Collections.Generic;
 using Sylvaren.Core.Meditation;
+using Sylvaren.Tree;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -13,31 +12,42 @@ public static class Surroundings
     const double Above = 1.5;
 
     static readonly string[] remains = ["carcass-", "drycarcass-", "bonyremains-"];
+    const int Sparse = 2, Meadow = 2;
+
     static readonly string[] flames = ["lantern", "candle", "bunchocandles"];
 
     // blocks change rarely, so the caller keeps this and walks them again only now and then
-    public static List<(Trace, (double, double, double))> Blocks(IWorldAccessor world, Vec3d centre)
+    public static List<(Trace Trace, (double, double, double) At, BlockPos From)> TracesAmongBlocks(IWorldAccessor world, Vec3d centre)
     {
         int range = (int)SylvarenConfig.VisionRangeOf(world);
-        var traces = new List<(Trace, (double, double, double))>();
+        var traces = new List<(Trace, (double, double, double), BlockPos)>();
         var middle = centre.AsBlockPos;
+        var at = middle.Copy();
         world.BlockAccessor.WalkBlocks(middle.AddCopy(-range), middle.AddCopy(range), (block, x, y, z) =>
         {
-            if (block.Id != 0 && TraceOf(world, block, x, y, z) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5)));
+            if (block.Id == 0) return;
+            at.Set(x, y, z);
+            if (TraceOf(world, block, at) is { } trace) traces.Add((trace, (x + 0.5, y + Above, z + 0.5), at.Copy()));
+            else if (y == middle.Y + 1 && IsTrunk(world, block, at))
+            {
+                var (dx, dz) = Vision.SideFacing(middle.X - x, middle.Z - z);
+                if (BlockBeside(world, at, dx, 0, dz).Id == 0)
+                    traces.Add((Trace.Trunk, (x + dx + 0.5, y + 0.5, z + dz + 0.5), at.Copy()));
+            }
         });
         return traces;
     }
 
-    public static List<Point> Of(ICoreServerAPI api, IServerPlayer player, Vec3d centre, List<(Trace, (double, double, double))> blocks)
+    public static List<Point> Of(ICoreServerAPI api, IServerPlayer player, Vec3d centre, List<(Trace Trace, (double, double, double) At, BlockPos From)> blocks)
     {
         var world = api.World;
         int range = (int)SylvarenConfig.VisionRangeOf(world);
-        var traces = new List<(Trace, (double, double, double))>(blocks);
+        var traces = blocks.Select(seen => (seen.Trace, seen.At)).ToList();
         var creatures = new List<(string, (double, double, double))>();
         foreach (var entity in world.GetEntitiesAround(centre, range, range, e => e.IsCreature && e is not EntityPlayer))
         {
             // rounded, or a grazing beast would resend the vision every time
-            var top = (Snap(entity.Pos.X), Snap(entity.Pos.Y + entity.SelectionBox.Y2 + 0.5), Snap(entity.Pos.Z));
+            var top = (SnapToHalfBlock(entity.Pos.X), SnapToHalfBlock(entity.Pos.Y + entity.SelectionBox.Y2 + 0.5), SnapToHalfBlock(entity.Pos.Z));
             if (entity.Alive) creatures.Add((entity.Code.FirstCodePart(), top));
             else if (entity.GetBehavior<EntityBehaviorHarvestable>() is { IsHarvested: false }) traces.Add((Trace.Remains, top));
         }
@@ -46,17 +56,18 @@ public static class Surroundings
             traces, creatures, Moon(api, centre));
     }
 
-    public static bool Holds(IWorldAccessor world, (Trace Trace, (double X, double Y, double Z) At) trace)
+    public static bool IsStillThere(IWorldAccessor world, (Trace Trace, (double, double, double) At, BlockPos From) seen)
     {
-        int x = (int)Math.Floor(trace.At.X), y = (int)Math.Floor(trace.At.Y - Above), z = (int)Math.Floor(trace.At.Z);
-        var block = world.BlockAccessor.GetBlock(new BlockPos(x, y, z));
-        return block.Id != 0 && TraceOf(world, block, x, y, z) == trace.Trace;
+        var at = seen.From;
+        var block = world.BlockAccessor.GetBlock(at);
+        if (block.Id == 0) return false;
+        return seen.Trace == Trace.Trunk ? IsTrunk(world, block, at) : TraceOf(world, block, at) == seen.Trace;
     }
 
     static (double, double, double)? Dark(IWorldAccessor world, IServerPlayer player, Vec3d centre)
     {
         var room = world.Api.ModLoader.GetModSystem<RoomRegistry>().GetRoomForPosition(centre.AsBlockPos);
-        if (!Vision.IsDark(room.ExitCount, room.SkylightCount, room.NonSkylightCount, Shines(player.Entity.LeftHandItemSlot) || Shines(player.Entity.RightHandItemSlot))) return null;
+        if (!Vision.IsDarkRoom(room.ExitCount, room.SkylightCount, room.NonSkylightCount, Shines(player.Entity.LeftHandItemSlot) || Shines(player.Entity.RightHandItemSlot))) return null;
         var blocks = world.BlockAccessor;
         var free = new List<(double, double, double)>();
         var at = new BlockPos(centre.AsBlockPos.dimension);
@@ -78,16 +89,47 @@ public static class Surroundings
     static bool Shines(ItemSlot? hand) =>
         hand?.Itemstack is { } held && held.Collectible.Code.Domain != "sylvaren" && held.Collectible.GetLightHsv(null, null, held) is { } light && light[2] > 0;
 
-    static Trace? TraceOf(IWorldAccessor world, Block block, int x, int y, int z)
+    static Trace? TraceOf(IWorldAccessor world, Block block, BlockPos at)
     {
         string path = block.Code?.Path ?? "";
         if (Starts(path, remains)) return Trace.Remains;
+        if (Garden.IsFlower(block)) return Vision.IsAmongFlowers(FlowersAround(world, at)) ? Trace.Flowers : null;
+        if (block.LiquidCode == "water") return at.X % Sparse == 0 && at.Z % Sparse == 0 && IsOpenWater(world, at) ? Trace.Water : null;
         if (block.LightHsv[2] == 0) return null;
         if (path.StartsWith("torch-", StringComparison.Ordinal)) return block.Variant["state"] == "lit" ? Trace.Fire : null;
         if (Starts(path, flames)) return Trace.Fire;
-        var pos = new BlockPos(x, y, z);
-        return block.GetInterface<IHeatSource>(world, pos)?.GetHeatStrength(world, pos, pos) > 0 ? Trace.Fire : null;
+        return block.GetInterface<IHeatSource>(world, at)?.GetHeatStrength(world, at, at) > 0 ? Trace.Fire : null;
     }
+
+    static int FlowersAround(IWorldAccessor world, BlockPos at)
+    {
+        int flowers = -1;
+        world.BlockAccessor.WalkBlocks(at.AddCopy(-Meadow, -1, -Meadow), at.AddCopy(Meadow, 1, Meadow), (block, _, _, _) =>
+        {
+            if (Garden.IsFlower(block)) flowers++;
+        });
+        return flowers;
+    }
+
+    static bool IsOpenWater(IWorldAccessor world, BlockPos at) =>
+        BlockBeside(world, at, 0, 1, 0).Id == 0 && BlockBeside(world, at, 1, 0, 0).LiquidCode == "water" && BlockBeside(world, at, 0, 0, 1).LiquidCode == "water";
+
+    static Block BlockBeside(IWorldAccessor world, BlockPos at, int dx, int dy, int dz) =>
+        world.BlockAccessor.GetBlockRaw(at.X + dx, at.InternalY + dy, at.Z + dz);
+
+    static bool IsTrunk(IWorldAccessor world, Block block, BlockPos at)
+    {
+        if (block is BlockAethornWood) return true;
+        if (!IsGrownLog(block)) return false;
+        for (int dx = -1; dx <= 1; dx += 2)
+            for (int dz = -1; dz <= 1; dz += 2)
+                if (Log(dx, 0) && Log(0, dz) && Log(dx, dz)) return true;
+        return false;
+
+        bool Log(int dx, int dz) => IsGrownLog(BlockBeside(world, at, dx, 0, dz));
+    }
+
+    static bool IsGrownLog(Block block) => block.Code?.Path.StartsWith("log-grown-", StringComparison.Ordinal) == true;
 
     static bool Starts(string path, string[] prefixes)
     {
@@ -96,7 +138,7 @@ public static class Surroundings
         return false;
     }
 
-    static double Snap(double value) => Math.Round(value * 2) / 2;
+    static double SnapToHalfBlock(double value) => Math.Round(value * 2) / 2;
 
     static (double, double, double)? Moon(ICoreServerAPI api, Vec3d centre)
     {

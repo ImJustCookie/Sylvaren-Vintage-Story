@@ -1,0 +1,109 @@
+using Sylvaren.Core.Trees;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+
+namespace Sylvaren.Tree;
+
+readonly record struct Step(Spot At, int Was, int Block);
+
+sealed class Shape
+{
+    // light has to be there before the leaves it falls on
+    const int LightBeforeLeaves = 1;
+
+    const int AboveHeart = 3;
+
+    readonly AethornBlocks blocks;
+    readonly IBlockAccessor world;
+    readonly BlockPos foot, at;
+    readonly HashSet<Spot> old = [];
+    readonly IReadOnlySet<Spot> logs;
+
+    readonly bool isWild;
+
+    Shape(AethornBlocks blocks, IBlockAccessor world, BlockPos foot, int seed, int height, int from, HeartPlace? current, Spot? side = null, bool isWild = false)
+    {
+        (this.blocks, this.world, this.foot, at, this.isWild) = (blocks, world, foot, foot.Copy(), isWild);
+        var tree = new Skeleton(seed);
+        var ground = Land.GroundAround(world, foot);
+        if (from > 0) old = CellsOf(new Wood(tree, from).OnGround(ground, side));
+        var whole = new Wood(tree, height).OnGround(ground, side);
+        logs = whole.Logs;
+        var room = new Room(whole, new Leaves(whole), SiteAt);
+        IsTight = current == null && room.IsTight;
+        if (IsTight) return;
+
+        var heart = current ?? room.Heart!;
+        var hole = heart.Blocks.ToHashSet();
+        if (current == null) Heart = [.. hole.OrderBy(part => part == heart.At).Select(part => Change(part, part == heart.At ? blocks.Heart(heart) : blocks.HeartPart))];
+        var wanted = Wanted(room);
+        BlocksOnceWhole = wanted.Count;
+        if (from > 0 && current == null)
+            Bark = [.. from log in room.Wood.Logs
+                       where !hole.Contains(log)
+                       from way in Enumerable.Range(0, BarkFace.Sides.Count)
+                       let face = new BarkFace(log, way)
+                       where !wanted.ContainsKey(face.Front) && SiteAt(face.Front) == Site.Free
+                       select face];
+        var steps = wanted.Where(cell => !hole.Contains(cell.Key) && SiteAt(cell.Key) == Site.Free).Select(cell => Change(cell.Key, cell.Value))
+            .Concat(old.Where(cell => !hole.Contains(cell) && !wanted.ContainsKey(cell) && blocks.Owns(BlockAt(cell))).Select(cell => Change(cell, 0)))
+            .Where(step => step.Was != step.Block)
+            .ToLookup(step => current == null && IsLow(step, room.Wood, heart));
+        Trunk = [.. steps[true]];
+        Rest = [.. steps[false].OrderBy(step => Far(step.At) - (step.Block == blocks.Lit ? LightBeforeLeaves : 0))];
+    }
+
+    public bool IsTight { get; }
+
+    public IReadOnlyList<Step> Heart { get; } = [];
+
+    public IReadOnlyList<Step> Trunk { get; } = [];
+
+    public IReadOnlyList<Step> Rest { get; } = [];
+
+    public IReadOnlyCollection<BarkFace> Bark { get; } = [];
+
+    public int BlocksOnceWhole { get; }
+
+    public static Shape InTheWild(AethornBlocks blocks, IBlockAccessor land, BlockPos foot, int seed, int height) => new(blocks, land, foot, seed, height, 0, null, isWild: true);
+
+    public static void Find(ICoreAPI api, AethornBlocks blocks, BlockPos foot, int seed, int height, int from, HeartPlace? current, Spot? side, System.Action<Shape> then)
+    {
+        var world = api.World.GetBlockAccessor(false, false, false);
+        TyronThreadPool.QueueTask(() =>
+        {
+            var shape = new Shape(blocks, world, foot.Copy(), seed, height, from, current, side);
+            api.Event.EnqueueMainThreadTask(() => then(shape), "sylvaren-shape");
+        }, "sylvaren-shape");
+    }
+
+    static HashSet<Spot> CellsOf(Wood wood) => [.. wood.Logs, .. wood.Twigs, .. new Leaves(wood).Blocks];
+
+    Dictionary<Spot, int> Wanted(Room room)
+    {
+        var glow = new CrownLight(room.Wood, room.Leaves);
+        var wanted = room.Wood.Logs.ToDictionary(log => log, log => blocks.TrunkWithBareJoints(room.Wood.Logs, log));
+        foreach (var twig in room.Wood.Twigs) wanted[twig] = blocks.Branchy;
+        foreach (var leaf in room.Leaves.Blocks) wanted[leaf] = glow.Blocks.Contains(leaf) ? blocks.Lit : blocks.Plain;
+        return wanted;
+    }
+
+    bool IsLow(Step step, Wood wood, HeartPlace heart) =>
+        wood.Logs.Contains(step.At) && step.At.Y <= heart.At.Y + AboveHeart || BlockAt(step.At) is BlockHeart;
+
+    Site SiteAt(Spot cell)
+    {
+        var block = BlockAt(cell);
+        if (Land.IsWater(block) && logs.Contains(cell)) return Site.Free;
+        bool isCutting = cell == (0, 0, 0) && block.FirstCodePart() == "aethorncutting";
+        bool isInTheWay = isWild && block.BlockMaterial == EnumBlockMaterial.Wood && Land.SiteOf(block) == Site.Natural;
+        if (Land.IsDeepSnow(block) && (isWild || cell.Y < 0)) return Site.Natural;
+        return isCutting || isInTheWay || old.Contains(cell) && blocks.Owns(block) ? Site.Free : Land.SiteOf(block);
+    }
+
+    Step Change(Spot cell, int block) => new(cell, BlockAt(cell).Id, block);
+
+    Block BlockAt(Spot cell) => world.GetBlock(at.Set(foot.X + cell.X, foot.Y + cell.Y, foot.Z + cell.Z));
+
+    static double Far(Spot at) => System.Math.Sqrt(at.X * at.X + at.Y * at.Y + at.Z * at.Z);
+}

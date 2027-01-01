@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Sylvaren.Core.Chalk;
 using Sylvaren.FloorCircle;
 using Vintagestory.API.Client;
@@ -11,8 +10,7 @@ public static class ChalkShape
 {
     const double Lift = 0.05;
     const int Glow = 120;
-    // how much darker a grain of chalk may be
-    const double PlainGrain = 0.10, MagicGrain = 0.05;
+    const double DarkestPlainGrain = 0.10, DarkestMagicGrain = 0.05;
 
     public static Shape Of(Scribble?[] faces, BlockPos pos)
     {
@@ -29,8 +27,7 @@ public static class ChalkShape
         return new Shape { Elements = [.. elements] };
     }
 
-    // one quad per voxel; glowing quads are temporal chalk
-    public static void Grain(MeshData mesh, BlockPos pos)
+    public static void AddGrain(MeshData mesh, BlockPos pos)
     {
         int seed = Hand.Seed(pos.X, pos.Y, pos.Z);
         for (int quad = 0; quad < mesh.VerticesCount / 4; quad++)
@@ -39,7 +36,7 @@ public static class ChalkShape
             float x = 0, y = 0, z = 0;
             for (int i = first; i < first + 4; i++) (x, y, z) = (x + mesh.xyz[i * 3], y + mesh.xyz[i * 3 + 1], z + mesh.xyz[i * 3 + 2]);
             int vx = (int)(x * 4), vy = (int)(y * 4), vz = (int)(z * 4);
-            double grain = (mesh.Flags[first] & 0xff) > 0 ? MagicGrain : PlainGrain;
+            double grain = (mesh.Flags[first] & 0xff) > 0 ? DarkestMagicGrain : DarkestPlainGrain;
             float by = (float)(1 - grain * Ink.PixelHash(vx + 37 * vz + 16 * seed, vy + 131));
             for (int i = first * 4; i < (first + 4) * 4; i++)
                 if (i % 4 != 3) mesh.Rgba[i] = (byte)(mesh.Rgba[i] * by);

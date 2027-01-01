@@ -1,0 +1,184 @@
+[
+  {
+    "op": "add",
+    "path": "/animations/-",
+    "file": "game:shapes/entity/humanoid/seraph-faceless.json",
+    "value": {
+      "name": "sylvaren-grief",
+      "code": "sylvaren-grief",
+      "quantityframes": 184,
+      "onActivityStopped": "EaseOut",
+      "onAnimationEnd": "EaseOut",
+      "keyframes": [
+        {
+          "frame": 0,
+          "elements": {
+            "LowerTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": 0 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": 0 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 }
+          }
+        },
+        {
+          "frame": 9,
+          "elements": {
+            "LowerTorso": { "offsetX": 0, "offsetY": -0.4, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": 14 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 10 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -26 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -26 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 50 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 50 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -10 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -10 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -25 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -25 }
+          }
+        },
+        {
+          "frame": 19,
+          "elements": {
+            "LowerTorso": { "offsetX": 1, "offsetY": -6.7, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 10 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 6 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -3 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -3 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 88 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 88 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -14 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -14 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 }
+          }
+        },
+        {
+          "frame": 28,
+          "elements": {
+            "LowerTorso": { "offsetX": 3, "offsetY": -7.6, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 30 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 22 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -34 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -34 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 120 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 120 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -34 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -34 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 }
+          }
+        },
+        {
+          "frame": 70,
+          "elements": {
+            "LowerTorso": { "offsetX": 3, "offsetY": -7.5, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 27 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 24 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -33 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -33 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 119 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 119 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -32 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -32 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 }
+          }
+        },
+        {
+          "frame": 138,
+          "elements": {
+            "LowerTorso": { "offsetX": 3, "offsetY": -7.6, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 31 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 20 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -34 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -34 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 120 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 120 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -35 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -35 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -14 }
+          }
+        },
+        {
+          "frame": 160,
+          "elements": {
+            "LowerTorso": { "offsetX": 1, "offsetY": -2.6, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 18 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 8 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -40 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -40 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 86 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 86 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": -22 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": -22 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -20 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": -20 }
+          }
+        },
+        {
+          "frame": 183,
+          "elements": {
+            "LowerTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperTorso": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "Head": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerFootL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerFootR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "UpperArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": -4, "rotationY": 0, "rotationZ": 0 },
+            "UpperArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 4, "rotationY": 0, "rotationZ": 0 },
+            "LowerArmL": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 },
+            "LowerArmR": { "offsetX": 0, "offsetY": 0, "offsetZ": 0, "rotationX": 0, "rotationY": 0, "rotationZ": 0 }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/client/animations/-",
+    "file": "game:entities/humanoid/player.json",
+    "value": {
+      "code": "sylvaren-grief",
+      "animation": "sylvaren-grief",
+      "blendMode": "Average",
+      "weight": 0.01,
+      "easeInSpeed": 8,
+      "easeOutSpeed": 4,
+      "animationSpeed": 1,
+      "elementWeight": {
+        "LowerTorso": 2000,
+        "UpperTorso": 2000,
+        "Head": 2000,
+        "UpperFootL": 2000,
+        "UpperFootR": 2000,
+        "LowerFootL": 2000,
+        "LowerFootR": 2000,
+        "UpperArmL": 2000,
+        "UpperArmR": 2000,
+        "LowerArmL": 2000,
+        "LowerArmR": 2000
+      },
+      "elementBlendMode": {
+        "LowerTorso": "Average",
+        "UpperTorso": "Average",
+        "Head": "Average",
+        "UpperFootL": "Average",
+        "UpperFootR": "Average",
+        "LowerFootL": "Average",
+        "LowerFootR": "Average",
+        "UpperArmL": "Average",
+        "UpperArmR": "Average",
+        "LowerArmL": "Average",
+        "LowerArmR": "Average"
+      }
+    }
+  }
+]

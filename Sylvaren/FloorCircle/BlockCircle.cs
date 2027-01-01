@@ -13,16 +13,16 @@ public class BlockCircle : Block
         if (ChalkStick.IsIn(hand) || BlockEntityCircle.At(world, selection.Position) is not { } circle || circle.PlaceAt(selection) is not int place
             || circle.Circle.FigureAt(place).IsEmpty)
             return base.OnBlockInteractStart(world, byPlayer, blockSel);
-        if (world.Side == EnumAppSide.Server) circle.Offer(byPlayer, hand, place);
+        if (world.Side == EnumAppSide.Server) circle.Offerings.LayOrTakeBack(byPlayer, hand, place);
         return true;
     }
 
     public override byte[] GetLightHsv(IBlockAccessor blockAccessor, BlockPos pos, ItemStack? stack = null) =>
-        pos != null && blockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light is { } light ? light : base.GetLightHsv(blockAccessor, pos, stack);
+        pos != null && blockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light.Hsv is { } light ? light : base.GetLightHsv(blockAccessor, pos, stack);
 
     public override void OnBlockRemoved(IWorldAccessor world, BlockPos pos)
     {
-        world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Darken();
+        world.BlockAccessor.GetBlockEntity<BlockEntityCircle>(pos)?.Light.TurnOff();
         base.OnBlockRemoved(world, pos);
     }
 

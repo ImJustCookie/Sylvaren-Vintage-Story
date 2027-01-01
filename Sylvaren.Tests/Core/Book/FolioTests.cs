@@ -10,7 +10,7 @@ public class FolioTests
     [InlineData(2, "v")]
     [InlineData(4, "ix")]
     [InlineData(20, "xli")]
-    public void SpellsSitOnOddPages(int spell, string folio) => Assert.Equal(folio, Folio.Of(spell));
+    public void SpellsSitOnOddPages(int spell, string folio) => Assert.Equal(folio, Folio.RightPageOf(spell));
 
     [Theory]
     [InlineData(4, "iv")]

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Numerics;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Runes;
@@ -12,8 +8,7 @@ public readonly record struct Anchor(int Place, int Slot, int Turn);
 
 public sealed class Circle
 {
-    // drawn as a sigil, only to meditate on: no runes, never cast
-    public const string Meditation = "meditation";
+    const string MeditationSigil = "meditation";
 
     readonly Figure[] figures = new Figure[Layout.Places];
     readonly byte[] sizes = Enumerable.Repeat((byte)1, Layout.Places).ToArray();
@@ -21,15 +16,13 @@ public sealed class Circle
     readonly SortedSet<(int A, int B)> lines = [];
     readonly List<Anchor> anchors = [];
     // per place, in the rune's written frame so turning keeps them
-    readonly byte[] strokeInks = Enumerable.Repeat(ChalkInk.Old.ToByte(), Layout.Places * Figure.StrokeCount).ToArray();
-    readonly byte[] markInks = Enumerable.Repeat(ChalkInk.Old.ToByte(), Layout.Places * Figure.Dots).ToArray();
+    readonly byte[] strokeInks = Enumerable.Repeat(ChalkInk.MagicWhite.ToByte(), Layout.Places * Figure.StrokeCount).ToArray();
+    readonly byte[] markInks = Enumerable.Repeat(ChalkInk.MagicWhite.ToByte(), Layout.Places * Figure.Dots).ToArray();
     readonly Dictionary<(int A, int B), ChalkInk> lineInks = [];
 
     public Trigger Trigger { get; set; }
 
     public string? Spell { get; private set; }
-
-    public bool IsMeditation => Spell == Meditation;
 
     public IReadOnlyList<Anchor> Anchors => anchors;
 
@@ -39,15 +32,11 @@ public sealed class Circle
 
     public int Gap { get; private set; }
 
-    // who chose the spell; empty for circles from before
     public string Author { get; private set; } = "";
 
-    public ChalkInk BorderInk { get; set; } = ChalkInk.Old;
+    public ChalkInk BorderInk { get; set; } = ChalkInk.MagicWhite;
 
-    public ChalkInk SeamInk { get; set; } = ChalkInk.Old;
-
-    // the sigil's turn in degrees, it looks the same every 45
-    public int Tilt { get; set; }
+    public ChalkInk SeamInk { get; set; } = ChalkInk.MagicWhite;
 
     public IReadOnlyCollection<(int A, int B)> Lines => lines;
 
@@ -69,27 +58,24 @@ public sealed class Circle
         turns[place] = (byte)((turn % Figure.RingDots + Figure.RingDots) % Figure.RingDots);
     }
 
-    public ChalkInk StrokeInk(int place, int stroke) => ChalkInk.FromByte(strokeInks[place * Figure.StrokeCount + stroke]) ?? ChalkInk.Old;
+    public ChalkInk StrokeInk(int place, int stroke) => ChalkInk.FromByte(strokeInks[place * Figure.StrokeCount + stroke]) ?? ChalkInk.MagicWhite;
 
     public ChalkInk StrokeInk(int place, int a, int b) => StrokeInk(place, Figure.StrokeIndex(a, b) ?? 0);
 
-    // a and b as the rune lies on the ground, turned
     public ChalkInk LaidStrokeInk(int place, int a, int b) => StrokeInk(place, Unturned(place, a), Unturned(place, b));
 
     public ChalkInk LaidMarkInk(int place, int dot) => MarkInk(place, Unturned(place, dot));
 
-    // the ink most of the rune is written in, for its ring
-    public ChalkInk RuneInk(int place) =>
-        ChalkInk.MostUsed(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B))
-            .Concat(Enumerable.Range(0, Figure.Dots).Where(dot => WrittenAt(place).MarkAt(dot) != Mark.None).Select(dot => MarkInk(place, dot))), ChalkInk.Old);
+    public ChalkInk MainInkOfRune(int place) =>
+        ChalkInk.MostUsedOr(WrittenAt(place).StrokePairs().Select(s => StrokeInk(place, s.A, s.B))
+            .Concat(Enumerable.Range(0, Figure.Dots).Where(dot => WrittenAt(place).MarkAt(dot) != Mark.None).Select(dot => MarkInk(place, dot))), ChalkInk.MagicWhite);
 
     int Unturned(int place, int dot) => dot == Figure.Middle ? dot : (dot - turns[place] + Figure.RingDots) % Figure.RingDots;
 
-    public ChalkInk MarkInk(int place, int dot) => ChalkInk.FromByte(markInks[place * Figure.Dots + dot]) ?? ChalkInk.Old;
+    public ChalkInk MarkInk(int place, int dot) => ChalkInk.FromByte(markInks[place * Figure.Dots + dot]) ?? ChalkInk.MagicWhite;
 
-    public ChalkInk LineInk(int a, int b) => lineInks.GetValueOrDefault(Pair(a, b), ChalkInk.Old);
+    public ChalkInk LineInk(int a, int b) => lineInks.GetValueOrDefault(Pair(a, b), ChalkInk.MagicWhite);
 
-    // strokes and dots given as bits, written frame
     public void InkStrokes(int place, int strokes, ChalkInk ink)
     {
         for (int stroke = 0; stroke < Figure.StrokeCount; stroke++)
@@ -102,7 +88,6 @@ public sealed class Circle
             if ((dots & (1 << dot)) != 0) markInks[place * Figure.Dots + dot] = ink.ToByte();
     }
 
-    // lays the rune and inks what was drawn or traced again in another ink; returns the chalk it took
     public int Write(int place, Figure written, int turn, int traced, ChalkInk ink)
     {
         var before = WrittenAt(place);
@@ -129,8 +114,7 @@ public sealed class Circle
     public bool CanMove(int from, int to) =>
         IsPlace(from) && IsPlace(to) && from != to && !figures[from].IsEmpty && !IsAnchored(from) && !IsAnchored(to);
 
-    // a rune already there comes back the other way; lines to either place go
-    public bool Move(int from, int to)
+    public bool MoveOrSwap(int from, int to)
     {
         if (!CanMove(from, to)) return false;
         foreach (var (a, b) in lines.Where(l => l.A == from || l.B == from || l.A == to || l.B == to).ToList()) RemoveLine(a, b);
@@ -180,7 +164,7 @@ public sealed class Circle
     public bool AddLine(int a, int b, ChalkInk? ink = null)
     {
         if (!IsPlace(a) || !IsPlace(b) || a == b || !lines.Add(Pair(a, b))) return false;
-        lineInks[Pair(a, b)] = ink ?? ChalkInk.Old;
+        lineInks[Pair(a, b)] = ink ?? ChalkInk.MagicWhite;
         return true;
     }
 
@@ -225,80 +209,72 @@ public sealed class Circle
         foreach (var line in lines) writer.Write(LineInk(line.A, line.B).ToByte());
         writer.Write(BorderInk.ToByte());
         writer.Write(SeamInk.ToByte());
-        writer.Write((byte)Tilt);
         return stream.ToArray();
     }
 
     public static Circle FromBytes(byte[] bytes)
     {
-        var circle = new Circle();
         try
         {
             using var reader = new BinaryReader(new MemoryStream(bytes));
-            circle.Trigger = (Trigger)reader.ReadByte();
-            if (!Enum.IsDefined(circle.Trigger)) return new Circle();
-            for (int place = 0; place < Layout.Places; place++)
-            {
-                var figure = new Figure(reader.ReadUInt16(), reader.ReadUInt32());
-                if (!figure.IsEmpty && !figure.IsValid) return new Circle();
-                circle.figures[place] = figure;
-                int size = reader.ReadByte();
-                if (size != 1 && !circle.SetSize(place, size)) return new Circle();
-            }
-            for (int count = reader.ReadByte(); count > 0; count--)
-                if (!circle.AddLine(reader.ReadByte(), reader.ReadByte())) return new Circle();
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            string spell = reader.ReadString();
-            var given = new List<Anchor>();
-            for (int count = reader.ReadByte(); count > 0; count--)
-            {
-                var anchor = new Anchor(reader.ReadByte(), reader.ReadByte(), reader.ReadByte());
-                if (!IsPlace(anchor.Place) || anchor.Turn >= Figure.RingDots || given.Any(a => a.Place == anchor.Place)) return new Circle();
-                given.Add(anchor);
-            }
-            circle.Choose(spell.Length > 0 ? spell : null, given);
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            circle.Casts = reader.ReadByte();
-            circle.Armed = reader.ReadBoolean();
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            for (int place = 0; place < Layout.Places; place++)
-            {
-                circle.turns[place] = reader.ReadByte();
-                if (circle.turns[place] >= Figure.RingDots) return new Circle();
-            }
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            circle.Gap = reader.ReadByte();
-            if (circle.Gap >= Circles.Gap.Sides) return new Circle();
-            circle.Author = reader.ReadString();
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            if (!ReadInks(reader, circle.strokeInks) || !ReadInks(reader, circle.markInks)) return new Circle();
-            foreach (var line in circle.lines.ToList())
-            {
-                if (Ink(reader) is not { } ink) return new Circle();
-                circle.lineInks[line] = ink;
-            }
-            if (Ink(reader) is not { } border || Ink(reader) is not { } seam) return new Circle();
-            (circle.BorderInk, circle.SeamInk) = (border, seam);
-            if (reader.BaseStream.Position == reader.BaseStream.Length) return circle;
-            circle.Tilt = reader.ReadByte();
-            if (circle.Tilt >= 45) return new Circle();
+            return Read(reader) ?? new Circle();
         }
         catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException)
         {
             return new Circle();
         }
-        return circle;
     }
 
-    static ChalkInk? Ink(BinaryReader reader) => ChalkInk.FromByte(reader.ReadByte());
-
-    static bool ReadInks(BinaryReader reader, byte[] inks)
+    static Circle? Read(BinaryReader reader)
     {
-        for (int i = 0; i < inks.Length; i++)
+        var circle = new Circle { Trigger = (Trigger)reader.ReadByte() };
+        return Enum.IsDefined(circle.Trigger) && circle.ReadRunes(reader) && circle.ReadSpell(reader) && circle.ReadInks(reader) ? circle : null;
+    }
+
+    bool ReadRunes(BinaryReader reader)
+    {
+        for (int place = 0; place < Layout.Places; place++)
         {
-            inks[i] = reader.ReadByte();
-            if (ChalkInk.FromByte(inks[i]) == null) return false;
+            figures[place] = new Figure(reader.ReadUInt16(), reader.ReadUInt32());
+            if (!figures[place].IsEmpty && !figures[place].IsValid) return false;
+            int size = reader.ReadByte();
+            if (size != 1 && !SetSize(place, size)) return false;
         }
+        for (int count = reader.ReadByte(); count > 0; count--)
+            if (!AddLine(reader.ReadByte(), reader.ReadByte())) return false;
+        return true;
+    }
+
+    bool ReadSpell(BinaryReader reader)
+    {
+        string spell = reader.ReadString();
+        var given = new List<Anchor>();
+        for (int count = reader.ReadByte(); count > 0; count--)
+        {
+            var anchor = new Anchor(reader.ReadByte(), reader.ReadByte(), reader.ReadByte());
+            if (!IsPlace(anchor.Place) || anchor.Turn >= Figure.RingDots || given.Any(a => a.Place == anchor.Place)) return false;
+            given.Add(anchor);
+        }
+        // meditation once took a circle
+        Choose(spell is "" or MeditationSigil ? null : spell, given);
+        (Casts, Armed) = (reader.ReadByte(), reader.ReadBoolean());
+        for (int place = 0; place < Layout.Places; place++) turns[place] = reader.ReadByte();
+        (Gap, Author) = (reader.ReadByte(), reader.ReadString());
+        return turns.All(turn => turn < Figure.RingDots) && Gap < Circles.Gap.Sides;
+    }
+
+    bool ReadInks(BinaryReader reader)
+    {
+        for (int i = 0; i < strokeInks.Length; i++) strokeInks[i] = reader.ReadByte();
+        for (int i = 0; i < markInks.Length; i++) markInks[i] = reader.ReadByte();
+        if (strokeInks.Concat(markInks).Any(ink => ChalkInk.FromByte(ink) == null)) return false;
+        foreach (var line in lines)
+        {
+            if (ChalkInk.FromByte(reader.ReadByte()) is not { } ink) return false;
+            lineInks[line] = ink;
+        }
+        if (ChalkInk.FromByte(reader.ReadByte()) is not { } border || ChalkInk.FromByte(reader.ReadByte()) is not { } seam) return false;
+        (BorderInk, SeamInk) = (border, seam);
         return true;
     }
 

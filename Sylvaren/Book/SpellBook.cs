@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ProtoBuf;
 using Sylvaren.Core.Book;
 using Sylvaren.Core.Runes;
@@ -19,7 +16,6 @@ public class BookNote
     public string Text = "";
 }
 
-// kept on the player: solved spells and their runes, the runes' figures, notes per spell and per rune
 public static class SpellBook
 {
     public const string Key = "sylvaren:book";
@@ -43,7 +39,7 @@ public static class SpellBook
     {
         var book = Book(player.Entity);
         var solved = (TreeAttribute)book.GetOrAddTreeAttribute("solved");
-        solved.SetStringArray(spell.Code, [.. spell.InOrder(Solved(book, spell.Code).Concat(variant))]);
+        solved.SetStringArray(spell.Code, [.. spell.InSpellOrder(Solved(book, spell.Code).Concat(variant))]);
         foreach (var code in variant) WriteFigure(book, code, script);
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
@@ -54,14 +50,7 @@ public static class SpellBook
         player.Entity.WatchedAttributes.MarkPathDirty(Key);
     }
 
-    public static void Forget(IServerPlayer player)
-    {
-        Book(player.Entity).RemoveAttribute("runes");
-        player.Entity.WatchedAttributes.MarkPathDirty(Key);
-    }
-
-    // an update may have dropped a rune or changed a spell since this player last came
-    public static void Refresh(IServerPlayer player, WorldScript script)
+    public static void ForgetWhatUpdatesDropped(IServerPlayer player, WorldScript script)
     {
         if (Of(player.Entity) is not { } book) return;
         bool changed = false;
@@ -80,7 +69,7 @@ public static class SpellBook
         if (book.GetTreeAttribute("solved") is { } solved)
             foreach (var code in solved.Select(spell => spell.Key).ToList())
             {
-                if (Spell.All.FirstOrDefault(spell => spell.Code == code)?.IsSolvedBy(Solved(book, code)) == true) continue;
+                if (Spell.Of(code)?.IsSolvedBy(Solved(book, code)) == true) continue;
                 changed = true;
                 solved.RemoveAttribute(code);
             }

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Chalk;
 
 public sealed class Scribble
@@ -34,7 +30,6 @@ public sealed class Scribble
                 if (Has(u, v)) yield return (u, v);
     }
 
-    // drawing over a mark in another ink takes that ink, and counts
     public int Draw(int fromU, int fromV, int toU, int toV, ChalkInk ink = default) => Trace(fromU, fromV, toU, toV, true, 0, ink.ToByte());
 
     public int RubOut(int fromU, int fromV, int toU, int toV, int reach = 0) => Trace(fromU, fromV, toU, toV, false, reach, 0);
@@ -51,7 +46,6 @@ public sealed class Scribble
 
     public byte[] ToBytes()
     {
-        // rows, the inks used, then an ink per mark only when there are several
         var used = Marks().Select(m => inks[m.V * Size + m.U]).Distinct().ToList();
         var head = new byte[Size * 2];
         Buffer.BlockCopy(rows, 0, head, 0, head.Length);
@@ -64,10 +58,8 @@ public sealed class Scribble
     public static Scribble FromBytes(byte[] bytes)
     {
         var scribble = new Scribble();
-        if (bytes.Length < Size * 2) return scribble;
+        if (bytes.Length <= Size * 2) return scribble;
         Buffer.BlockCopy(bytes, 0, scribble.rows, 0, Size * 2);
-        // scribbles from before inks are plain white
-        if (bytes.Length == Size * 2) return scribble;
         int count = bytes[Size * 2], marks = scribble.Marks().Count(), at = Size * 2 + 1 + count;
         if (count == 0 || bytes.Length != at + (count > 1 ? marks : 0)) return new Scribble();
         foreach (var (u, v) in scribble.Marks())

@@ -129,4 +129,11 @@ public class CircleFitTests
         Assert.Equal(RingVerdict.Fits, CircleFit.Read(ring, null, ring.Count / 20).Verdict);
         Assert.Equal(RingVerdict.NotARing, CircleFit.Read(ring, null, ring.Count / 4).Verdict);
     }
+
+    [Fact]
+    public void AFloorFullOfChalkIsGivenUp()
+    {
+        var floor = Enumerable.Range(0, 144 * 144).Select(n => (n % 144, n / 144)).ToHashSet();
+        Assert.InRange(CircleFit.JoinedTo((70, 70), floor).Count, CircleFit.MostMarks + 1, CircleFit.MostMarks + 25);
+    }
 }

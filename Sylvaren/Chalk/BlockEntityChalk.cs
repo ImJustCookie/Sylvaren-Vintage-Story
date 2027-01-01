@@ -1,4 +1,3 @@
-using System.Linq;
 using Sylvaren.Core.Chalk;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -10,14 +9,16 @@ namespace Sylvaren.Chalk;
 public class BlockEntityChalk : BlockEntity
 {
     readonly Scribble?[] faces = new Scribble?[6];
-    byte[]? shown;
+    int changes;
+    Drawing? drawing;
 
-    public byte[]? Light => shown;
+    public BlockEntityChalk() => Light = new(this);
+
+    public BlockLight Light { get; }
 
     public bool IsEmpty => faces.All(f => f is null || f.IsEmpty);
 
     public Scribble? On(BlockFacing face) => faces[face.Index];
-
 
     public override void Initialize(ICoreAPI api)
     {
@@ -26,19 +27,14 @@ public class BlockEntityChalk : BlockEntity
         RegisterDelayedCallback(_ => Relight(), 0);
     }
 
-    public void Relight()
-    {
-        var glow = ChalkGlow.Of(faces.Where(f => f != null).SelectMany(f => f!.Marks().Select(m => f.InkAt(m.U, m.V))));
-        ChalkLight.Relight(this, ref shown, glow is var (ink, level) ? ChalkLight.Hsv(Api.World, ink, level) : null);
-    }
-
-    public void Darken() => ChalkLight.Darken(this, ref shown);
+    public void Relight() => Light.Set(ChalkLight.HsvOf(Api.World, ChalkGlow.Of(faces.OfType<Scribble>().SelectMany(face => face.Marks().Select(mark => face.InkAt(mark.U, mark.V))))));
 
     public int Mark(BlockFacing face, int fromU, int fromV, int toU, int toV, bool rubOut, int reach, ChalkInk ink = default)
     {
         var scribble = faces[face.Index] ??= new Scribble();
         int changed = rubOut ? scribble.RubOut(fromU, fromV, toU, toV, reach) : scribble.Draw(fromU, fromV, toU, toV, ink);
         if (scribble.IsEmpty) faces[face.Index] = null;
+        changes++;
         if (IsEmpty && Api.Side == EnumAppSide.Server) Api.World.BlockAccessor.SetBlock(0, Pos);
         return changed;
     }
@@ -76,7 +72,8 @@ public class BlockEntityChalk : BlockEntity
         foreach (var face in BlockFacing.ALLFACES)
             faces[face.Index] = tree.GetBytes(face.Code) is { } bytes ? Scribble.FromBytes(bytes) : null;
         if (Api is not ICoreClientAPI capi) return;
-        DrawChalk.Replay(this);
+        DrawChalk.DrawPendingStrokeOn(this);
+        changes++;
         // the one drawing already sees it
         bool same = faces.Zip(was).All(f => f.First == null ? f.Second == null : f.Second != null && f.First.SameAs(f.Second));
         if (same) return;
@@ -86,9 +83,19 @@ public class BlockEntityChalk : BlockEntity
 
     public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tesselator)
     {
-        tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
-        ChalkShape.Grain(mesh, Pos);
-        mesher.AddMeshData(mesh);
+        // read first: a mark made meanwhile gets its own drawing
+        int change = changes;
+        if (drawing?.Change != change) drawing = new(Draw(tesselator), change);
+        mesher.AddMeshData(drawing.Mesh);
         return true;
     }
+
+    MeshData Draw(ITesselatorAPI tesselator)
+    {
+        tesselator.TesselateShape(Block, ChalkShape.Of(faces, Pos), out var mesh);
+        ChalkShape.AddGrain(mesh, Pos);
+        return mesh;
+    }
+
+    sealed record Drawing(MeshData Mesh, int Change);
 }

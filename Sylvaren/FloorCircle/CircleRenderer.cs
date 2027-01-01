@@ -1,4 +1,3 @@
-using System;
 using Cairo;
 using Sylvaren.Core.Circles;
 using Vintagestory.API.Client;
@@ -33,7 +32,7 @@ public sealed class CircleRenderer : IRenderer, IDisposable
     public void Update(Circle circle, CircleView view = default)
     {
         using var surface = new ImageSurface(Format.Argb32, TexturePixels, TexturePixels);
-        using (var ctx = new Context(surface)) CirclePainter.DrawCircle(ctx, TexturePixels, circle, view);
+        using (var ctx = new Context(surface)) CirclePainter.Draw(ctx, TexturePixels, circle, view);
         capi.Gui.LoadOrUpdateCairoTexture(surface, false, ref texture);
     }
 
@@ -44,19 +43,12 @@ public sealed class CircleRenderer : IRenderer, IDisposable
         var camera = capi.World.Player.Entity.CameraPos;
         render.GlDisableCullFace();
         render.GlToggleBlend(true, EnumBlendMode.PremultipliedAlpha);
-        var shader = render.PreparedStandardShader(pos.X, pos.Y, pos.Z);
+        var shader = render.UseFlatShader(pos.X, pos.Y, pos.Z);
         shader.Tex2D = texture.TextureId;
         shader.AlphaTest = 0.05f;
-        shader.NormalShaded = 0;
-        shader.ExtraGodray = 0;
-        shader.SsaoAttn = 0;
-        shader.OverlayOpacity = 0;
         shader.RgbaLightIn = capi.World.BlockAccessor.GetLightRGBs(pos);
-        // only temporal chalk writes a circle
         shader.ExtraGlow = Glow;
         shader.ModelMatrix = model.Identity().Translate(pos.X - 1 - camera.X, pos.Y + Lift - camera.Y, pos.Z - 1 - camera.Z).Scale(3, 1, 3).Values;
-        shader.ViewMatrix = render.CameraMatrixOriginf;
-        shader.ProjectionMatrix = render.CurrentProjectionMatrix;
         render.RenderMesh(quad);
         shader.ExtraGlow = 0;
         shader.Stop();

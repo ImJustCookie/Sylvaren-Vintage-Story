@@ -1,0 +1,68 @@
+{
+    code: "aethornwood",
+    class: "sylvaren.AethornWood",
+    variantgroups: [
+        { code: "north", states: ["bark", "wood"] },
+        { code: "east", states: ["bark", "wood"] },
+        { code: "south", states: ["bark", "wood"] },
+        { code: "west", states: ["bark", "wood"] },
+        { code: "up", states: ["bark", "wood"] },
+        { code: "down", states: ["bark", "wood"] }
+    ],
+    attributes: {
+        handbook: { exclude: true },
+        canChisel: false,
+        treeFellingGroupCode: "aethorn",
+        treeFellingGroupSpreadIndex: 4
+    },
+    shape: { base: "game:block/basic/cube" },
+    drawtype: "cube",
+    texturesByType: {
+        "*-bark-bark": {
+            north: { base: "block/aethorn/{north}/1", tiles: [{ base: "block/aethorn/{north}/*" }], tilesWidth: 8, blendedOverlays: [{ base: "block/aethorn/end/{north}" }] },
+            east: { base: "block/aethorn/{east}/1", tiles: [{ base: "block/aethorn/{east}/*" }], tilesWidth: 8, blendedOverlays: [{ base: "block/aethorn/end/{east}" }] },
+            south: { base: "block/aethorn/{south}/1", tiles: [{ base: "block/aethorn/{south}/*" }], tilesWidth: 8, blendedOverlays: [{ base: "block/aethorn/end/{south}" }] },
+            west: { base: "block/aethorn/{west}/1", tiles: [{ base: "block/aethorn/{west}/*" }], tilesWidth: 8, blendedOverlays: [{ base: "block/aethorn/end/{west}" }] },
+            up: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            down: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 }
+        },
+        "*-bark-wood": {
+            north: { base: "block/aethorn/{north}/1", tiles: [{ base: "block/aethorn/{north}/*" }], tilesWidth: 8 },
+            east: { base: "block/aethorn/{east}/1", tiles: [{ base: "block/aethorn/{east}/*" }], tilesWidth: 8 },
+            south: { base: "block/aethorn/{south}/1", tiles: [{ base: "block/aethorn/{south}/*" }], tilesWidth: 8 },
+            west: { base: "block/aethorn/{west}/1", tiles: [{ base: "block/aethorn/{west}/*" }], tilesWidth: 8 },
+            up: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 },
+            down: { base: "block/aethorn/rings/1", tiles: [{ base: "block/aethorn/rings/*" }], tilesWidth: 6, blendedOverlays: [{ base: "block/aethorn/edge/{south}-{east}-{north}-{west}" }] }
+        },
+        "*-wood-bark": {
+            north: { base: "block/aethorn/{north}/1", tiles: [{ base: "block/aethorn/{north}/*" }], tilesWidth: 8 },
+            east: { base: "block/aethorn/{east}/1", tiles: [{ base: "block/aethorn/{east}/*" }], tilesWidth: 8 },
+            south: { base: "block/aethorn/{south}/1", tiles: [{ base: "block/aethorn/{south}/*" }], tilesWidth: 8 },
+            west: { base: "block/aethorn/{west}/1", tiles: [{ base: "block/aethorn/{west}/*" }], tilesWidth: 8 },
+            up: { base: "block/aethorn/rings/1", tiles: [{ base: "block/aethorn/rings/*" }], tilesWidth: 6, blendedOverlays: [{ base: "block/aethorn/edge/{north}-{east}-{south}-{west}" }] },
+            down: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 }
+        },
+        "*-wood-wood": {
+            north: { base: "block/aethorn/{north}/1", tiles: [{ base: "block/aethorn/{north}/*" }], tilesWidth: 8 },
+            east: { base: "block/aethorn/{east}/1", tiles: [{ base: "block/aethorn/{east}/*" }], tilesWidth: 8 },
+            south: { base: "block/aethorn/{south}/1", tiles: [{ base: "block/aethorn/{south}/*" }], tilesWidth: 8 },
+            west: { base: "block/aethorn/{west}/1", tiles: [{ base: "block/aethorn/{west}/*" }], tilesWidth: 8 },
+            up: { base: "block/aethorn/rings/1", tiles: [{ base: "block/aethorn/rings/*" }], tilesWidth: 6, blendedOverlays: [{ base: "block/aethorn/edge/{north}-{east}-{south}-{west}" }] },
+            down: { base: "block/aethorn/rings/1", tiles: [{ base: "block/aethorn/rings/*" }], tilesWidth: 6, blendedOverlays: [{ base: "block/aethorn/edge/{south}-{east}-{north}-{west}" }] }
+        }
+    },
+    blockmaterial: "Wood",
+    requiredMiningTier: 1,
+    replaceable: 500,
+    resistance: 4.5,
+    materialDensity: 700,
+    combustibleProps: { burnTemperature: 800, burnDuration: 90 },
+    drops: [{ type: "block", code: "aethornlog-ud" }],
+    sounds: {
+        place: "game:block/planks",
+        walk: "game:walk/wood",
+        hit: "game:block/planks",
+        break: "game:block/planks",
+        byTool: { "Axe": { hit: "game:block/chop", break: "game:block/planks" } }
+    }
+}

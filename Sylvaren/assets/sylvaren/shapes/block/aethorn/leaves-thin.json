@@ -1,0 +1,50 @@
+{
+    "textureWidth": 32,
+    "textureHeight": 32,
+    "textureSizes": {
+        "smallleaves": [16, 16],
+        "largeleaves": [32, 32],
+        "branch": [16, 16]
+    },
+    "textures": {
+        "largeleaves": "sylvaren:block/aethorn/leaves/large1",
+        "smallleaves": "sylvaren:block/aethorn/leaves/small1",
+        "branch": "sylvaren:block/aethorn/leaves/branch"
+    },
+    "elements": [
+        {
+            "name": "Tuft1",
+            "from": [-1.0, 1.0, 8.0],
+            "to": [15.0, 17.0, 8.0],
+            "shade": false,
+            "gradientShade": true,
+            "rotationOrigin": [7.0, 9.0, 8.0],
+            "rotationX": 0.57,
+            "rotationY": -67.5,
+            "rotationZ": -0.32,
+            "faces": {
+                "south": {
+                    "texture": "#smallleaves",
+                    "uv": [0.0, 0.0, 16.0, 16.0]
+                }
+            }
+        },
+        {
+            "name": "Tuft2",
+            "from": [1.0, -1.0, 8.0],
+            "to": [17.0, 15.0, 8.0],
+            "shade": false,
+            "gradientShade": true,
+            "rotationOrigin": [9.0, 7.0, 8.0],
+            "rotationX": 0.21,
+            "rotationY": 22.5,
+            "rotationZ": -0.63,
+            "faces": {
+                "south": {
+                    "texture": "#smallleaves",
+                    "uv": [0.0, 0.0, 16.0, 16.0]
+                }
+            }
+        }
+    ]
+}

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;
@@ -52,7 +49,7 @@ public static class Puzzle
     static int ReachNeeded(int a, int b)
     {
         double length = Geometry.Distance(Layout.PlaceCentre(a), Layout.PlaceCentre(b));
-        return length <= Bridges.Reach[1] ? 1 : length <= Bridges.Reach[2] ? 2 : 3;
+        return length <= Bridges.ReachBySize[1] ? 1 : length <= Bridges.ReachBySize[2] ? 2 : 3;
     }
 
     static int Exits(Figure figure) => Enumerable.Range(0, Figure.RingDots).Sum(dot => Bridges.IsExit(figure, dot) ? 1 << dot : 0);
@@ -177,17 +174,7 @@ public static class Puzzle
             if (st.Loose.Count > 0) return false;
             var placed = Placed(st).ToList();
             if (placed.Any(p => st.Used[p] != st.Exits[p])) return false;
-            var reached = new HashSet<int> { placed[0] };
-            for (bool grew = true; grew;)
-            {
-                grew = false;
-                foreach (var (a, b) in st.Lines)
-                {
-                    if (reached.Contains(a) && reached.Add(b)) grew = true;
-                    if (reached.Contains(b) && reached.Add(a)) grew = true;
-                }
-            }
-            return placed.All(reached.Contains) && SmallestSizes(st.Board, st.Lines) != null;
+            return Bridges.Joined(placed, st.Lines) && SmallestSizes(st.Board, st.Lines) != null;
         }
 
         State? Search(State st)

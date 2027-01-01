@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -10,34 +7,15 @@ namespace Sylvaren.Chalk;
 
 public static class ChalkCommands
 {
-    const int DefaultRadius = 16, MaxRadius = 64;
+    public const int DefaultRadius = 16, MaxRadius = 64;
 
-    public static void Register(ICoreServerAPI api)
+    public static TextCommandResult Clear(ICoreServerAPI api, TextCommandCallingArgs args)
     {
-        var parsers = api.ChatCommands.Parsers;
-        api.ChatCommands.Create("chalk")
-            .WithDescription(Lang.Get("sylvaren:command-chalk"))
-            .RequiresPrivilege(Privilege.controlserver)
-            .BeginSubCommand("count")
-                .WithDescription(Lang.Get("sylvaren:command-chalk-count"))
-                .WithArgs(parsers.OptionalIntRange("radius", 1, MaxRadius, DefaultRadius))
-                .HandleWith(args => Run(api, args, false))
-            .EndSubCommand()
-            .BeginSubCommand("clear")
-                .WithDescription(Lang.Get("sylvaren:command-chalk-clear"))
-                .WithArgs(parsers.OptionalIntRange("radius", 1, MaxRadius, DefaultRadius))
-                .HandleWith(args => Run(api, args, true))
-            .EndSubCommand();
-    }
-
-    static TextCommandResult Run(ICoreServerAPI api, TextCommandCallingArgs args, bool clear)
-    {
-        if (args.Caller.Pos is not { } at) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-chalk-nowhere"));
+        if (args.Caller.Pos is not { } at) return TextCommandResult.Error(Lang.GetL(args.LanguageCode, "sylvaren:command-nowhere"));
         int radius = (int)args[0];
         var found = ChalkAround(api, at.AsBlockPos, radius);
-        if (clear)
-            foreach (var pos in found) api.World.BlockAccessor.SetBlock(0, pos);
-        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, clear ? "sylvaren:command-chalk-cleared" : "sylvaren:command-chalk-counted", found.Count, radius));
+        foreach (var pos in found) api.World.BlockAccessor.SetBlock(0, pos);
+        return TextCommandResult.Success(Lang.GetL(args.LanguageCode, "sylvaren:command-clearedchalk", found.Count, radius));
     }
 
     static List<BlockPos> ChalkAround(ICoreServerAPI api, BlockPos centre, int radius)

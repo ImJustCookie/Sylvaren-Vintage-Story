@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Sylvaren.Core.Chalk;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -28,7 +26,7 @@ public static class ChalkPlane
         for (int i = start; i < points.Count; i += 2)
         {
             int fromU = points[Math.Max(i - 2, 0)], fromV = points[Math.Max(i - 1, 1)], toU = points[i], toV = points[i + 1];
-            if (Math.Abs(toU - fromU) > Scribble.Size || Math.Abs(toV - fromV) > Scribble.Size) yield break;
+            if (Math.Abs((long)toU - fromU) > Scribble.Size || Math.Abs((long)toV - fromV) > Scribble.Size) yield break;
             for (int cu = (Math.Min(fromU, toU) - reach) >> 4; cu <= (Math.Max(fromU, toU) + reach) >> 4; cu++)
                 for (int cv = (Math.Min(fromV, toV) - reach) >> 4; cv <= (Math.Max(fromV, toV) + reach) >> 4; cv++)
                     yield return (Cell(face, line.Depth, cu, cv), fromU - cu * 16, fromV - cv * 16, toU - cu * 16, toV - cv * 16);

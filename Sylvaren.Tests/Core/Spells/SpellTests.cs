@@ -69,8 +69,8 @@ public class SpellTests
 
     [Fact]
     public void ItsRunesComeInTheSpellsOrder() =>
-        Assert.Equal(["eli", "fael", "luna", "niraen"], Spirit.InOrder(["niraen", "luna", "eli", "fael", "luna"]));
+        Assert.Equal(["eli", "fael", "luna", "niraen"], Spirit.InSpellOrder(["niraen", "luna", "eli", "fael", "luna"]));
 
     [Fact]
-    public void RunesOfOtherSpellsAreLeftOut() => Assert.Equal(["eli"], Spirit.InOrder(["eli", "shael"]));
+    public void RunesOfOtherSpellsAreLeftOut() => Assert.Equal(["eli"], Spirit.InSpellOrder(["eli", "shael"]));
 }

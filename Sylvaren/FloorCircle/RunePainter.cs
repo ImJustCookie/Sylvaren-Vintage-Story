@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Cairo;
 using Sylvaren.Core.Chalk;
 using Sylvaren.Core.Circles;
@@ -13,12 +11,11 @@ public enum LetterCircle
     Bold,
 }
 
-// the ink of a stroke (by its two dots) and of a mark (by its dot); plain white chalk when not given
 public readonly record struct RuneInks(Func<int, int, ChalkInk> Stroke, Func<int, ChalkInk> Mark, ChalkInk Ring);
 
 public static class RunePainter
 {
-    const double InnerArcScale = 0.78;
+    const double InnerArcScale = 0.78, DiscReach = 1.36, OpeningInDisc = 0.32;
 
     public static int PlaceSeed(int place) => Hand.Seed(place + 1, 1);
 
@@ -46,6 +43,40 @@ public static class RunePainter
         foreach (var (a, b) in figure.StrokePairs()) DrawStroke(ctx, cx, cy, r, rotation, a, b, seed, arcScale: arcScale, ink: inks?.Stroke(a, b));
         CutUnderMarks(ctx, cx, cy, r, rotation, figure, lineWidth);
         DrawMarks(ctx, cx, cy, r, rotation, figure, lineWidth, seed, inks);
+        ctx.PopGroupToSource();
+        ctx.Paint();
+    }
+
+    public static void DrawInDisc(Context ctx, double x, double y, double r, double rotation, Figure figure, Ink.Colour chalk, Action drawRune)
+    {
+        var openings = new List<(double X, double Y, double R)>();
+        for (int dot = 0; dot < Figure.RingDots; dot++)
+        {
+            if (!Bridges.IsExit(figure, dot)) continue;
+            var (mx, my) = Layout.Rosette((x, y), r, rotation, dot);
+            var (ex, ey) = Layout.Rosette((x, y), r * DiscReach, rotation, dot);
+            openings.Add((mx, my, MarkRadius(r, figure.MarkAt(dot)) + r * 0.12));
+            openings.Add((ex, ey, r * OpeningInDisc));
+        }
+        ctx.PushGroup();
+        Ink.Use(ctx, chalk, 1);
+        Ink.FillCircle(ctx, x, y, r * DiscReach);
+        ctx.PushGroup();
+        drawRune();
+        ctx.PopGroupToSource();
+        ctx.Operator = Operator.DestOut;
+        ctx.Paint();
+        ctx.Operator = Operator.Clear;
+        foreach (var (ox, oy, reach) in openings) Ink.FillCircle(ctx, ox, oy, reach);
+        ctx.Operator = Operator.Over;
+        ctx.NewPath();
+        foreach (var (ox, oy, reach) in openings)
+        {
+            ctx.NewSubPath();
+            ctx.Arc(ox, oy, reach, 0, 2 * Math.PI);
+        }
+        ctx.Clip();
+        drawRune();
         ctx.PopGroupToSource();
         ctx.Paint();
     }

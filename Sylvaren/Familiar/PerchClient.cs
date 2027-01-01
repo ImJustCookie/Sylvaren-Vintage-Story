@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -27,7 +26,7 @@ public sealed class PerchClient : IRenderer
         this.capi = capi;
         capi.Input.RegisterHotKey(HotKey, Lang.Get("sylvaren:hotkey-perch"), GlKeys.K, HotkeyType.CharacterControls);
         capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
-        syncer = capi.Event.RegisterGameTickListener(_ => Sync(), SyncMs);
+        syncer = capi.Event.RegisterGameTickListener(_ => FollowPerchChanges(), SyncMs);
         capi.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "sylvaren-shoulder");
     }
 
@@ -46,10 +45,10 @@ public sealed class PerchClient : IRenderer
         return true;
     }
 
-    void Sync()
+    void FollowPerchChanges()
     {
         foreach (var player in capi.World.AllOnlinePlayers)
-            if (player.Entity is { } entity) Sync(entity);
+            if (player.Entity is { } entity) FollowPerchChanges(entity);
         foreach (var (uid, now) in seen)
             if (capi.World.PlayerByUid(uid)?.Entity != now.Carrier) gone.Add(uid);
         foreach (var uid in gone) Drop(uid);
@@ -57,7 +56,7 @@ public sealed class PerchClient : IRenderer
     }
 
     // same body with a new form: the key was pressed; a new body: the client reloaded the player
-    void Sync(EntityPlayer player)
+    void FollowPerchChanges(EntityPlayer player)
     {
         var form = Perch.Form(player);
         seen.TryGetValue(player.PlayerUID, out var now);
@@ -65,7 +64,7 @@ public sealed class PerchClient : IRenderer
         if (now.Carrier == player)
         {
             Swing(player);
-            if (form == null && now.Form != null) Perch.Linger(capi, player, Spirit.Of(capi, now.Form)?.Light);
+            if (form == null && now.Form != null) Perch.KeepShownForAMoment(capi, player, Spirit.Of(capi, now.Form)?.Light);
         }
         now.Drawn?.Dispose();
         seen[player.PlayerUID] = (form, player, form == null ? null : Shoulder.Of(capi, player, form));

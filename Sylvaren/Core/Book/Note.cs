@@ -1,5 +1,3 @@
-using System.Linq;
-
 namespace Sylvaren.Core.Book;
 
 public static class Note

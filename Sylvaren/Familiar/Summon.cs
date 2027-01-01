@@ -1,4 +1,3 @@
-using System.IO;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
@@ -17,10 +16,10 @@ public static class Summon
     {
         api.Event.PlayerDisconnect += player =>
         {
-            if (Of(api, player.Entity) is { } familiar) Dismiss(familiar, player.Entity);
+            if (Of(api, player.Entity) is { } familiar) SaveOnOwner(familiar, player.Entity);
         };
         api.Event.PlayerNowPlaying += player => Return(api, player);
-        api.Event.OnEntityLoaded += entity => Stray(api, entity);
+        api.Event.OnEntityLoaded += entity => ReturnStray(api, entity);
         api.Event.OnEntityDespawn += (entity, despawn) =>
         {
             if (despawn?.Reason == EnumDespawnReason.Death && IsFamiliar(entity) && Online(api, entity) is { } owner)
@@ -57,7 +56,7 @@ public static class Summon
         Call(api, caster, form, at, caster.Entity.Attributes.GetBytes(DataKey));
 
     // whole entity as the game saves it: health, fire, behaviours
-    public static void Dismiss(Entity familiar, Entity owner)
+    public static void SaveOnOwner(Entity familiar, Entity owner)
     {
         using var stream = new MemoryStream();
         familiar.ToBytes(new BinaryWriter(stream), false);
@@ -72,8 +71,7 @@ public static class Summon
         if (entity.Attributes.GetString(FormKey) is { Length: > 0 } form) Recall(api, player, form, entity.Pos.XYZ);
     }
 
-    // one saved before its caster left, loaded back with the chunk
-    static void Stray(ICoreServerAPI api, Entity entity)
+    static void ReturnStray(ICoreServerAPI api, Entity entity)
     {
         if (!IsFamiliar(entity) || Online(api, entity)?.Attributes.GetLong(Key) == entity.EntityId) return;
         api.Event.RegisterCallback(_ => entity.Die(EnumDespawnReason.Removed), 0);

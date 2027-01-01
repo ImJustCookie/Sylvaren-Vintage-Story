@@ -1,0 +1,318 @@
+[
+  {
+    "op": "add",
+    "path": "/animations/-",
+    "file": "game:shapes/entity/humanoid/seraph-faceless.json",
+    "value": {
+      "name": "sylvaren-palm-fp",
+      "code": "sylvaren-palm-fp",
+      "quantityframes": 310,
+      "onActivityStopped": "EaseOut",
+      "onAnimationEnd": "EaseOut",
+      "keyframes": [
+        {
+          "frame": 0,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 3.87, "offsetY": -1.75, "offsetZ": 6.0, "rotationX": 10.55, "rotationY": 6.74, "rotationZ": -39.32 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 45.61, "rotationY": 13.81, "rotationZ": -35.29 },
+            "UpperArmR": { "offsetX": 6.0, "offsetY": -1.41, "offsetZ": -2.0, "rotationX": 7.65, "rotationY": 0.21, "rotationZ": -37.34 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -1.1, "rotationY": 12.92, "rotationZ": -50.89 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.03, "rotationY": 12.51, "rotationZ": 26.1 }
+          }
+        },
+        {
+          "frame": 16,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 0.29, "offsetY": 0.15, "offsetZ": -3.2, "rotationX": 2.99, "rotationY": 17.19, "rotationZ": -66.7 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 27.49, "rotationY": 1.57, "rotationZ": -61.28 },
+            "UpperArmR": { "offsetX": -0.01, "offsetY": -1.49, "offsetZ": 0.02, "rotationX": 39.93, "rotationY": -22.06, "rotationZ": -64.72 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 31.39, "rotationY": 9.68, "rotationZ": -72.56 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -14.28, "rotationY": 48.51, "rotationZ": 16.34 }
+          }
+        },
+        {
+          "frame": 30,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 0.24, "offsetY": 0.0, "offsetZ": -2.82, "rotationX": 5.11, "rotationY": 14.17, "rotationZ": -66.68 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.82, "rotationY": 1.03, "rotationZ": -61.8 },
+            "UpperArmR": { "offsetX": -0.09, "offsetY": -0.9, "offsetZ": 0.79, "rotationX": 39.04, "rotationY": -20.8, "rotationZ": -65.27 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 32.26, "rotationY": 9.37, "rotationZ": -72.48 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -14.37, "rotationY": 49.31, "rotationZ": 16.42 }
+          }
+        },
+        {
+          "frame": 78,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 0.2, "offsetY": -0.09, "offsetZ": -2.47, "rotationX": 6.97, "rotationY": 11.48, "rotationZ": -66.6 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 20.58, "rotationY": 0.61, "rotationZ": -62.13 },
+            "UpperArmR": { "offsetX": 1.62, "offsetY": -2.15, "offsetZ": -2.92, "rotationX": 37.89, "rotationY": -21.99, "rotationZ": -62.63 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 25.8, "rotationY": 8.33, "rotationZ": -74.72 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.28, "rotationY": 42.5, "rotationZ": 22.38 }
+          }
+        },
+        {
+          "frame": 100,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 5.86, "offsetY": 2.82, "offsetZ": -2.18, "rotationX": -18.42, "rotationY": 23.67, "rotationZ": -136.76 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 5.87, "rotationY": 15.25, "rotationZ": 5.09 },
+            "UpperArmR": { "offsetX": 2.91, "offsetY": -0.74, "offsetZ": -3.47, "rotationX": 18.22, "rotationY": -4.14, "rotationZ": -32.15 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -6.85, "rotationY": 11.44, "rotationZ": -57.26 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 22.53, "rotationY": 14.05, "rotationZ": 43.05 }
+          }
+        },
+        {
+          "frame": 118,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 5.44, "offsetY": -2.99, "offsetZ": -6.0, "rotationX": -29.13, "rotationY": 26.85, "rotationZ": -132.31 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 3.3, "rotationY": 24.84, "rotationZ": 6.33 },
+            "UpperArmR": { "offsetX": 2.84, "offsetY": -2.52, "offsetZ": -2.32, "rotationX": 20.85, "rotationY": -5.22, "rotationZ": -28.3 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.8, "rotationY": 13.16, "rotationZ": -60.58 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.14, "rotationY": 13.36, "rotationZ": 42.99 }
+          }
+        },
+        {
+          "frame": 258,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 5.44, "offsetY": -2.99, "offsetZ": -6.0, "rotationX": -29.13, "rotationY": 26.85, "rotationZ": -132.31 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 3.3, "rotationY": 24.84, "rotationZ": 6.33 },
+            "UpperArmR": { "offsetX": 2.84, "offsetY": -2.52, "offsetZ": -2.32, "rotationX": 20.85, "rotationY": -5.22, "rotationZ": -28.3 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -8.8, "rotationY": 13.16, "rotationZ": -60.58 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.14, "rotationY": 13.36, "rotationZ": 42.99 }
+          }
+        },
+        {
+          "frame": 276,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 6.0, "offsetY": 3.93, "offsetZ": -4.97, "rotationX": -33.53, "rotationY": 33.56, "rotationZ": -129.98 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 7.4, "rotationY": 31.41, "rotationZ": 1.9 },
+            "UpperArmR": { "offsetX": 2.39, "offsetY": -2.8, "offsetZ": -1.96, "rotationX": 23.1, "rotationY": -6.28, "rotationZ": -25.23 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -10.13, "rotationY": 14.45, "rotationZ": -63.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 23.38, "rotationY": 13.13, "rotationZ": 43.14 }
+          }
+        },
+        {
+          "frame": 309,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 3.0, "rotationZ": 10.0 },
+            "UpperArmL": { "offsetX": 3.87, "offsetY": -1.75, "offsetZ": 6.0, "rotationX": 10.55, "rotationY": 6.74, "rotationZ": -39.32 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 45.61, "rotationY": 13.81, "rotationZ": -35.29 },
+            "UpperArmR": { "offsetX": 6.0, "offsetY": -1.41, "offsetZ": -2.0, "rotationX": 7.65, "rotationY": 0.21, "rotationZ": -37.34 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -1.1, "rotationY": 12.92, "rotationZ": -50.89 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.03, "rotationY": 12.51, "rotationZ": 26.1 }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/animations/-",
+    "file": "game:shapes/entity/humanoid/seraph-faceless.json",
+    "value": {
+      "name": "sylvaren-palm",
+      "code": "sylvaren-palm",
+      "quantityframes": 310,
+      "onActivityStopped": "EaseOut",
+      "onAnimationEnd": "EaseOut",
+      "keyframes": [
+        {
+          "frame": 0,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
+            "UpperArmL": { "offsetX": 0.92, "offsetY": -0.99, "offsetZ": 0.93, "rotationX": -16.03, "rotationY": 29.03, "rotationZ": -16.05 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 56.12, "rotationY": 11.91, "rotationZ": -24.13 },
+            "UpperArmR": { "offsetX": 0.91, "offsetY": -0.91, "offsetZ": -0.91, "rotationX": 14.25, "rotationY": -22.4, "rotationZ": -13.22 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.81, "rotationY": 29.05, "rotationZ": -37.44 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 14.64, "rotationY": 24.0, "rotationZ": -3.05 }
+          }
+        },
+        {
+          "frame": 16,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
+            "UpperArmL": { "offsetX": 0.9, "offsetY": -0.92, "offsetZ": 0.9, "rotationX": 29.7, "rotationY": 24.28, "rotationZ": -39.87 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 4.4, "rotationY": -30.24, "rotationZ": -63.43 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 4.08, "rotationY": -16.22, "rotationZ": -40.09 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 20.73, "rotationY": 28.75, "rotationZ": -81.87 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 13.06, "rotationY": 93.12, "rotationZ": -4.36 }
+          }
+        },
+        {
+          "frame": 30,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
+            "UpperArmL": { "offsetX": 0.9, "offsetY": -0.92, "offsetZ": 0.91, "rotationX": 30.37, "rotationY": 24.1, "rotationZ": -40.19 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 4.23, "rotationY": -30.11, "rotationZ": -63.48 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": -1.17, "rotationY": -13.93, "rotationZ": -39.41 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 21.93, "rotationY": 30.59, "rotationZ": -84.2 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 13.76, "rotationY": 98.37, "rotationZ": -3.62 }
+          }
+        },
+        {
+          "frame": 78,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
+            "UpperArmL": { "offsetX": 0.9, "offsetY": -0.92, "offsetZ": 0.91, "rotationX": 30.36, "rotationY": 24.08, "rotationZ": -40.18 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 4.21, "rotationY": -30.09, "rotationZ": -63.5 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.92, "offsetZ": -0.9, "rotationX": 18.36, "rotationY": -25.41, "rotationZ": -32.01 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 8.9, "rotationY": 21.75, "rotationZ": -74.26 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 10.75, "rotationY": 73.61, "rotationZ": -6.01 }
+          }
+        },
+        {
+          "frame": 100,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 6.0 },
+            "UpperArmL": { "offsetX": 0.91, "offsetY": 0.94, "offsetZ": 0.91, "rotationX": 17.49, "rotationY": 8.39, "rotationZ": -60.73 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -26.85, "rotationY": -22.88, "rotationZ": -63.74 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.01, "rotationY": -13.66, "rotationZ": -17.36 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.67, "rotationY": 9.76, "rotationZ": -43.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 29.89, "rotationY": 23.47, "rotationZ": 13.59 }
+          }
+        },
+        {
+          "frame": 118,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 14.0 },
+            "UpperArmL": { "offsetX": -0.91, "offsetY": -0.49, "offsetZ": 0.91, "rotationX": -20.78, "rotationY": -13.4, "rotationZ": -83.84 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -28.63, "rotationY": 12.89, "rotationZ": -21.86 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.29, "rotationY": -15.15, "rotationZ": -19.59 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -12.7, "rotationY": 13.09, "rotationZ": -48.95 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 32.17, "rotationY": 18.44, "rotationZ": 15.57 }
+          }
+        },
+        {
+          "frame": 258,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 14.0 },
+            "UpperArmL": { "offsetX": -0.91, "offsetY": -0.49, "offsetZ": 0.91, "rotationX": -20.78, "rotationY": -13.4, "rotationZ": -83.84 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -28.63, "rotationY": 12.89, "rotationZ": -21.86 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.29, "rotationY": -15.15, "rotationZ": -19.59 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -12.7, "rotationY": 13.09, "rotationZ": -48.95 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 32.17, "rotationY": 18.44, "rotationZ": 15.57 }
+          }
+        },
+        {
+          "frame": 276,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 6.0 },
+            "UpperArmL": { "offsetX": 0.91, "offsetY": 0.94, "offsetZ": 0.91, "rotationX": 17.49, "rotationY": 8.39, "rotationZ": -60.73 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -26.85, "rotationY": -22.88, "rotationZ": -63.74 },
+            "UpperArmR": { "offsetX": 0.9, "offsetY": -0.91, "offsetZ": -0.9, "rotationX": 21.01, "rotationY": -13.66, "rotationZ": -17.36 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.67, "rotationY": 9.76, "rotationZ": -43.42 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 29.89, "rotationY": 23.47, "rotationZ": 13.59 }
+          }
+        },
+        {
+          "frame": 309,
+          "elements": {
+            "UpperTorso": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 4.0 },
+            "UpperArmL": { "offsetX": 0.92, "offsetY": -0.99, "offsetZ": 0.93, "rotationX": -16.03, "rotationY": 29.03, "rotationZ": -16.05 },
+            "LowerArmL": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 56.12, "rotationY": 11.91, "rotationZ": -24.13 },
+            "UpperArmR": { "offsetX": 0.91, "offsetY": -0.91, "offsetZ": -0.91, "rotationX": 14.25, "rotationY": -22.4, "rotationZ": -13.22 },
+            "LowerArmR": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": -16.81, "rotationY": 29.05, "rotationZ": -37.44 },
+            "ItemAnchor": { "offsetX": 0.0, "offsetY": 0.0, "offsetZ": 0.0, "rotationX": 14.64, "rotationY": 24.0, "rotationZ": -3.05 }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/client/animations/-",
+    "file": "game:entities/humanoid/player.json",
+    "value": {
+      "code": "sylvaren-palm-fp",
+      "animation": "sylvaren-palm-fp",
+      "blendMode": "Average",
+      "weight": 0.01,
+      "easeInSpeed": 6,
+      "easeOutSpeed": 4,
+      "animationSpeed": 1,
+      "elementWeight": {
+        "UpperArmL": 2000,
+        "LowerArmL": 2000,
+        "UpperArmR": 2000,
+        "LowerArmR": 2000,
+        "ItemAnchor": 2000,
+        "UpperTorso": 2000
+      },
+      "elementBlendMode": {
+        "UpperArmL": "Average",
+        "LowerArmL": "Average",
+        "UpperArmR": "Average",
+        "LowerArmR": "Average",
+        "ItemAnchor": "Average",
+        "UpperTorso": "Average"
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/client/animations/-",
+    "file": "game:entities/humanoid/player.json",
+    "value": {
+      "code": "sylvaren-palm-ifp",
+      "animation": "sylvaren-palm",
+      "blendMode": "Average",
+      "weight": 0.01,
+      "easeInSpeed": 6,
+      "easeOutSpeed": 4,
+      "animationSpeed": 1,
+      "elementWeight": {
+        "UpperArmL": 2000,
+        "LowerArmL": 2000,
+        "UpperArmR": 2000,
+        "LowerArmR": 2000,
+        "ItemAnchor": 2000,
+        "UpperTorso": 2000
+      },
+      "elementBlendMode": {
+        "UpperArmL": "Average",
+        "LowerArmL": "Average",
+        "UpperArmR": "Average",
+        "LowerArmR": "Average",
+        "ItemAnchor": "Average",
+        "UpperTorso": "Average"
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/client/animations/-",
+    "file": "game:entities/humanoid/player.json",
+    "value": {
+      "code": "sylvaren-palm",
+      "animation": "sylvaren-palm",
+      "blendMode": "Average",
+      "weight": 0.01,
+      "easeInSpeed": 6,
+      "easeOutSpeed": 4,
+      "animationSpeed": 1,
+      "elementWeight": {
+        "UpperArmL": 2000,
+        "LowerArmL": 2000,
+        "UpperArmR": 2000,
+        "LowerArmR": 2000,
+        "ItemAnchor": 2000,
+        "UpperTorso": 2000
+      },
+      "elementBlendMode": {
+        "UpperArmL": "Average",
+        "LowerArmL": "Average",
+        "UpperArmR": "Average",
+        "LowerArmR": "Average",
+        "ItemAnchor": "Average",
+        "UpperTorso": "Average"
+      }
+    }
+  }
+]

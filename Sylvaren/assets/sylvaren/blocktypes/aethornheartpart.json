@@ -1,0 +1,25 @@
+{
+    code: "aethornheartpart",
+    class: "sylvaren.Heart",
+    attributes: {
+        handbook: { exclude: true },
+        treeFellingGroupCode: "aethorn",
+        treeFellingGroupSpreadIndex: 4,
+        treeFellingCanChop: false
+    },
+    shape: { base: "game:block/basic/cube" },
+    drawtype: "cube",
+    textures: { all: { base: "block/aethorn/bark/1", tiles: [{ base: "block/aethorn/bark/*" }], tilesWidth: 8 } },
+    blockmaterial: "Wood",
+    requiredMiningTier: 1,
+    replaceable: 500,
+    resistance: 40,
+    materialDensity: 700,
+    drops: [],
+    sounds: {
+        place: "game:block/planks",
+        walk: "game:walk/wood",
+        hit: "game:block/chop1",
+        break: "game:block/planks"
+    }
+}

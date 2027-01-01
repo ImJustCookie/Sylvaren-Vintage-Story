@@ -35,16 +35,16 @@ public class ChalkInkTests
     }
 
     [Fact]
-    public void OldDrawingsAreMagicWhite() => Assert.Equal(new ChalkInk(true, ChalkColour.White), ChalkInk.Old);
+    public void OldDrawingsAreMagicWhite() => Assert.Equal(new ChalkInk(true, ChalkColour.White), ChalkInk.MagicWhite);
 
     static readonly ChalkInk blue = new(true, ChalkColour.Blue), red = new(true, ChalkColour.Red), green = new(true, ChalkColour.Green);
 
     [Fact]
-    public void TheMostUsedInkWins() => Assert.Equal(red, ChalkInk.MostUsed([blue, red, red], green));
+    public void TheMostUsedInkWins() => Assert.Equal(red, ChalkInk.MostUsedOr([blue, red, red], green));
 
     [Fact]
-    public void ATieGoesToTheClosingStick() => Assert.Equal(red, ChalkInk.MostUsed([blue, red], red));
+    public void ATieGoesToTheClosingStick() => Assert.Equal(red, ChalkInk.MostUsedOr([blue, red], red));
 
     [Fact]
-    public void ATieWithoutTheClosingStickGoesToPaletteOrder() => Assert.Equal(blue, ChalkInk.MostUsed([red, blue], green));
+    public void ATieWithoutTheClosingStickGoesToPaletteOrder() => Assert.Equal(blue, ChalkInk.MostUsedOr([red, blue], green));
 }

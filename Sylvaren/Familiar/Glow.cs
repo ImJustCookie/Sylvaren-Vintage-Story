@@ -1,4 +1,3 @@
-using System;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -38,7 +37,7 @@ public sealed class Glow : IDisposable
             idle = capi.World.LoadSound(new SoundParams(spirit.Idle) { ShouldLoop = true, DisposeOnFinish = false, Position = lit.Pos.XYZ.ToVec3f(), Range = 12, Volume = 0.35f });
         idle?.Start();
         light = spirit.Light;
-        dim = spirit.Doused && light != null ? [light[0], light[1], (byte)(light[2] / 3)] : light;
+        dim = spirit.PutOutByWater && light != null ? [light[0], light[1], (byte)(light[2] / 3)] : light;
     }
 
     // the light is set every tick so nothing else can leave it wrong
@@ -53,7 +52,7 @@ public sealed class Glow : IDisposable
             if (rained && !wet && world.Rand.NextDouble() < 0.3)
             {
                 Play(spirit.Rain, at, 12, 0.5f);
-                if (shown && spirit.Doused) Puff(at, 6);
+                if (shown && spirit.PutOutByWater) Puff(at, 6);
             }
         }
         wetWait -= dt;
@@ -73,7 +72,7 @@ public sealed class Glow : IDisposable
         {
             wetWait = WetEvery;
             Play(spirit.Enter, at, 16, 1f);
-            if (spirit.Doused) idle?.Stop();
+            if (spirit.PutOutByWater) idle?.Stop();
             puff = 14;
         }
         else if (nowWet && wetWait <= 0)
@@ -82,16 +81,16 @@ public sealed class Glow : IDisposable
             Play(spirit.Wet, at, 16, 0.7f);
             puff = 8;
         }
-        else if (!nowWet && wet && spirit.Doused) idle?.Start();
+        else if (!nowWet && wet && spirit.PutOutByWater) idle?.Start();
         wet = nowWet;
         under = nowUnder;
-        if (puff > 0 && shown && spirit.Doused) Puff(at, puff);
+        if (puff > 0 && shown && spirit.PutOutByWater) Puff(at, puff);
     }
 
     public void Fade(Vec3d at)
     {
         Play(spirit.Die, at, 16, 1f);
-        if (spirit.Doused) Puff(at, 24);
+        if (spirit.PutOutByWater) Puff(at, 24);
         else Spawn(at, Burst);
     }
 

@@ -1,0 +1,58 @@
+{
+    code: "aethornheart",
+    class: "sylvaren.Heart",
+    entityClass: "sylvaren.Heart",
+    variantgroups: [
+        { code: "color", states: ["blood", "bone", "night", "oak", "yew", "birch", "silver"] },
+        { code: "size", states: ["small", "quad", "nine", "sixteen"] },
+        { code: "side", states: ["north", "west", "south", "east"] }
+    ],
+    attributes: {
+        handbook: { exclude: true },
+        treeFellingGroupCode: "aethorn",
+        treeFellingGroupSpreadIndex: 4,
+        treeFellingCanChop: false,
+        tints: {
+            blood: [0.80, 0.18, 0.20],
+            bone: [0.94, 0.92, 0.86],
+            night: [0.52, 0.38, 0.62],
+            oak: [0.50, 0.66, 0.30],
+            yew: [0.44, 0.56, 0.28],
+            birch: [0.88, 0.66, 0.28],
+            silver: [0.76, 0.82, 0.92]
+        }
+    },
+    shapeByType: {
+        "*-north": { base: "block/aethorn/heart-{size}" },
+        "*-west": { base: "block/aethorn/heart-{size}", rotateY: 90 },
+        "*-south": { base: "block/aethorn/heart-{size}", rotateY: 180 },
+        "*-east": { base: "block/aethorn/heart-{size}", rotateY: 270 }
+    },
+    textures: {
+        bark: { base: "block/aethorn/bark/10" },
+        rim: { base: "block/aethorn/heart/{size}" },
+        dark: { base: "block/aethorn/heart/dark" }
+    },
+    lightHsvByType: {
+        "*-blood-*": [1, 2, 11],
+        "*-bone-*": [7, 1, 11],
+        "*-night-*": [50, 1, 11],
+        "*-oak-*": [20, 1, 11],
+        "*-yew-*": [20, 1, 11],
+        "*-birch-*": [7, 2, 11],
+        "*-silver-*": [42, 1, 11]
+    },
+    lightAbsorption: 0,
+    blockmaterial: "Wood",
+    requiredMiningTier: 1,
+    replaceable: 500,
+    resistance: 40,
+    materialDensity: 700,
+    drops: [],
+    sounds: {
+        place: "game:block/planks",
+        walk: "game:walk/wood",
+        hit: "game:block/chop1",
+        break: "game:block/planks"
+    }
+}

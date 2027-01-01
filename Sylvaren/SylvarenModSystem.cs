@@ -1,8 +1,8 @@
 using Sylvaren.Chalk;
+using Sylvaren.Commands;
 using Sylvaren.Core.Runes;
 using Sylvaren.Core.Spells;
 using Sylvaren.FloorCircle;
-using Sylvaren.Ritual;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
@@ -19,6 +19,7 @@ public class SylvarenModSystem : ModSystem
     public WorldSave? World { get; private set; }
 
     HarmonyLib.Harmony? harmony;
+    ICoreServerAPI? sapi;
 
     public override void Start(ICoreAPI api)
     {
@@ -34,26 +35,51 @@ public class SylvarenModSystem : ModSystem
         api.RegisterBlockEntityClass("sylvaren.ChalkMold", typeof(BlockEntityChalkMold));
         api.RegisterBlockClass("sylvaren.Circle", typeof(BlockCircle));
         api.RegisterBlockEntityClass("sylvaren.Circle", typeof(BlockEntityCircle));
+        api.RegisterBlockClass("sylvaren.Heart", typeof(Tree.BlockHeart));
+        api.RegisterBlockClass("sylvaren.AethornWood", typeof(Tree.BlockAethornWood));
+        api.RegisterBlockEntityClass("sylvaren.Heart", typeof(Tree.BlockEntityHeart));
+        api.RegisterBlockEntityClass("sylvaren.Cutting", typeof(Tree.BlockEntityCutting));
+        api.RegisterItemClass("sylvaren.TreeMap", typeof(Tree.ItemTreeMap));
         api.RegisterCollectibleBehaviorClass("sylvaren.DrawChalk", typeof(DrawChalk));
+        api.RegisterCollectibleBehaviorClass("sylvaren.Engrave", typeof(Tree.Engrave));
         api.RegisterEntityBehaviorClass("sylvaren.spirit", typeof(Familiar.EntityBehaviorSpirit));
         api.RegisterEntityBehaviorClass("sylvaren.paddle", typeof(Familiar.EntityBehaviorPaddle));
         _ = new Familiar.Aura(api);
-        api.Network.RegisterChannel(Channel).RegisterMessageType<ChalkStroke>().RegisterMessageType<FocusToggle>().RegisterMessageType<RuneAtlas>().RegisterMessageType<Familiar.PerchToggle>().RegisterMessageType<Book.BookNote>().RegisterMessageType<Meditation.Sight>().RegisterMessageType<Meditation.RevealRune>();
+        api.Network.RegisterChannel(Channel)
+            .RegisterMessageType<ChalkStroke>()
+            .RegisterMessageType<Meditation.FocusToggle>()
+            .RegisterMessageType<RuneAtlas>()
+            .RegisterMessageType<Familiar.PerchToggle>()
+            .RegisterMessageType<Book.BookNote>()
+            .RegisterMessageType<Meditation.Sight>()
+            .RegisterMessageType<Meditation.RevealRune>()
+            .RegisterMessageType<Tree.TreeDied>()
+            .RegisterMessageType<Tree.HeartBroken>();
     }
 
     public override void StartClientSide(ICoreClientAPI api)
     {
-        _ = new FocusClient(api);
+        _ = new Meditation.FocusClient(api);
         _ = new Familiar.PerchClient(api);
-        _ = new Book.BookClient(api);
+        var book = new Book.BookClient(api);
         api.RegisterEntityRendererClass("sylvaren.familiar", typeof(Familiar.FamiliarRenderer));
         _ = new Meditation.VisionGears(api, new Meditation.VisionScreen(api));
+        var mourning = new Tree.Mourning(api);
         var vision = new Meditation.VisionRenderer(api);
-        api.Network.GetChannel(Channel).SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen()).SetMessageHandler<Meditation.Sight>(vision.Show);
+        api.Network.GetChannel(Channel)
+            .SetMessageHandler<RuneAtlas>(atlas => new GuiDialogRuneAtlas(api, atlas).TryOpen())
+            .SetMessageHandler<Meditation.Sight>(vision.Show)
+            .SetMessageHandler<Tree.HeartBroken>(heart => Tree.LastBreath.Begin(api, heart))
+            .SetMessageHandler<Tree.TreeDied>(_ =>
+            {
+                book.CloseAsTreeDied();
+                mourning.Begin();
+            });
     }
 
     public override void StartServerSide(ICoreServerAPI api)
     {
+        sapi = api;
         api.Event.SaveGameLoaded += () =>
         {
             SylvarenConfig.Load(api);
@@ -61,15 +87,27 @@ public class SylvarenModSystem : ModSystem
         };
         api.Event.PlayerNowPlaying += player =>
         {
-            if (Script is { } script) Book.SpellBook.Refresh(player, script);
+            if (Script is { } script) Book.SpellBook.ForgetWhatUpdatesDropped(player, script);
         };
-        var focus = new Focus(api);
-        var channel = api.Network.GetChannel(Channel).SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply).SetMessageHandler<FocusToggle>(focus.Toggle).SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle).SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
+        var focus = new Meditation.Focus(api);
+        var channel = api.Network.GetChannel(Channel)
+            .SetMessageHandler<ChalkStroke>(ChalkStrokes.Apply)
+            .SetMessageHandler<Meditation.FocusToggle>(focus.Toggle)
+            .SetMessageHandler<Familiar.PerchToggle>(Familiar.Perch.Toggle)
+            .SetMessageHandler<Book.BookNote>(Book.SpellBook.Write);
         var visions = new Meditation.Visions(api, focus, channel);
         channel.SetMessageHandler<Meditation.RevealRune>(visions.Reveal);
         SylvarenCommands.Register(api, this, channel);
         Familiar.Summon.Register(api);
-        ChalkCommands.Register(api);
+    }
+
+    public Figure? NameOf(string uid)
+    {
+        if (World is not { Names: { } names } || Script is not { } script || sapi is null) return null;
+        if (names.TryGetValue(uid, out var name)) return name;
+        name = names[uid] = TrueName.Draw(sapi.World.Seed, uid, script, names.Values);
+        sapi.WorldManager.SaveGame.StoreData(SaveKey, World.Write());
+        return name;
     }
 
     void LoadSpells(ICoreServerAPI api)

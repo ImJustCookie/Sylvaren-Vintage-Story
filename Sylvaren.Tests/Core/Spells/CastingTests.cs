@@ -108,5 +108,5 @@ public class CastingTests
 
     [Fact]
     public void OfferingsSitOnRealSlots() =>
-        Assert.All(Spell.All, s => Assert.All(s.Offerings.Keys, slot => Assert.InRange(slot, 0, s.Slots.Count - 1)));
+        Assert.All(Spell.All, s => Assert.All(s.OfferingBySlot.Keys, slot => Assert.InRange(slot, 0, s.Slots.Count - 1)));
 }

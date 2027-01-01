@@ -1,12 +1,11 @@
-using System;
 using Sylvaren.Core.Runes;
 
 namespace Sylvaren.Core.Circles;
 
-// in voxels on the ground, 16 per block, z grows towards the south
+// in voxels, z grows towards the south
 public static class Layout
 {
-    public const int Size = 48;
+    public const int VoxelsPerBlock = 16, Size = 3 * VoxelsPerBlock;
     public const int Heart = 0;
     public const int Places = 9;
     public const int MaxSize = 3;
@@ -17,8 +16,6 @@ public static class Layout
     public const double DotReach = 0.21;
 
     static readonly (double Angle, double Radius)[] places = Placed();
-
-    public static double PlaceRadius => LetterRadius(MaxSize);
 
     public static double LetterRadius(int size) => RuneRadius * (1 + 0.2 * (size - 1));
 
@@ -33,8 +30,6 @@ public static class Layout
     public static (double X, double Y) Rosette((double X, double Y) centre, double radius, double rotation, int dot) =>
         dot == Figure.Middle ? centre : Geometry.OnCircle(centre, radius, rotation - Math.PI / 2 + dot * Math.PI / 3);
 
-    public static bool InGrid(int x, int z) => x >= 0 && z >= 0 && x < Size && z < Size;
-
     public static int? PlaceAt(double x, double z)
     {
         int? best = null;
@@ -47,7 +42,6 @@ public static class Layout
         return best;
     }
 
-    // x, y around an upright rune of radius 1
     public static int? DotOnRune(double x, double y)
     {
         for (int dot = 0; dot < Figure.Dots; dot++)

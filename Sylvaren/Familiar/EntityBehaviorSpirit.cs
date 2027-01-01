@@ -1,4 +1,3 @@
-using System;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -83,7 +82,7 @@ public class EntityBehaviorSpirit(Entity entity) : EntityBehavior(entity)
     {
         if (despawn?.Reason == EnumDespawnReason.Removed && entity.Api is ICoreClientAPI capi
             && Summon.OwnerOf(entity) is { } owner)
-            Perch.Linger(capi, owner, spirit?.Light);
+            Perch.KeepShownForAMoment(capi, owner, spirit?.Light);
         if (despawn?.Reason == EnumDespawnReason.Death) glow?.Fade(at);
         prints?.Dispose();
         glow?.Dispose();

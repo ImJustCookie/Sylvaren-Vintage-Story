@@ -1,5 +1,3 @@
-using System;
-
 namespace Sylvaren.Core.Chalk;
 
 public static class Hand

@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Vintagestory.API.Client;
@@ -8,11 +7,10 @@ using Vintagestory.GameContent;
 
 namespace Sylvaren;
 
-// buckets, jugs and barrels shine with the liquid they hold, the way vanilla ground storage shines with its items
 [HarmonyPatch]
 public static class LiquidLight
 {
-    static readonly ConditionalWeakTable<BlockEntity, byte[]> shining = new();
+    static readonly ConditionalWeakTable<BlockEntity, BlockLight> lights = new();
 
     static byte[]? Of(ItemStack? content, IBlockAccessor blockAccessor) =>
         content?.Collectible.GetLightHsv(blockAccessor, null, content) is { } light && light[2] > 0 ? light : null;
@@ -45,27 +43,11 @@ public static class LiquidLight
     [HarmonyPrefix, HarmonyPatch(typeof(Block), nameof(Block.OnBlockRemoved), [typeof(IWorldAccessor), typeof(BlockPos)])]
     static void Darken(IWorldAccessor world, BlockPos pos)
     {
-        if (world.BlockAccessor.GetBlockEntity(pos) is BlockEntityLiquidContainer entity && shining.TryGetValue(entity, out var light))
-        {
-            world.BlockAccessor.RemoveBlockLight(light, pos);
-            shining.Remove(entity);
-        }
+        if (world.BlockAccessor.GetBlockEntity(pos) is BlockEntityLiquidContainer entity && lights.TryGetValue(entity, out var light)) light.TurnOff();
     }
 
     static void Relight(BlockEntityLiquidContainer entity)
     {
-        if (entity.Api == null || entity.Api.World.BlockAccessor.GetBlockEntity(entity.Pos) != entity) return;
-        var light = Of(entity);
-        shining.TryGetValue(entity, out var was);
-        if (was == light || (was != null && light != null && was.SequenceEqual(light))) return;
-        var blocks = entity.Api.World.BlockAccessor;
-        if (was != null) blocks.RemoveBlockLight(was, entity.Pos);
-        if (light == null)
-        {
-            shining.Remove(entity);
-            return;
-        }
-        shining.AddOrUpdate(entity, light);
-        blocks.ExchangeBlock(entity.Block.Id, entity.Pos);
+        if (entity.Api != null && entity.Api.World.BlockAccessor.GetBlockEntity(entity.Pos) == entity) lights.GetValue(entity, of => new(of)).Set(Of(entity));
     }
 }

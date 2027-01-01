@@ -1,4 +1,3 @@
-using System;
 using Vintagestory.API.Client;
 using Vintagestory.API.MathTools;
 
@@ -87,15 +86,9 @@ public sealed class Footprints : IRenderer
             {
                 render.GlDisableCullFace();
                 render.GlToggleBlend(true);
-                prog = render.PreparedStandardShader((int)at[i].X, (int)at[i].Y, (int)at[i].Z);
+                prog = render.UseFlatShader(at[i].X, at[i].Y, at[i].Z);
                 prog.Tex2D = white.TextureId;
-                prog.ViewMatrix = render.CameraMatrixOriginf;
-                prog.ProjectionMatrix = render.CurrentProjectionMatrix;
                 prog.RgbaLightIn = lit;
-                prog.NormalShaded = 0;
-                prog.ExtraGodray = 0;
-                prog.SsaoAttn = 0;
-                prog.OverlayOpacity = 0;
                 prog.AlphaTest = 0.01f;
             }
             float heat = Math.Max(0, 1 - age / Cooling);

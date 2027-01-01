@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Cairo;
 using Sylvaren.Chalk;
 using Sylvaren.Core.Circles;
@@ -113,7 +111,7 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     int? DotUnder((double X, double Y) at)
     {
-        double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * CirclePainter.PanelRuneRadius;
+        double c = runeBounds.InnerWidth / 2, r = runeBounds.InnerWidth * RunePanelPainter.RuneRadius;
         return Layout.DotOnRune((at.X - c) / r, (at.Y - c) / r);
     }
 
@@ -124,40 +122,51 @@ public class GuiDialogCircle : GuiDialogBlockEntity
         if (circleBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(circleBounds, args.X, args.Y);
-            if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
-            else if (picking) { args.Handled = true; return; }
-            else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
-            else if (removing) linkingFrom = PlaceUnder(cursor);
-            else if (PlaceUnder(cursor) is int picked)
-            {
-                selected = picked;
-                if (!Circle.FigureAt(picked).IsEmpty && !Circle.IsAnchored(picked)) movingFrom = picked;
-            }
+            PressOnCircle();
         }
         else if (!picking && runeBounds.PointInside(args.X, args.Y))
         {
             cursor = Local(runeBounds, args.X, args.Y);
-            if (CirclePainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
-            {
-                if (removing) { }
-                else if (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) SendRune(selected, default, 0, 1);
-                else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
-                args.Handled = true;
-                return;
-            }
-            if (Circle.IsAnchored(selected))
-            {
-                args.Handled = true;
-                return;
-            }
-            drag = new Drag();
-            pressedDot = DotUnder(cursor);
-            if (pressedDot is int dot) drag.Over(dot);
+            PressOnRune();
         }
         else { base.OnMouseDown(args); return; }
         Refresh();
         args.Handled = true;
     }
+
+    void PressOnCircle()
+    {
+        if (CirclePainter.IsOnBorder(cursor.X, cursor.Y, circleBounds.InnerWidth)) Send(TriggerEdit.Packet, new TriggerEdit { Backwards = removing });
+        else if (picking) return;
+        else if (!removing && MarkUnder(cursor) is var (place, mark)) (linkingFrom, linkingMark) = (place, mark);
+        else if (removing) linkingFrom = PlaceUnder(cursor);
+        else if (PlaceUnder(cursor) is int picked)
+        {
+            selected = picked;
+            if (HasFreeRune(picked)) movingFrom = picked;
+        }
+    }
+
+    void PressOnRune()
+    {
+        if (RunePanelPainter.IsOnCross(cursor.X, cursor.Y, runeBounds.InnerWidth))
+        {
+            if (!removing) EraseRuneOrSpell();
+            return;
+        }
+        if (Circle.IsAnchored(selected)) return;
+        drag = new Drag();
+        pressedDot = DotUnder(cursor);
+        if (pressedDot is int dot) drag.Over(dot);
+    }
+
+    void EraseRuneOrSpell()
+    {
+        if (HasFreeRune(selected)) SendRune(selected, default, 0, 1);
+        else if (Circle.IsFresh) Send(SpellChoice.Packet, new SpellChoice());
+    }
+
+    bool HasFreeRune(int place) => !Circle.FigureAt(place).IsEmpty && !Circle.IsAnchored(place);
 
     public override void OnMouseMove(MouseEvent args)
     {
@@ -175,41 +184,46 @@ public class GuiDialogCircle : GuiDialogBlockEntity
 
     public override void OnMouseUp(MouseEvent args)
     {
-        if (linkingFrom is int from)
-        {
-            linkingFrom = null;
-            var to = PlaceUnder(Local(circleBounds, args.X, args.Y));
-            if (to == from && !removing) selected = from;
-            else if (to is int place && (removing ? Circle.HasLine(from, place) : Bridges.MarkTowards(from, place) == linkingMark && (Circle.HasLine(from, place) || Bridges.CanDraw(Circle, from, place))))
-                Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
-        }
-        else if (movingFrom is int origin)
-        {
-            movingFrom = null;
-            if (PlaceUnder(Local(circleBounds, args.X, args.Y)) is int target && Circle.CanMove(origin, target))
-            {
-                selected = target;
-                Send(RuneMove.Packet, new RuneMove { From = origin, To = target });
-            }
-        }
-        else if (drag != null)
-        {
-            var figure = Circle.WrittenAt(selected);
-            int traced = 0;
-            if (drag.Dots.Count >= 2)
-                foreach (var (a, b) in drag.Strokes())
-                {
-                    figure = removing ? figure.Without(a, b) : figure.With(a, b);
-                    if (!removing) traced |= 1 << Figure.StrokeIndex(a, b)!.Value;
-                }
-            else if (pressedDot is int dot) figure = removing ? figure.WithMark(dot, Mark.None) : figure.WithNextMark(dot);
-            drag = null;
-            pressedDot = null;
-            SendRune(selected, figure, Circle.TurnAt(selected), Circle.SizeAt(selected), traced);
-        }
+        if (linkingFrom is int from) DropLine(from, PlaceUnder(Local(circleBounds, args.X, args.Y)));
+        else if (movingFrom is int origin) DropRune(origin, PlaceUnder(Local(circleBounds, args.X, args.Y)));
+        else if (drag != null) FinishStrokes(drag);
         else { base.OnMouseUp(args); return; }
         Refresh();
         args.Handled = true;
+    }
+
+    void DropLine(int from, int? to)
+    {
+        linkingFrom = null;
+        if (to == from && !removing) selected = from;
+        else if (to is int place && (removing ? Circle.HasLine(from, place) : IsLineAllowed(from, place)))
+            Send(LineEdit.Packet, new LineEdit { A = from, B = place, Remove = removing });
+    }
+
+    bool IsLineAllowed(int from, int to) =>
+        Bridges.MarkTowards(from, to) == linkingMark && (Circle.HasLine(from, to) || Bridges.CanDraw(Circle, from, to));
+
+    void DropRune(int from, int? to)
+    {
+        movingFrom = null;
+        if (to is not int target || !Circle.CanMove(from, target)) return;
+        selected = target;
+        Send(RuneMove.Packet, new RuneMove { From = from, To = target });
+    }
+
+    void FinishStrokes(Drag drawn)
+    {
+        var figure = Circle.WrittenAt(selected);
+        int traced = 0;
+        if (drawn.Dots.Count >= 2)
+            foreach (var (a, b) in drawn.Strokes())
+            {
+                figure = removing ? figure.Without(a, b) : figure.With(a, b);
+                if (!removing) traced |= 1 << Figure.StrokeIndex(a, b)!.Value;
+            }
+        else if (pressedDot is int dot) figure = removing ? figure.WithMark(dot, Mark.None) : figure.WithNextMark(dot);
+        (drag, pressedDot) = (null, null);
+        SendRune(selected, figure, Circle.TurnAt(selected), Circle.SizeAt(selected), traced);
     }
 
     public override void OnMouseWheel(MouseWheelEventArgs args)
@@ -251,10 +265,11 @@ public class GuiDialogCircle : GuiDialogBlockEntity
     }
 
     void DrawCircle(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawCircle(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true,
+        CirclePainter.Draw(ctx, bounds.InnerWidth, Circle, new CircleView(picking ? null : selected, linkingFrom, linkingMark, removing, cursor, Guides: true,
             MovingFrom: PlaceUnder(cursor) == movingFrom ? null : movingFrom));
 
     void DrawRune(Context ctx, ImageSurface surface, ElementBounds bounds) =>
-        CirclePainter.DrawRune(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected, drag, removing, cursor, cross: (!Circle.FigureAt(selected).IsEmpty && !Circle.IsAnchored(selected)) || Circle.IsFresh, locked: Circle.IsAnchored(selected),
-            inks: new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.RuneInk(selected)));
+        RunePanelPainter.Draw(ctx, bounds.InnerWidth, Circle.WrittenAt(selected), selected,
+            new RuneInks((a, b) => Circle.StrokeInk(selected, a, b), dot => Circle.MarkInk(selected, dot), Circle.MainInkOfRune(selected)), drag, removing, cursor,
+            hasCross: HasFreeRune(selected) || Circle.IsFresh, isLocked: Circle.IsAnchored(selected));
 }

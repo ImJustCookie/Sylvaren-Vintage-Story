@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Sylvaren.Core.Runes;
 
 public sealed class WorldScript
@@ -14,9 +10,9 @@ public sealed class WorldScript
 
     public WorldScript(long seed) : this(seed, new Dictionary<string, int>()) { }
 
-    // kept: figures the world already has, the others are drawn around them
-    public WorldScript(long seed, IReadOnlyDictionary<string, int> exits, IReadOnlyDictionary<string, Figure>? kept = null)
+    public WorldScript(long seed, IReadOnlyDictionary<string, int> exits, IReadOnlyDictionary<string, Figure>? kept = null, IEnumerable<Figure>? names = null)
     {
+        var taken = (names ?? []).SelectMany(Turns).ToHashSet();
         foreach (var rune in Rune.All)
             if (kept != null && kept.TryGetValue(rune.Code, out var figure) && Claim(figure, rune)) figureByCode[rune.Code] = figure;
         foreach (var rune in Rune.All)
@@ -25,7 +21,7 @@ public sealed class WorldScript
             var random = new Random(Hash(seed, rune.Code));
             Figure figure;
             do figure = exits.TryGetValue(rune.Code, out int marks) ? Marked(Strokes(random), marks, random) : Draw(random);
-            while (!Claim(figure, rune));
+            while (taken.Contains(figure) || !Claim(figure, rune));
             figureByCode[rune.Code] = figure;
         }
     }
@@ -42,7 +38,7 @@ public sealed class WorldScript
         return true;
     }
 
-    static HashSet<Figure> Turns(Figure figure) => [.. Enumerable.Range(0, Figure.RingDots).Select(figure.Turned)];
+    internal static HashSet<Figure> Turns(Figure figure) => [.. Enumerable.Range(0, Figure.RingDots).Select(figure.Turned)];
 
     static Figure Marked(Figure figure, int exits, Random random)
     {
@@ -51,7 +47,7 @@ public sealed class WorldScript
         return random.Next(2) == 0 ? figure.WithMark(Figure.Middle, AnyMark(random)) : figure;
     }
 
-    static Figure Draw(Random random)
+    internal static Figure Draw(Random random)
     {
         var figure = Strokes(random);
         for (int marks = random.Next(1, 3); marks > 0;)

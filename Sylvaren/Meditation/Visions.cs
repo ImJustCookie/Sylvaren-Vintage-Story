@@ -1,11 +1,7 @@
-using System.Collections.Generic;
-using System.Linq;
 using ProtoBuf;
 using Sylvaren.Book;
 using Sylvaren.Core.Meditation;
 using Sylvaren.Core.Runes;
-using Sylvaren.FloorCircle;
-using Sylvaren.Ritual;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
@@ -52,7 +48,7 @@ public sealed class Visions
     readonly IServerNetworkChannel channel;
     readonly Dictionary<string, List<Point>> shown = [];
     readonly Dictionary<string, long> since = [];
-    readonly Dictionary<string, (BlockPos Circle, long At, List<(Trace, (double, double, double))> Traces)> walked = [];
+    readonly Dictionary<string, (BlockPos Place, long At, List<(Trace Trace, (double, double, double) At, BlockPos From)> Traces)> walked = [];
 
     public Visions(ICoreServerAPI api, Focus focus, IServerNetworkChannel channel)
     {
@@ -72,7 +68,7 @@ public sealed class Visions
     {
         foreach (var player in api.World.AllOnlinePlayers.OfType<IServerPlayer>())
         {
-            var points = Meditating(player.PlayerUID) is { } pos
+            var points = focus.PlaceOf(player.PlayerUID) is { } pos
                 ? Surroundings.Of(api, player, pos.ToVec3d().Add(0.5, 0, 0.5), Blocks(player.PlayerUID, pos))
                 : Forget(player.PlayerUID);
             if (points.SequenceEqual(shown.GetValueOrDefault(player.PlayerUID) ?? [])) continue;
@@ -85,7 +81,7 @@ public sealed class Visions
     {
         string uid = player.PlayerUID;
         if (string.IsNullOrEmpty(message.Rune) || !Rune.All.Any(rune => rune.Code == message.Rune)) return;
-        if (Meditating(uid) == null || !since.TryGetValue(uid, out long from) || !shown.TryGetValue(uid, out var points)) return;
+        if (focus.PlaceOf(uid) == null || !since.TryGetValue(uid, out long from) || !shown.TryGetValue(uid, out var points)) return;
         if (api.ModLoader.GetModSystem<SylvarenModSystem>().Script is not { } script) return;
         long now = api.World.ElapsedMilliseconds;
         if (!Vision.CanReveal(message.Rune, points, (now - from) / 1000.0, SylvarenConfig.RevealSecondsOf(api.World))) return;
@@ -93,20 +89,17 @@ public sealed class Visions
         SpellBook.Learn(player, message.Rune, script);
     }
 
-    BlockPos? Meditating(string uid) =>
-        focus.CircleOf(uid) is { } pos && BlockEntityCircle.At(api.World, pos) is { Circle.IsMeditation: true } ? pos : null;
-
-    List<(Trace, (double, double, double))> Blocks(string uid, BlockPos circle)
+    List<(Trace Trace, (double, double, double) At, BlockPos From)> Blocks(string uid, BlockPos place)
     {
         long now = api.World.ElapsedMilliseconds;
         since.TryAdd(uid, now);
-        if (walked.TryGetValue(uid, out var last) && last.Circle == circle && now - last.At < BlocksEvery)
+        if (walked.TryGetValue(uid, out var last) && last.Place == place && now - last.At < BlocksEvery)
         {
-            last.Traces.RemoveAll(trace => !Surroundings.Holds(api.World, trace));
+            last.Traces.RemoveAll(trace => !Surroundings.IsStillThere(api.World, trace));
             return last.Traces;
         }
-        var traces = Surroundings.Blocks(api.World, circle.ToVec3d().Add(0.5, 0, 0.5));
-        walked[uid] = (circle, now, traces);
+        var traces = Surroundings.TracesAmongBlocks(api.World, place.ToVec3d().Add(0.5, 0, 0.5));
+        walked[uid] = (place, now, traces);
         return traces;
     }
 

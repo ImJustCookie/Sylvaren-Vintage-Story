@@ -53,6 +53,8 @@ public sealed class GuiDialogSpellBook : GuiDialog
 
     Riddle SpellRiddle() => Riddle.Parse(Lang.Get("sylvaren:riddle-" + Code));
 
+    string Price() => Spell.All.FirstOrDefault(spell => spell.Code == Code) is { } spell ? Lang.Get("sylvaren:book-price", spell.Price) : "";
+
     List<string> SpellsWith(string code) => [.. Spell.All.Where(spell => SpellBook.Solved(Book, spell.Code).Contains(code)).Select(spell => spell.Code)];
 
     void Draw(Context ctx, ImageSurface surface, ElementBounds bounds)
@@ -74,7 +76,7 @@ public sealed class GuiDialogSpellBook : GuiDialog
                 .Select((code, i) => new ContentsLine(Lang.Get("sylvaren:spell-" + code), Folio.RightPageOf(first + i), first + i == selected)).ToList();
             var runes = SpellRunes();
             BookPainter.Frame(ctx, art, text, false, true, selected < pages.Length - 1);
-            BookPainter.Spells(ctx, art, text, contents, new SpellPage(Lang.Get("sylvaren:spell-" + Code), SpellRiddle(), runes, runes.Count > 0, note.Text, caret));
+            BookPainter.Spells(ctx, art, text, contents, new SpellPage(Lang.Get("sylvaren:spell-" + Code), SpellRiddle(), Price(), runes, runes.Count > 0, note.Text, caret));
         }
         else if (rune != null && SpellBook.FigureOf(Book, rune) is { } figure)
         {

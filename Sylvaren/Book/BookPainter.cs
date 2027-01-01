@@ -9,7 +9,7 @@ public sealed record ContentsLine(string Name, string Folio, bool Selected);
 
 public sealed record BookText(string Spells, string Runes, string Notes, string NoNotes, string NoRunes, string PresentIn);
 
-public sealed record SpellPage(string Name, Riddle Riddle, IReadOnlyList<(string Code, Figure Figure)> Runes, bool Solved, string Note, int? Caret);
+public sealed record SpellPage(string Name, Riddle Riddle, string Price, IReadOnlyList<(string Code, Figure Figure)> Runes, bool Solved, string Note, int? Caret);
 
 public sealed record RunePage(string Name, Figure Figure, IReadOnlyList<string> Spells, string Note, int? Caret);
 
@@ -74,6 +74,7 @@ public static class BookPainter
         Title(ctx, art, page.Name, RightX);
         Blit(ctx, page.Solved ? art.Seal : art.Imprint, RightX + RightW - 40, Top + 44);
         Riddle(ctx, art, page.Riddle, Top + 130);
+        Text(ctx, art.BodyFont, page.Price, RightX + RightW, RiddleEnd(art, page.Riddle, Top + 130) + 6, inkColour, Muted, align: 1);
         if (page.Solved)
             for (int i = 0; i < page.Runes.Count; i++)
             {
